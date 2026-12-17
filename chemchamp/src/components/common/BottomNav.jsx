@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { Home, BookOpen, GraduationCap, Flame, Trophy, User } from "lucide-react";
+import { Home, BookOpen, GraduationCap, Flame, Trophy, User, Box } from "lucide-react";
 import { soundService } from "../../services/soundService";
 
 export default function BottomNav() {
@@ -52,19 +52,20 @@ export default function BottomNav() {
     { to: "/study", label: "স্টাডি", icon: BookOpen },
     { to: "/exams", label: "এক্সাম", icon: GraduationCap },
     { to: "/vault", label: "ভল্ট", icon: Flame },
-    { to: "/leaderboard", label: "লিডারবোর্ড", icon: Trophy },
+    { to: "/3d-lab", label: "৩ডি", icon: Box },
+    { to: "/leaderboard", label: "র‍্যাংক", icon: Trophy },
     { to: "/profile", label: "প্রোফাইল", icon: User },
   ];
 
   return (
     <div
-      className={`bottom-nav-container md:hidden fixed bottom-0 left-0 right-0 z-40 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] pt-1 pointer-events-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`bottom-nav-container md:hidden fixed bottom-0 left-0 right-0 z-40 px-2 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] pt-1 pointer-events-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
         visible
           ? "translate-y-0 opacity-100"
           : "translate-y-24 opacity-0 pointer-events-none"
       }`}
     >
-      <nav className="max-w-md mx-auto pointer-events-auto bg-slate-950/85 backdrop-blur-2xl border border-white/10 rounded-2xl sm:rounded-3xl p-1 sm:p-1.5 shadow-[0_-10px_35px_rgba(0,0,0,0.9),0_0_20px_rgba(16,185,129,0.08)] grid grid-cols-6 items-center ring-1 ring-white/5">
+      <nav className="max-w-md mx-auto pointer-events-auto bg-slate-950/85 backdrop-blur-2xl border border-white/10 rounded-2xl sm:rounded-3xl p-1 shadow-[0_-10px_35px_rgba(0,0,0,0.9),0_0_20px_rgba(16,185,129,0.08)] grid grid-cols-7 items-center ring-1 ring-white/5">
         {navItems.map((item) => {
           const Icon = item.icon;
           return (

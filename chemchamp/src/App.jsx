@@ -22,6 +22,7 @@ const PublicChapterDetail = lazy(() => import("./pages/PublicChapterDetail"));
 // লেজি-লোড: সেকেন্ডারি স্টুডেন্ট পেজসমূহ (ভারী বান্ডেল আলাদা চাঙ্কে)
 const Exams = lazy(() => import("./pages/Exams"));
 const Vault = lazy(() => import("./pages/Vault"));
+const Lab3D = lazy(() => import("./pages/Lab3D"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Profile = lazy(() => import("./pages/Profile"));
 
@@ -54,6 +55,7 @@ const STUDENT_MAIN_TABS = [
   { path: "/study", Component: StudyHub },
   { path: "/exams", Component: Exams },
   { path: "/vault", Component: Vault },
+  { path: "/3d-lab", Component: Lab3D },
   { path: "/leaderboard", Component: Leaderboard },
   { path: "/profile", Component: Profile },
 ];
@@ -171,6 +173,7 @@ export default function App() {
                 <Route path="/study" element={<></>} />
                 <Route path="/exams" element={<></>} />
                 <Route path="/vault" element={<></>} />
+                <Route path="/3d-lab" element={<></>} />
                 <Route path="/profile" element={<></>} />
                 <Route path="/leaderboard" element={<></>} />
               </Route>

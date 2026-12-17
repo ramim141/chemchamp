@@ -17,6 +17,7 @@ import {
   User,
   ChevronDown,
   Sparkles,
+  Box,
 } from "lucide-react";
 import { useAuth, getRpgRankInfo } from "../../context/AuthContext";
 import ThemeToggle from "./ThemeToggle";
@@ -96,7 +97,8 @@ export default function DesktopNavbar() {
     { to: "/dashboard", label: "হোম", icon: Home },
     { to: "/study", label: "স্টাডি হাব", icon: BookOpen },
     { to: "/exams", label: "এক্সাম রুম", icon: GraduationCap },
-    { to: "/vault", label: "কেমিস্ট্রি ভল্ট", icon: Flame },
+    { to: "/vault", label: "ভল্ট", icon: Flame },
+    { to: "/3d-lab", label: "৩ডি ল্যাব", icon: Box },
     { to: "/leaderboard", label: "লিডারবোর্ড", icon: Trophy },
   ];
 
