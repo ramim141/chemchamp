@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
+import { ThemeProvider } from "./context/ThemeContext";
 import { ProtectedRoute, AdminRoute } from "./components/common/ProtectedRoute";
 import BottomNav from "./components/common/BottomNav";
 import DesktopNavbar from "./components/common/DesktopNavbar";
@@ -133,8 +134,9 @@ const AppLayout = () => {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
         {/* Route smooth auto scroll-to-top */}
         <ScrollToTop />
 
@@ -184,5 +186,6 @@ export default function App() {
         </Suspense>
       </BrowserRouter>
     </AuthProvider>
+    </ThemeProvider>
   );
 }

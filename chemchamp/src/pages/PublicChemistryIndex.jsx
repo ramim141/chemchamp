@@ -2,6 +2,7 @@ import React, { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, Search, Sparkles, ChevronRight, ArrowLeft, ArrowRight, Layers, GraduationCap, Flame } from "lucide-react";
 import Seo from "../components/common/Seo";
+import ThemeToggle from "../components/common/ThemeToggle";
 import { PUBLIC_CHAPTERS } from "../data/publicChapters";
 
 export default function PublicChemistryIndex() {
@@ -61,6 +62,7 @@ export default function PublicChemistryIndex() {
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Link
               to="/login"
               className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold text-xs shadow-md shadow-emerald-500/20 hover:scale-105 active:scale-95 transition-all"

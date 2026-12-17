@@ -16,6 +16,7 @@ import {
   Award,
 } from "lucide-react";
 import Seo from "../components/common/Seo";
+import ThemeToggle from "../components/common/ThemeToggle";
 import KaTeXMath from "../components/common/KaTeXMath";
 import { PUBLIC_CHAPTERS } from "../data/publicChapters";
 
@@ -118,7 +119,8 @@ export default function PublicChapterDetail() {
             </div>
           </Link>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <ThemeToggle />
             <Link
               to="/chemistry"
               className="text-xs sm:text-sm text-slate-300 hover:text-emerald-400 transition flex items-center gap-1.5 font-medium"

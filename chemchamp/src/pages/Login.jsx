@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { ArrowLeft, ShieldCheck, AlertCircle, Loader2, GraduationCap, Lock, Mail, User } from "lucide-react";
 import Seo from "../components/common/Seo";
+import ThemeToggle from "../components/common/ThemeToggle";
 
 export default function Login() {
   const { loginWithGoogle, loginWithEmail, signupWithEmail, user, profile, loading } = useAuth();
@@ -75,8 +76,8 @@ export default function Login() {
       <Seo title="লগইন" path="/login" noindex />
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[450px] h-[450px] bg-emerald-500/10 blur-[140px] pointer-events-none -z-10" />
 
-      {/* ব্যাক বাটন */}
-      <div className="w-full max-w-sm mb-4">
+      {/* ব্যাক বাটন ও থিম টগল */}
+      <div className="w-full max-w-sm mb-4 flex items-center justify-between">
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-emerald-400 transition-colors"
@@ -84,6 +85,7 @@ export default function Login() {
           <ArrowLeft className="w-4 h-4" />
           <span>হোম পেজে ফিরে যান</span>
         </Link>
+        <ThemeToggle />
       </div>
 
       <div className="max-w-sm w-full bg-slate-900/90 border border-slate-800 p-6 rounded-2xl shadow-2xl backdrop-blur-xl relative overflow-hidden">

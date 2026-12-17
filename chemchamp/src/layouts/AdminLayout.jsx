@@ -22,6 +22,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import ThemeToggle from "../components/common/ThemeToggle";
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
@@ -205,8 +206,10 @@ export default function AdminLayout() {
         </div>
 
         {/* সাইডবার ফুটার (ইউজার প্রোফাইল ও লগআউট) */}
-        <div className="p-3 border-t border-slate-800 bg-slate-950/40">
-          <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/70 border border-slate-800/80 mb-2">
+        <div className="p-3 border-t border-slate-800 bg-slate-950/40 space-y-2">
+          <ThemeToggle variant="pill" className="bg-slate-950/70 border border-slate-800/80" />
+
+          <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/70 border border-slate-800/80">
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 font-bold text-xs flex items-center justify-center shrink-0">
                 🛡️
@@ -249,13 +252,16 @@ export default function AdminLayout() {
             <ShieldCheck className="w-4 h-4" /> ChemChamp Admin
           </span>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="p-1.5 text-rose-400 text-xs font-semibold"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle className="!w-8 !h-8 !rounded-lg" />
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="p-1.5 text-rose-400 text-xs font-semibold"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
         </header>
 
         {/* সাব-রাউটের কনটেন্ট রেন্ডারিং */}

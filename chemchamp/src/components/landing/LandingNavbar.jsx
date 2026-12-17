@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { Menu, X, Sparkles, ChevronRight, LogIn } from "lucide-react";
+import ThemeToggle from "../common/ThemeToggle";
 
 export default function LandingNavbar({ toggles = {} }) {
   const { user, profile, loginWithGoogle } = useAuth();
@@ -81,7 +82,8 @@ export default function LandingNavbar({ toggles = {} }) {
         </div>
 
         {/* Right CTA / Auth Button */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden md:flex items-center gap-2.5">
+          <ThemeToggle />
           {user ? (
             <button
               onClick={handleAction}
@@ -102,7 +104,8 @@ export default function LandingNavbar({ toggles = {} }) {
         </div>
 
         {/* Mobile quick action + drawer toggle */}
-        <div className="flex md:hidden items-center gap-2">
+        <div className="flex md:hidden items-center gap-1.5">
+          <ThemeToggle className="!w-8 !h-8 !rounded-lg" />
           <button
             onClick={handleAction}
             className="text-[11px] font-bold bg-emerald-500 text-slate-950 px-3 py-1.5 rounded-lg shadow-sm shadow-emerald-500/20 flex items-center gap-1 active:scale-95"

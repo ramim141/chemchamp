@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useAuth, getRpgRankInfo } from "../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
 import Seo from "../components/common/Seo";
+import ThemeToggle from "../components/common/ThemeToggle";
 import {
   User,
   LogOut,
@@ -1110,6 +1111,20 @@ export default function Profile() {
               <Settings className="w-4 h-4 text-emerald-400" />
               <span>অ্যাপ সেটিংস ও প্রিফারেন্স</span>
             </h3>
+
+            {/* Theme / Appearance Selector */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <h5 className="text-xs font-bold text-white">থিম ও ডিসপ্লে মোড</h5>
+                  <p className="text-[11px] text-slate-400">লাইট, ডার্ক অথবা ডিভাইসের সিস্টেম থিম বেছে নিন</p>
+                </div>
+              </div>
+              <ThemeToggle variant="segmented" />
+            </div>
 
             {/* Sound Toggle */}
             <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-slate-800">

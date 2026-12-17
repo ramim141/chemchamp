@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useAuth, getRpgRankInfo } from "../../context/AuthContext";
 import GlobalSearchModal from "./GlobalSearchModal";
+import ThemeToggle from "./ThemeToggle";
 import { soundService } from "../../services/soundService";
 import { notificationService } from "../../services/notificationService";
 
@@ -122,6 +123,8 @@ export default function DesktopNavbar() {
 
           {/* Right Mobile Actions */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <ThemeToggle className="!w-7 !h-7 sm:!w-8 sm:!h-8 !rounded-lg sm:!rounded-xl" />
+
             <button
               type="button"
               onClick={handleToggleSound}
@@ -245,6 +248,8 @@ export default function DesktopNavbar() {
             </div>
 
             {/* Sound Toggle */}
+            <ThemeToggle />
+
             <button
               type="button"
               onClick={handleToggleSound}
@@ -347,6 +352,8 @@ export default function DesktopNavbar() {
 
                   {/* Links */}
                   <div className="space-y-1 text-xs font-medium">
+                    <ThemeToggle variant="pill" />
+
                     <Link
                       to="/profile"
                       onClick={() => setShowUserMenu(false)}
