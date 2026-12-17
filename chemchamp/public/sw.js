@@ -6,7 +6,8 @@
  * - NEVER caches Firestore requests, Auth APIs, or user data
  */
 
-const CACHE_NAME = "chemchamp-shell-v1";
+const CACHE_NAME = "chemchamp-shell-v2";
+const ASSETS_CACHE_NAME = "chemchamp-assets-v1";
 const IMAGE_CACHE_NAME = "chemchamp-images-v1";
 const FONT_CACHE_NAME = "chemchamp-fonts-v1";
 
@@ -34,7 +35,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((name) => {
-          if (![CACHE_NAME, IMAGE_CACHE_NAME, FONT_CACHE_NAME].includes(name)) {
+          if (![CACHE_NAME, ASSETS_CACHE_NAME, IMAGE_CACHE_NAME, FONT_CACHE_NAME].includes(name)) {
             return caches.delete(name);
           }
         })
@@ -55,6 +56,28 @@ self.addEventListener("fetch", (event) => {
     url.hostname.includes("securetoken.googleapis.com") ||
     url.pathname.includes("/admin")
   ) {
+    return;
+  }
+
+  // 1.5. Immutable Hashed Static Assets (/assets/*): Cache-First for instant 0ms repeat loads
+  if (
+    event.request.method === "GET" &&
+    url.origin === self.location.origin &&
+    url.pathname.startsWith("/assets/")
+  ) {
+    event.respondWith(
+      caches.open(ASSETS_CACHE_NAME).then((cache) => {
+        return cache.match(event.request).then((cachedResponse) => {
+          if (cachedResponse) return cachedResponse;
+          return fetch(event.request).then((networkResponse) => {
+            if (networkResponse.status === 200) {
+              cache.put(event.request, networkResponse.clone());
+            }
+            return networkResponse;
+          });
+        });
+      })
+    );
     return;
   }
 

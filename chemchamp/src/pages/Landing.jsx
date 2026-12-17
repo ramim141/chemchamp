@@ -1,20 +1,22 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Sparkles, ArrowRight, Home, Layers, Play, BookOpen, Target, ChevronRight } from "lucide-react";
 import Seo from "../components/common/Seo";
 import LandingNavbar from "../components/landing/LandingNavbar";
 import HeroSection from "../components/landing/HeroSection";
-import FeaturesGrid from "../components/landing/FeaturesGrid";
-import TargetTracksSection from "../components/landing/TargetTracksSection";
-import InteractiveDemoSection from "../components/landing/InteractiveDemoSection";
-import SyllabusSection from "../components/landing/SyllabusSection";
-import TestimonialsSection from "../components/landing/TestimonialsSection";
-import FAQSection from "../components/landing/FAQSection";
-import CTASection from "../components/landing/CTASection";
-import LandingFooter from "../components/landing/LandingFooter";
 import { ScrollReveal } from "../components/common/MotionScroll";
 import { landingConfigService } from "../services/landingConfigService";
+
+// Below-the-fold sections lazy-loaded so Hero paints instantly without waiting for KaTeX (259 kB)
+const FeaturesGrid = lazy(() => import("../components/landing/FeaturesGrid"));
+const TargetTracksSection = lazy(() => import("../components/landing/TargetTracksSection"));
+const InteractiveDemoSection = lazy(() => import("../components/landing/InteractiveDemoSection"));
+const SyllabusSection = lazy(() => import("../components/landing/SyllabusSection"));
+const TestimonialsSection = lazy(() => import("../components/landing/TestimonialsSection"));
+const FAQSection = lazy(() => import("../components/landing/FAQSection"));
+const CTASection = lazy(() => import("../components/landing/CTASection"));
+const LandingFooter = lazy(() => import("../components/landing/LandingFooter"));
 
 export default function Landing() {
   const { user, profile, loginWithGoogle } = useAuth();
@@ -59,58 +61,76 @@ export default function Landing() {
       <main>
         <HeroSection />
 
-        {/* 1. কোর ফিচার ও পাওয়ার টুলস (Admin Controlled) */}
-        {toggles.showFeatures !== false && (
-          <ScrollReveal delay={0.06}>
-            <FeaturesGrid features={landingConfig.features} />
-          </ScrollReveal>
-        )}
+        <Suspense fallback={<div className="min-h-[300px]" />}>
+          {/* 1. কোর ফিচার ও পাওয়ার টুলস (Admin Controlled) */}
+          {toggles.showFeatures !== false && (
+            <div className="cv-auto">
+              <ScrollReveal delay={0.06}>
+                <FeaturesGrid features={landingConfig.features} />
+              </ScrollReveal>
+            </div>
+          )}
 
-        {/* 2. টার্গেট ভিত্তিক প্রস্তুতি (Admin Controlled CRUD) */}
-        {toggles.showTracks !== false && (
-          <ScrollReveal delay={0.08}>
-            <TargetTracksSection tracks={landingConfig.tracks} />
-          </ScrollReveal>
-        )}
+          {/* 2. টার্গেট ভিত্তিক প্রস্তুতি (Admin Controlled CRUD) */}
+          {toggles.showTracks !== false && (
+            <div className="cv-auto">
+              <ScrollReveal delay={0.08}>
+                <TargetTracksSection tracks={landingConfig.tracks} />
+              </ScrollReveal>
+            </div>
+          )}
 
-        {/* 3. হ্যান্ডস-অন লাইভ ল্যাব (Admin Controlled 4 Multi-Tools) */}
-        {toggles.showDemo !== false && (
-          <ScrollReveal delay={0.08}>
-            <InteractiveDemoSection
-              demoConfig={landingConfig.demoConfig}
-              onRegisterClick={handleRegisterAction}
-            />
-          </ScrollReveal>
-        )}
+          {/* 3. হ্যান্ডস-অন লাইভ ল্যাব (Admin Controlled 4 Multi-Tools) */}
+          {toggles.showDemo !== false && (
+            <div className="cv-auto">
+              <ScrollReveal delay={0.08}>
+                <InteractiveDemoSection
+                  demoConfig={landingConfig.demoConfig}
+                  onRegisterClick={handleRegisterAction}
+                />
+              </ScrollReveal>
+            </div>
+          )}
 
-        {/* 4. পূর্ণাঙ্গ সিলেবাস রোডম্যাপ */}
-        {toggles.showSyllabus !== false && (
-          <ScrollReveal delay={0.08}>
-            <SyllabusSection />
-          </ScrollReveal>
-        )}
+          {/* 4. পূর্ণাঙ্গ সিলেবাস রোডম্যাপ */}
+          {toggles.showSyllabus !== false && (
+            <div className="cv-auto">
+              <ScrollReveal delay={0.08}>
+                <SyllabusSection />
+              </ScrollReveal>
+            </div>
+          )}
 
-        {/* 5. শিক্ষার্থীদের অভিজ্ঞতা (Admin Controlled - Default OFF as requested) */}
-        {Boolean(toggles.showTestimonials) && (
-          <ScrollReveal delay={0.08}>
-            <TestimonialsSection testimonials={landingConfig.testimonials} />
-          </ScrollReveal>
-        )}
+          {/* 5. শিক্ষার্থীদের অভিজ্ঞতা (Admin Controlled - Default OFF as requested) */}
+          {Boolean(toggles.showTestimonials) && (
+            <div className="cv-auto">
+              <ScrollReveal delay={0.08}>
+                <TestimonialsSection testimonials={landingConfig.testimonials} />
+              </ScrollReveal>
+            </div>
+          )}
 
-        {/* 6. সাধারণ জিজ্ঞাসা (Admin Controlled CRUD) */}
-        {toggles.showFAQ !== false && (
-          <ScrollReveal delay={0.08}>
-            <FAQSection faqs={landingConfig.faqs} />
-          </ScrollReveal>
-        )}
+          {/* 6. সাধারণ জিজ্ঞাসা (Admin Controlled CRUD) */}
+          {toggles.showFAQ !== false && (
+            <div className="cv-auto">
+              <ScrollReveal delay={0.08}>
+                <FAQSection faqs={landingConfig.faqs} />
+              </ScrollReveal>
+            </div>
+          )}
 
-        {/* প্রি-ফুটার কনভার্সন কল-টু-অ্যাকশন */}
-        <ScrollReveal delay={0.08}>
-          <CTASection onStartClick={handleRegisterAction} user={user} />
-        </ScrollReveal>
+          {/* প্রি-ফুটার কনভার্সন কল-টু-অ্যাকশন */}
+          <div className="cv-auto">
+            <ScrollReveal delay={0.08}>
+              <CTASection onStartClick={handleRegisterAction} user={user} />
+            </ScrollReveal>
+          </div>
+        </Suspense>
       </main>
 
-      <LandingFooter />
+      <Suspense fallback={null}>
+        <LandingFooter />
+      </Suspense>
 
       {/* Mobile App Floating Bottom Action Dock */}
       <div className="md:hidden fixed bottom-3 left-3 right-3 z-50 pointer-events-none">

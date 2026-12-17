@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 
 const THEME_STORAGE_KEY = "chemchamp_theme";
 
@@ -113,17 +113,20 @@ export function ThemeProvider({ children }) {
     setTheme(nextMode);
   }, [resolvedTheme, setTheme]);
 
+  const contextValue = useMemo(
+    () => ({
+      theme,
+      resolvedTheme,
+      isDark: resolvedTheme === "dark",
+      isLight: resolvedTheme === "light",
+      setTheme,
+      toggleTheme,
+    }),
+    [theme, resolvedTheme, setTheme, toggleTheme]
+  );
+
   return (
-    <ThemeContext.Provider
-      value={{
-        theme,
-        resolvedTheme,
-        isDark: resolvedTheme === "dark",
-        isLight: resolvedTheme === "light",
-        setTheme,
-        toggleTheme,
-      }}
-    >
+    <ThemeContext.Provider value={contextValue}>
       {children}
     </ThemeContext.Provider>
   );

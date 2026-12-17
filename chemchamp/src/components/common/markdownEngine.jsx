@@ -1,5 +1,6 @@
 import React from "react";
 import katex from "katex";
+import "katex/dist/katex.min.css";
 
 /* =========================================================================
    ChemChamp Markdown + KaTeX Engine

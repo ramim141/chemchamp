@@ -26,6 +26,10 @@ import {
   ArrowRight,
   BookOpen,
   Zap,
+  GraduationCap,
+  FlaskConical,
+  CheckCircle2,
+  CalendarClock,
 } from "lucide-react";
 import ExamCountdownBanner from "../components/dashboard/ExamCountdownBanner";
 import DailyHabitChecklist from "../components/dashboard/DailyHabitChecklist";
@@ -152,34 +156,118 @@ export default function Dashboard() {
   const cleanName = idMatch ? idMatch[1] : rawDisplayName;
   const studentIdBadge = idMatch ? idMatch[2] : null;
 
+  // Time-aware Bangla greeting
+  const currentHour = new Date().getHours();
+  const timeGreeting =
+    currentHour < 5
+      ? "শুভ রাত্রি"
+      : currentHour < 12
+      ? "শুভ সকাল"
+      : currentHour < 17
+      ? "শুভ দুপুর"
+      : currentHour < 20
+      ? "শুভ সন্ধ্যা"
+      : "শুভ রাত্রি";
+
+  const openPlanEditor = () => {
+    soundService.playClick();
+    setPlanForm({
+      target: preferences.target || "HSC_26",
+      paper: preferences.paper || "both",
+      dailyGoalMinutes: String(preferences.dailyGoalMinutes || 45),
+      deadlineDays: String(preferences.deadlineDays || 90),
+    });
+    setShowPlanModal(true);
+  };
+
+  const quickLaunchItems = [
+    {
+      to: "/study",
+      title: "অধ্যায় পড়ুন",
+      subtitle: "নোট ও লেসন",
+      icon: BookOpen,
+      accent: "emerald",
+      badge: "সিলেবাস",
+    },
+    {
+      to: "/exams",
+      title: "মডেল টেস্ট",
+      subtitle: "OMR ও MCQ",
+      icon: GraduationCap,
+      accent: "amber",
+      badge: "প্র্যাকটিস",
+    },
+    {
+      to: "/vault",
+      title: "ফর্মুলা ভল্ট",
+      subtitle: "বিক্রিয়া ও সূত্র",
+      icon: FlaskConical,
+      accent: "teal",
+      badge: "রিভিশন",
+    },
+    {
+      onClick: () => {
+        soundService.playClick();
+        setShowPomodoro(true);
+      },
+      title: "ফোকাস ল্যাব",
+      subtitle: "২৫ মি. টাইমার",
+      icon: Clock,
+      accent: "indigo",
+      badge: "পোমোডোরো",
+    },
+  ];
+
+  const accentStyles = {
+    emerald:
+      "from-emerald-500/15 to-teal-500/5 border-emerald-500/25 hover:border-emerald-500/50 text-emerald-400",
+    amber:
+      "from-amber-500/15 to-orange-500/5 border-amber-500/25 hover:border-amber-500/50 text-amber-400",
+    teal:
+      "from-teal-500/15 to-cyan-500/5 border-teal-500/25 hover:border-teal-500/50 text-teal-400",
+    indigo:
+      "from-indigo-500/15 to-purple-500/5 border-indigo-500/25 hover:border-indigo-500/50 text-indigo-400",
+  };
+
   return (
-    <div className="text-slate-100 pb-28 md:pb-12 pt-2.5 sm:pt-5 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full space-y-4">
+    <div className="text-slate-100 pb-28 md:pb-12 pt-3 sm:pt-5 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full space-y-5">
       <Seo title="ড্যাশবোর্ড" noindex />
       {/* গ্লোবাল ব্রডকাস্ট নোটিশ ব্যানার */}
       <GlobalAnnouncementBanner />
 
-      {/* 1. Sleek Modern Header Zone (User Profile, RPG Rank, Streak & Quick Actions) */}
-      <header className="pb-4 mb-5 border-b border-slate-900 space-y-3 sm:space-y-4">
-        {/* Modern Profile Card with Mobile Optimized Hierarchy */}
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-slate-900/90 via-slate-900/70 to-slate-950 border border-slate-800/90 shadow-xl backdrop-blur-md space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            {/* User Identity & RPG Badge */}
-            <div className="flex items-center gap-3 min-w-0">
+      {/* 1. Unified Welcome Cockpit & Quick Launchpad */}
+      <header className="space-y-4">
+        {/* Hero Greeting & Key Metrics Card */}
+        <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900/95 to-slate-950 border border-slate-800/90 shadow-xl space-y-4">
+          <div className="absolute -top-16 -right-16 w-48 h-48 bg-emerald-500/10 blur-3xl rounded-full pointer-events-none" />
+
+          {/* Top Row: Avatar + Greeting + Utility Actions */}
+          <div className="relative flex items-start sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3.5 min-w-0">
               {user?.photoURL ? (
                 <img
                   src={user.photoURL}
                   alt={user.displayName || "Student"}
-                  className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl border-2 border-emerald-500/40 shadow-lg object-cover ring-2 ring-emerald-500/20 shrink-0"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 border-emerald-500/40 shadow-lg object-cover ring-2 ring-emerald-500/15 shrink-0"
                 />
               ) : (
-                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-lg sm:text-xl shadow-lg shadow-emerald-500/20 ring-2 ring-emerald-500/20 shrink-0">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-xl shadow-lg shadow-emerald-500/20 shrink-0">
                   🧪
                 </div>
               )}
 
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <h1 className="text-sm sm:text-base font-bold text-white tracking-tight truncate max-w-[170px] sm:max-w-none">
+              <div className="min-w-0 space-y-1">
+                <p className="text-[11px] sm:text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
+                  <span>{timeGreeting},</span>
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                    {preferences.target?.replace("_", " ") || "HSC 26"}
+                  </span>
+                </p>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-base sm:text-xl font-black text-white tracking-tight truncate max-w-[200px] sm:max-w-none">
                     {cleanName}
                   </h1>
                   {studentIdBadge && (
@@ -187,63 +275,30 @@ export default function Dashboard() {
                       {studentIdBadge.replace(/[()]/g, "")}
                     </span>
                   )}
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 shrink-0">
-                    {preferences.target?.replace("_", " ") || "HSC 26"}
-                  </span>
                 </div>
 
-                <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                  <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${currentRank.color}`}
-                  >
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${currentRank.color}`}>
                     ⚔️ {currentRank.title} ({currentRank.levelBn})
                   </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono flex items-center gap-1">
-                    <Zap className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
-                    {xp} XP
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono inline-flex items-center gap-1">
+                    <Flame className="w-3 h-3 text-amber-400 fill-amber-400" />
+                    {streakCount} দিন স্ট্রিক
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Quick Actions for Desktop */}
-            <div className="hidden sm:flex items-center gap-2 shrink-0">
-              <div className="flex items-center gap-1.5 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 px-3 py-1.5 rounded-xl shadow-sm">
-                <Flame className="w-4 h-4 text-amber-400 fill-amber-400 animate-pulse shrink-0" />
-                <span className="text-xs sm:text-sm font-black text-amber-300 font-mono">
-                  {streakCount} দিন স্ট্রিক
-                </span>
-              </div>
-
+            {/* Right Quick Controls */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  setShowPomodoro(true);
-                }}
-                title="২৫ মিনিটের ফোকাস স্টাডি পোমোডোরো শুরু করুন"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-400 hover:bg-emerald-500/20 transition-all shadow-sm active:scale-95"
+                onClick={openPlanEditor}
+                title="স্টাডি প্ল্যান ও লক্ষ্য পরিবর্তন করুন"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-xs font-bold text-slate-300 hover:text-white hover:border-emerald-500/40 transition-all active:scale-95"
               >
-                <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span>ফোকাস ল্যাব</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  setPlanForm({
-                    target: preferences.target || "HSC_26",
-                    paper: preferences.paper || "both",
-                    dailyGoalMinutes: String(preferences.dailyGoalMinutes || 45),
-                    deadlineDays: String(preferences.deadlineDays || 90),
-                  });
-                  setShowPlanModal(true);
-                }}
-                title="লক্ষ্য ও সময়সীমা পরিবর্তন করুন"
-                className="w-8 h-8 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition-all flex items-center justify-center shadow-sm active:scale-95"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" />
+                <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span className="hidden sm:inline">প্ল্যান</span>
               </button>
 
               <button
@@ -253,82 +308,116 @@ export default function Dashboard() {
                   setShowShareModal(true);
                 }}
                 title="সাপ্তাহিক রিপোর্ট কার্ড শেয়ার করুন"
-                className="w-8 h-8 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-emerald-400 hover:border-emerald-500/40 transition-all flex items-center justify-center shadow-sm active:scale-95"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-xs font-bold text-emerald-400 hover:border-emerald-500/40 transition-all active:scale-95"
               >
-                <Share2 className="w-3.5 h-3.5 text-emerald-400" />
-              </button>
-            </div>
-
-            {/* Mobile Utility Icons on Top Right */}
-            <div className="flex sm:hidden items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  setPlanForm({
-                    target: preferences.target || "HSC_26",
-                    paper: preferences.paper || "both",
-                    dailyGoalMinutes: String(preferences.dailyGoalMinutes || 45),
-                    deadlineDays: String(preferences.deadlineDays || 90),
-                  });
-                  setShowPlanModal(true);
-                }}
-                title="লক্ষ্য ও সময়সীমা পরিবর্তন করুন"
-                className="w-8 h-8 rounded-xl bg-slate-800/80 border border-slate-700/80 text-slate-300 hover:text-white transition-all flex items-center justify-center shadow-sm active:scale-95"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-slate-300" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  setShowShareModal(true);
-                }}
-                title="রিপোর্ট কার্ড শেয়ার করুন"
-                className="w-8 h-8 rounded-xl bg-slate-800/80 border border-slate-700/80 text-emerald-400 hover:text-emerald-300 transition-all flex items-center justify-center shadow-sm active:scale-95"
-              >
-                <Share2 className="w-3.5 h-3.5" />
+                <Share2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">শেয়ার</span>
               </button>
             </div>
           </div>
 
-          {/* Mobile Bottom Row: 50/50 Symmetrical Grid for Streak & Focus Lab */}
-          <div className="grid grid-cols-2 gap-2 sm:hidden pt-2 border-t border-slate-800/60">
-            <div className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 py-2 px-3 rounded-xl shadow-sm text-center">
-              <Flame className="w-4 h-4 text-amber-400 fill-amber-400 animate-pulse shrink-0" />
-              <span className="text-xs font-black text-amber-300 font-mono">
-                {streakCount} দিন স্ট্রিক
-              </span>
+          {/* Compact Scannable KPI Strip (4 Key Numbers at a Glance) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-slate-800/70">
+            <div className="p-2.5 sm:p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                <Zap className="w-4 h-4 fill-amber-400/30" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold text-slate-400 truncate">মোট এক্সপি</p>
+                <p className="text-sm sm:text-base font-black text-white font-mono leading-tight">
+                  {xp} <span className="text-[10px] font-bold text-amber-400">XP</span>
+                </p>
+              </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                soundService.playClick();
-                setShowPomodoro(true);
-              }}
-              className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-400 hover:bg-emerald-500/20 transition-all shadow-sm active:scale-95"
-            >
-              <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span>ফোকাস ল্যাব</span>
-            </button>
+            <div className="p-2.5 sm:p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold text-slate-400 truncate">সমাধানকৃত MCQ</p>
+                <p className="text-sm sm:text-base font-black text-white font-mono leading-tight">
+                  {totalSolvedMCQ}টি
+                </p>
+              </div>
+            </div>
+
+            <div className="p-2.5 sm:p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-teal-500/10 border border-teal-500/20 text-teal-400 flex items-center justify-center shrink-0">
+                <Target className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold text-slate-400 truncate">সঠিকতার হার</p>
+                <p className="text-sm sm:text-base font-black text-white font-mono leading-tight">
+                  {accuracyRate}%
+                </p>
+              </div>
+            </div>
+
+            <div className="p-2.5 sm:p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
+                <Clock className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold text-slate-400 truncate">মোট ফোকাস</p>
+                <p className="text-sm sm:text-base font-black text-white font-mono leading-tight">
+                  {totalStudyMinutes} <span className="text-[10px] font-normal text-slate-400">মি.</span>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* 1-Tap Quick Launchpad (Immediate Primary Actions) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {quickLaunchItems.map((item) => {
+              const Icon = item.icon;
+              const style = accentStyles[item.accent];
+              const cardContent = (
+                <>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="p-2 rounded-xl bg-slate-950/80 border border-slate-800/80 group-hover:scale-105 transition-transform">
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-400 bg-slate-950/60 px-2 py-0.5 rounded-full border border-slate-800/80">
+                      {item.badge}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="min-w-0">
+                      <h3 className="text-xs sm:text-sm font-bold text-white truncate">
+                        {item.title}
+                      </h3>
+                      <p className="text-[10px] sm:text-[11px] text-slate-400 truncate">
+                        {item.subtitle}
+                      </p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                  </div>
+                </>
+              );
+
+              return item.to ? (
+                <Link
+                  key={item.title}
+                  to={item.to}
+                  onClick={() => soundService.playClick()}
+                  className={`group p-3 rounded-xl bg-gradient-to-br border transition-all active:scale-[0.97] ${style}`}
+                >
+                  {cardContent}
+                </Link>
+              ) : (
+                <button
+                  key={item.title}
+                  type="button"
+                  onClick={item.onClick}
+                  className={`group text-left p-3 rounded-xl bg-gradient-to-br border transition-all active:scale-[0.97] ${style}`}
+                >
+                  {cardContent}
+                </button>
+              );
+            })}
           </div>
         </div>
-
-        {/* RPG Level Progress Line Graph & Interactive Quick Stats */}
-        <ProgressLineGraph
-          currentRank={currentRank}
-          xp={xp}
-          levelProgressPercent={levelProgressPercent}
-          totalSolvedMCQ={totalSolvedMCQ}
-          accuracyRate={accuracyRate}
-          totalStudyMinutes={totalStudyMinutes}
-          onOpenPomodoro={() => {
-            soundService.playClick();
-            setShowPomodoro(true);
-          }}
-        />
       </header>
 
       {/* Morning Reminder Popup for remaining missions */}
@@ -337,36 +426,40 @@ export default function Dashboard() {
       {/* Pomodoro Focus Study Mode Modal */}
       <PomodoroStudyModal isOpen={showPomodoro} onClose={() => setShowPomodoro(false)} />
 
-      {/* 2. Structured Multi-Column Grid Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column (Main Focus Zone: Live Status, Resume Study, Habits, Countdown, Segmented Tab Hub) */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-6">
-          {/* Live Co-Study Pulse Banner */}
-          <CoStudyCounter />
-
-          {/* Section A: Resume Learning Hero Card (যেখানে পড়া ছেড়েছিলেন — Primary Call to Action) */}
+      {/* 2. Structured 2-Column Workspace (Clear Left Focus + Right Companion) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left Column (Main Study Flow: Resume Study -> Today's Missions -> Learning Hub) */}
+        <div className="lg:col-span-7 xl:col-span-8 space-y-5">
+          {/* Section A: Resume Learning Hero Card (Primary CTA) */}
           <ResumeStudyHeroCard />
 
-          {/* Section B: Daily Habit Checklist (আজকের ৩টি মিশন ও স্ট্রিক লক) */}
+          {/* Section B: Daily Habit Checklist (আজকের ৩টি মিশন) */}
           <DailyHabitChecklist onStreakUpdate={handleStreakUpdate} />
 
-          {/* Section C: Exam Target Countdown & Syllabus Pace */}
-          <ExamCountdownBanner
-            preferences={preferences}
-            onEditPlan={() => {
-              setPlanForm({
-                target: preferences.target || "HSC_26",
-                paper: preferences.paper || "both",
-                dailyGoalMinutes: String(preferences.dailyGoalMinutes || 45),
-                deadlineDays: String(preferences.deadlineDays || 90),
-              });
-              setShowPlanModal(true);
+          {/* Section C: RPG Level Progress Graph */}
+          <ProgressLineGraph
+            currentRank={currentRank}
+            xp={xp}
+            levelProgressPercent={levelProgressPercent}
+            totalSolvedMCQ={totalSolvedMCQ}
+            accuracyRate={accuracyRate}
+            totalStudyMinutes={totalStudyMinutes}
+            onOpenPomodoro={() => {
+              soundService.playClick();
+              setShowPomodoro(true);
             }}
           />
 
-          {/* Section D: Smart Modular Learning Center (Segmented Tab Controller - Clutter Elimination) */}
-          <div className="space-y-4 pt-2">
-            {/* Segmented Tab Navigation Bar - Modern Native App Segmented Control, 1-Row Responsive Grid */}
+          {/* Section D: Smart Modular Learning Center (Segmented Tab Controller) */}
+          <div className="space-y-3.5 pt-1">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="text-xs sm:text-sm font-black text-white flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <span>স্মার্ট লার্নিং ও অ্যানালাইসিস হাব</span>
+              </h2>
+            </div>
+
+            {/* Segmented Tab Navigation Bar */}
             <div className="bg-slate-900/90 border border-slate-800/90 p-1 sm:p-1.5 rounded-2xl grid grid-cols-3 gap-1 shadow-sm">
               <button
                 type="button"
@@ -591,12 +684,15 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Right Column (Companion Sidebar: Morning Capsule, 1v1 Battle Arena, Doubt Assist Desk & Offline Mode) */}
+        {/* Right Column (Companion Sidebar: Countdown, Morning Capsule, 1v1 Battle, Doubt Desk, Community & Offline) */}
         <div className="lg:col-span-5 xl:col-span-4 space-y-5">
-          {/* 1. Morning Chemistry Micro-Capsule */}
+          {/* 1. Exam Target Countdown & Syllabus Pace (Always visible in sidebar) */}
+          <ExamCountdownBanner preferences={preferences} onEditPlan={openPlanEditor} />
+
+          {/* 2. Morning Chemistry Micro-Capsule */}
           <MorningCapsuleCard />
 
-          {/* 2. 1v1 Quiz Battle Duel & Live Leaderboard Banner */}
+          {/* 3. 1v1 Quiz Battle Duel & Live Leaderboard Banner */}
           <Link
             to="/leaderboard"
             className="group block p-4 rounded-xl bg-gradient-to-r from-amber-950/40 via-slate-900 to-rose-950/30 border border-amber-500/30 hover:border-amber-500/50 shadow-md transition-all active:scale-[0.99]"
@@ -653,7 +749,10 @@ export default function Dashboard() {
             </button>
           </div>
 
-          {/* 4. Offline Practice Pack & Low-Bandwidth Mode */}
+          {/* 5. Community Study Pulse */}
+          <CoStudyCounter />
+
+          {/* 6. Offline Practice Pack & Low-Bandwidth Mode */}
           <OfflineBandwidthWidget />
         </div>
       </div>

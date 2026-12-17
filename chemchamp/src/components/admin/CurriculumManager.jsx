@@ -11,6 +11,7 @@ import {
   query,
   where,
   serverTimestamp,
+  writeBatch,
 } from "firebase/firestore";
 import {
   BookOpen,
@@ -21,6 +22,8 @@ import {
   Trash2,
   ChevronDown,
   ChevronRight,
+  ArrowUp,
+  ArrowDown,
   FileText,
   Video,
   CheckCircle2,
@@ -48,6 +51,7 @@ export default function CurriculumManager() {
   const [expandedTopics, setExpandedTopics] = useState({}); // { [topicId]: boolean }
 
   const [loading, setLoading] = useState(false);
+  const [reorderingKey, setReorderingKey] = useState(null);
 
   // মোডাল স্টেটস
   const [chapterModal, setChapterModal] = useState({ open: false, data: null });
@@ -162,6 +166,108 @@ export default function CurriculumManager() {
   };
 
   // ===================== CRUD অ্যাকশনসমূহ =====================
+
+  // টপিক উপরে/নিচে শিফট করা (Optimistic UI + Atomic writeBatch)
+  const handleMoveTopic = async (chapterId, index, direction) => {
+    const currentList = topicsMap[chapterId] || [];
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= currentList.length) return;
+    if (reorderingKey === `topic_${chapterId}`) return;
+
+    const prevList = [...currentList];
+    const nextList = [...currentList];
+    const [moved] = nextList.splice(index, 1);
+    nextList.splice(targetIndex, 0, moved);
+
+    // Normalize sequenceOrder (1..N) so duplicate or missing orders never break shifting
+    const normalized = nextList.map((item, idx) => ({
+      ...item,
+      sequenceOrder: idx + 1,
+    }));
+
+    // Instant optimistic update
+    setTopicsMap((prev) => ({ ...prev, [chapterId]: normalized }));
+    setReorderingKey(`topic_${chapterId}`);
+
+    try {
+      const batch = writeBatch(db);
+      let changedCount = 0;
+      normalized.forEach((item) => {
+        const oldItem = prevList.find((p) => p.id === item.id);
+        if (!oldItem || oldItem.sequenceOrder !== item.sequenceOrder) {
+          batch.set(
+            doc(db, "topics", item.id),
+            { sequenceOrder: item.sequenceOrder, updatedAt: serverTimestamp() },
+            { merge: true }
+          );
+          changedCount++;
+        }
+      });
+
+      if (changedCount > 0) {
+        await batch.commit();
+        await cacheService.invalidatePattern("chapter_");
+        await cacheService.invalidatePattern("chemchamp_all_chapters");
+        contentVersionService.bumpVersion("curriculum").catch(() => {});
+      }
+    } catch (err) {
+      console.error("Reorder topic error:", err);
+      // Rollback on failure
+      setTopicsMap((prev) => ({ ...prev, [chapterId]: prevList }));
+      alert("টপিকের ক্রম পরিবর্তন সংরক্ষণ করা যায়নি।");
+    } finally {
+      setReorderingKey(null);
+    }
+  };
+
+  // সাব-টপিক উপরে/নিচে শিফট করা (Optimistic UI + Atomic writeBatch)
+  const handleMoveSubtopic = async (topicId, index, direction) => {
+    const currentList = subtopicsMap[topicId] || [];
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= currentList.length) return;
+    if (reorderingKey === `sub_${topicId}`) return;
+
+    const prevList = [...currentList];
+    const nextList = [...currentList];
+    const [moved] = nextList.splice(index, 1);
+    nextList.splice(targetIndex, 0, moved);
+
+    const normalized = nextList.map((item, idx) => ({
+      ...item,
+      sequenceOrder: idx + 1,
+    }));
+
+    setSubtopicsMap((prev) => ({ ...prev, [topicId]: normalized }));
+    setReorderingKey(`sub_${topicId}`);
+
+    try {
+      const batch = writeBatch(db);
+      let changedCount = 0;
+      normalized.forEach((item) => {
+        const oldItem = prevList.find((p) => p.id === item.id);
+        if (!oldItem || oldItem.sequenceOrder !== item.sequenceOrder) {
+          batch.set(
+            doc(db, "subtopics", item.id),
+            { sequenceOrder: item.sequenceOrder, updatedAt: serverTimestamp() },
+            { merge: true }
+          );
+          changedCount++;
+        }
+      });
+
+      if (changedCount > 0) {
+        await batch.commit();
+        await cacheService.invalidatePattern("chapter_");
+        contentVersionService.bumpVersion("curriculum").catch(() => {});
+      }
+    } catch (err) {
+      console.error("Reorder subtopic error:", err);
+      setSubtopicsMap((prev) => ({ ...prev, [topicId]: prevList }));
+      alert("সাব-টপিকের ক্রম পরিবর্তন সংরক্ষণ করা যায়নি।");
+    } finally {
+      setReorderingKey(null);
+    }
+  };
 
   // অধ্যায় সেভ
   const handleSaveChapter = async (formData) => {
@@ -492,12 +598,15 @@ export default function CurriculumManager() {
                         বাটনে ক্লিক করুন।
                       </div>
                     ) : (
-                      chapterTopics.map((top) => {
+                      chapterTopics.map((top, topIndex) => {
                         const isTopicOpen =
                           expandedTopics[top.id] === undefined
                             ? true // ডিফল্টভাবে টপিক ওপেন
                             : !!expandedTopics[top.id];
                         const topicSubtopics = subtopicsMap[top.id] || [];
+                        const isFirstTopic = topIndex === 0;
+                        const isLastTopic = topIndex === chapterTopics.length - 1;
+                        const isTopicReordering = reorderingKey === `topic_${ch.id}`;
 
                         return (
                           <div
@@ -541,6 +650,30 @@ export default function CurriculumManager() {
                                 className="flex items-center gap-1.5 shrink-0"
                                 onClick={(e) => e.stopPropagation()}
                               >
+                                {/* উপরে/নিচে শিফট বাটন */}
+                                <div className="flex items-center gap-0.5 bg-slate-950/80 border border-slate-800 rounded-lg p-0.5">
+                                  <button
+                                    type="button"
+                                    disabled={isFirstTopic || isTopicReordering}
+                                    onClick={() => handleMoveTopic(ch.id, topIndex, -1)}
+                                    className="p-1 rounded-md text-slate-300 hover:text-teal-300 hover:bg-slate-800 disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90"
+                                    title="টপিক উপরে নিন"
+                                    aria-label="টপিক উপরে নিন"
+                                  >
+                                    <ArrowUp className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isLastTopic || isTopicReordering}
+                                    onClick={() => handleMoveTopic(ch.id, topIndex, 1)}
+                                    className="p-1 rounded-md text-slate-300 hover:text-teal-300 hover:bg-slate-800 disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90"
+                                    title="টপিক নিচে নিন"
+                                    aria-label="টপিক নিচে নিন"
+                                  >
+                                    <ArrowDown className="w-3 h-3" />
+                                  </button>
+                                </div>
+
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -617,7 +750,7 @@ export default function CurriculumManager() {
                                     বাটনে ক্লিক করুন।
                                   </div>
                                 ) : (
-                                  topicSubtopics.map((sub) => (
+                                  topicSubtopics.map((sub, subIndex) => (
                                     <div
                                       key={sub.id}
                                       className="p-2.5 sm:p-3 rounded-xl bg-slate-950 border border-slate-800/80 hover:border-slate-700 transition-all flex items-center justify-between gap-3 group"
@@ -676,6 +809,33 @@ export default function CurriculumManager() {
 
                                       {/* সাব-টপিক অ্যাকশন বাটনসমূহ */}
                                       <div className="flex items-center gap-1.5 shrink-0">
+                                        {/* সাব-টপিক উপরে/নিচে শিফট বাটন */}
+                                        <div className="flex items-center gap-0.5 bg-slate-900 border border-slate-800 rounded-lg p-0.5">
+                                          <button
+                                            type="button"
+                                            disabled={subIndex === 0 || reorderingKey === `sub_${top.id}`}
+                                            onClick={() => handleMoveSubtopic(top.id, subIndex, -1)}
+                                            className="p-1 rounded-md text-slate-400 hover:text-emerald-300 hover:bg-slate-800 disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90"
+                                            title="সাব-টপিক উপরে নিন"
+                                            aria-label="সাব-টপিক উপরে নিন"
+                                          >
+                                            <ArrowUp className="w-3 h-3" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            disabled={
+                                              subIndex === topicSubtopics.length - 1 ||
+                                              reorderingKey === `sub_${top.id}`
+                                            }
+                                            onClick={() => handleMoveSubtopic(top.id, subIndex, 1)}
+                                            className="p-1 rounded-md text-slate-400 hover:text-emerald-300 hover:bg-slate-800 disabled:opacity-25 disabled:cursor-not-allowed transition-colors active:scale-90"
+                                            title="সাব-টপিক নিচে নিন"
+                                            aria-label="সাব-টপিক নিচে নিন"
+                                          >
+                                            <ArrowDown className="w-3 h-3" />
+                                          </button>
+                                        </div>
+
                                         <button
                                           type="button"
                                           onClick={() =>

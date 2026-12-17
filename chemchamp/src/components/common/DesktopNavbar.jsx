@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { NavLink, Link, useNavigate } from "react-router-dom";
 import {
   Home,
@@ -19,10 +19,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useAuth, getRpgRankInfo } from "../../context/AuthContext";
-import GlobalSearchModal from "./GlobalSearchModal";
 import ThemeToggle from "./ThemeToggle";
 import { soundService } from "../../services/soundService";
 import { notificationService } from "../../services/notificationService";
+
+const GlobalSearchModal = lazy(() => import("./GlobalSearchModal"));
 
 export default function DesktopNavbar() {
   const { user, profile, logout } = useAuth();
@@ -394,8 +395,12 @@ export default function DesktopNavbar() {
         </div>
       </header>
 
-      {/* Global Quick Search Modal */}
-      <GlobalSearchModal isOpen={showSearch} onClose={() => setShowSearch(false)} />
+      {/* Global Quick Search Modal (only downloaded when opened) */}
+      {showSearch && (
+        <Suspense fallback={null}>
+          <GlobalSearchModal isOpen={showSearch} onClose={() => setShowSearch(false)} />
+        </Suspense>
+      )}
     </>
   );
 }

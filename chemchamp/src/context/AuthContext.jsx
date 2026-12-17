@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useRef } from "react";
+import React, { createContext, useContext, useEffect, useState, useRef, useMemo } from "react";
 import { auth, db, googleProvider } from "../services/firebase";
 import {
   signInWithPopup,
@@ -438,21 +438,25 @@ export const AuthProvider = ({ children }) => {
 
   const isAdmin = profile?.role === "admin";
 
+  const authValue = useMemo(
+    () => ({
+      user,
+      profile,
+      isAdmin,
+      loading,
+      setProfile: updateProfileState,
+      syncUserProfile,
+      loginWithGoogle,
+      loginWithEmail,
+      signupWithEmail,
+      logout,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [user, profile, isAdmin, loading]
+  );
+
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        profile,
-        isAdmin,
-        loading,
-        setProfile: updateProfileState,
-        syncUserProfile,
-        loginWithGoogle,
-        loginWithEmail,
-        signupWithEmail,
-        logout,
-      }}
-    >
+    <AuthContext.Provider value={authValue}>
       {loading ? (
         <AppInitialSkeleton />
       ) : (

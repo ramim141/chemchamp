@@ -8,10 +8,10 @@ import DesktopNavbar from "./components/common/DesktopNavbar";
 import FloatingDoubtButton from "./components/common/FloatingDoubtButton";
 import ScrollToTop from "./components/common/ScrollToTop";
 
-// সরাসরি লোড (Critical Path for Landing & Core Study)
-import Landing from "./pages/Landing";
-import Dashboard from "./pages/Dashboard";
-import StudyHub from "./pages/StudyHub";
+// লেজি-লোড: প্রধান রুটসমূহ (Initial bundle ৫০%+ হালকা করতে আলাদা চাঙ্কে)
+const Landing = lazy(() => import("./pages/Landing"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const StudyHub = lazy(() => import("./pages/StudyHub"));
 
 // লেজি-লোড: পাবলিক ও অথ পেজসমূহ
 const Login = lazy(() => import("./pages/Login"));
@@ -67,6 +67,21 @@ const AppLayout = () => {
   const [visitedTabs, setVisitedTabs] = useState(() => new Set([currentPath]));
   const scrollPositions = useRef({});
   const lastPath = useRef(currentPath);
+
+  // Idle-time background prefetch of main student chunks for instant 0ms tab switches
+  useEffect(() => {
+    const prefetchCoreTabs = () => {
+      import("./pages/StudyHub");
+      import("./pages/Exams");
+      import("./pages/Vault");
+    };
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(prefetchCoreTabs, { timeout: 2500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(prefetchCoreTabs, 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     // 1. Save scroll position of previous tab
