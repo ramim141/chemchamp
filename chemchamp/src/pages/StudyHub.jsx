@@ -574,7 +574,7 @@ export default function StudyHub() {
 
                           {/* Nested Subtopics if active */}
                           {isActive && subList.length > 0 && (
-                            <div className="pl-5 py-0.5 space-y-0.5">
+                            <div className="pl-5 py-0.5 space-y-0.5 animate-in fade-in slide-in-from-top-2 duration-200">
                               {subList.map((sub, sIdx) => {
                                 const isSelected = activeSubtopicIndex === sIdx;
                                 const firstTag =

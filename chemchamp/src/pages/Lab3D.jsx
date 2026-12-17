@@ -453,7 +453,7 @@ export default function Lab3D() {
 
         {/* Right: Chemistry Study Inspector */}
         <aside className="lg:col-span-5 xl:col-span-4 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl p-4 sm:p-5 flex flex-col justify-between gap-4">
-          <div className="space-y-4">
+          <div key={activeModel.id} className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-200">
             {/* Paper & Badge */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[11px] font-bold text-slate-400 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
@@ -613,7 +613,7 @@ export default function Lab3D() {
         createPortal(
           <div
             ref={fullscreenContainerRef}
-            className="fixed inset-0 z-[100] bg-slate-950 text-slate-100 flex flex-col w-screen h-[100dvh] select-none"
+            className="fixed inset-0 z-[100] bg-slate-950 text-slate-100 flex flex-col w-screen h-[100dvh] select-none animate-in fade-in zoom-in-95 duration-200"
           >
             {/* Fullscreen Top Header */}
             <div className="px-3 sm:px-5 py-3 border-b border-slate-800 bg-slate-900/95 backdrop-blur-xl flex items-center justify-between gap-2 shrink-0">

@@ -78,16 +78,25 @@ export default function Molecule3DCanvas({
   const { isDark } = useTheme();
 
   const rotRef = useRef({ x: 0.32, y: 0.55 });
+  const velRef = useRef({ x: 0, y: 0 });
   const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
   const sn2Ref = useRef(sn2Progress);
   const sn2DirRef = useRef(1);
+  const smoothZoomRef = useRef(zoom);
+  const enterProgressRef = useRef(0);
 
   useEffect(() => {
     sn2Ref.current = sn2Progress;
   }, [sn2Progress]);
 
   useEffect(() => {
+    // Trigger smooth spring entrance whenever model or variant switches
+    enterProgressRef.current = 0;
+  }, [model?.id, activeVariant]);
+
+  useEffect(() => {
     rotRef.current = { x: 0.32, y: 0.55 };
+    velRef.current = { x: 0, y: 0 };
   }, [model?.id, resetSignal]);
 
   useEffect(() => {
@@ -131,10 +140,28 @@ export default function Molecule3DCanvas({
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
 
+      // Smooth entrance animation (cubic ease-out) & smooth zoom interpolation
+      enterProgressRef.current = Math.min(1, enterProgressRef.current + dt * 4.2);
+      const easeOut = 1 - Math.pow(1 - enterProgressRef.current, 3);
+      const enterScale = 0.82 + 0.18 * easeOut;
+
+      smoothZoomRef.current += (zoom - smoothZoomRef.current) * Math.min(1, dt * 12);
+      const effectiveZoom = smoothZoomRef.current * enterScale;
+
+      ctx.globalAlpha = easeOut;
+
       // Subtle floor grid ring for 3D depth reference
-      const baseScale = Math.min(width, height) * 0.21 * zoom;
-      if (autoRotate && !dragRef.current.active) {
-        rotRef.current.y += dt * 0.55;
+      const baseScale = Math.min(width, height) * 0.21 * effectiveZoom;
+      if (!dragRef.current.active) {
+        // Apply silky drag inertia
+        rotRef.current.y += velRef.current.y;
+        rotRef.current.x = Math.max(-1.45, Math.min(1.45, rotRef.current.x + velRef.current.x));
+        velRef.current.x *= Math.pow(0.06, dt);
+        velRef.current.y *= Math.pow(0.06, dt);
+
+        if (autoRotate) {
+          rotRef.current.y += dt * 0.55;
+        }
       }
 
       // Advance SN2 reaction progress
@@ -526,8 +553,11 @@ export default function Molecule3DCanvas({
     const dy = e.clientY - dragRef.current.lastY;
     dragRef.current.lastX = e.clientX;
     dragRef.current.lastY = e.clientY;
-    rotRef.current.y += dx * 0.011;
-    rotRef.current.x = Math.max(-1.45, Math.min(1.45, rotRef.current.x + dy * 0.011));
+    const stepY = dx * 0.011;
+    const stepX = dy * 0.011;
+    rotRef.current.y += stepY;
+    rotRef.current.x = Math.max(-1.45, Math.min(1.45, rotRef.current.x + stepX));
+    velRef.current = { x: stepX * 0.65, y: stepY * 0.65 };
   };
 
   const handlePointerUp = (e) => {

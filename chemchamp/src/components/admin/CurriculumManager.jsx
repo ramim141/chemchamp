@@ -590,7 +590,7 @@ export default function CurriculumManager() {
 
                 {/* লেভেল ২: অধ্যায়ের ভেতরের টপিকসমূহ (Topics inside Chapter) */}
                 {isChapterOpen && (
-                  <div className="p-3 sm:p-4 bg-slate-950/50 space-y-3">
+                  <div className="p-3 sm:p-4 bg-slate-950/50 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
                     {chapterTopics.length === 0 ? (
                       <div className="p-4 text-center rounded-xl bg-slate-900/50 border border-slate-850 text-xs text-slate-400">
                         এই অধ্যায়ে কোনো টপিক নেই। ডানপাশের{" "}
@@ -739,7 +739,7 @@ export default function CurriculumManager() {
 
                             {/* লেভেল ৩: টপিকের ভেতরের সাব-টপিকসমূহ (Sub-topics inside Topic) */}
                             {isTopicOpen && (
-                              <div className="p-3 pl-4 sm:pl-8 space-y-2 bg-slate-950/40">
+                              <div className="p-3 pl-4 sm:pl-8 space-y-2 bg-slate-950/40 animate-in fade-in slide-in-from-top-2 duration-200">
                                 {topicSubtopics.length === 0 ? (
                                   <div className="p-3 text-center rounded-lg border border-dashed border-slate-800 text-[11px] text-slate-500">
                                     কোনো সাব-টপিক নেই (যেমন: পরমাণুর মডেল)।
