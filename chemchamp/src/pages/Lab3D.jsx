@@ -1,4 +1,5 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   Box,
   Search,
@@ -15,6 +16,8 @@ import {
   Lightbulb,
   Atom,
   Layers,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import Seo from "../components/common/Seo";
 import Molecule3DCanvas from "../components/lab3d/Molecule3DCanvas";
@@ -32,6 +35,7 @@ export default function Lab3D() {
   const [showLonePairs, setShowLonePairs] = useState(true);
   const [zoom, setZoom] = useState(1);
   const [resetSignal, setResetSignal] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Special model states
   const [variantMap, setVariantMap] = useState({
@@ -43,6 +47,63 @@ export default function Lab3D() {
   const [sn2Progress, setSn2Progress] = useState(0);
 
   const stageRef = useRef(null);
+  const fullscreenContainerRef = useRef(null);
+
+  // Lock body scroll & support Escape key when in Full Screen mode
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setIsFullscreen(false);
+      } else if (e.key === "ArrowRight") {
+        setSelectedId((curr) => {
+          const idx = CHEMISTRY_3D_MODELS.findIndex((m) => m.id === curr);
+          return CHEMISTRY_3D_MODELS[(idx + 1) % CHEMISTRY_3D_MODELS.length].id;
+        });
+      } else if (e.key === "ArrowLeft") {
+        setSelectedId((curr) => {
+          const idx = CHEMISTRY_3D_MODELS.findIndex((m) => m.id === curr);
+          return CHEMISTRY_3D_MODELS[(idx - 1 + CHEMISTRY_3D_MODELS.length) % CHEMISTRY_3D_MODELS.length].id;
+        });
+      }
+    };
+
+    const handleNativeFsChange = () => {
+      if (!document.fullscreenElement) {
+        // User exited native browser fullscreen via Esc
+        setIsFullscreen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("fullscreenchange", handleNativeFsChange);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("fullscreenchange", handleNativeFsChange);
+    };
+  }, [isFullscreen]);
+
+  const toggleFullscreen = async () => {
+    soundService.playClick();
+    if (!isFullscreen) {
+      setIsFullscreen(true);
+      // Try native browser fullscreen after portal mounts (graceful fallback on iOS/mobile)
+      setTimeout(() => {
+        if (fullscreenContainerRef.current?.requestFullscreen) {
+          fullscreenContainerRef.current.requestFullscreen().catch(() => {});
+        }
+      }, 30);
+    } else {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      setIsFullscreen(false);
+    }
+  };
 
   const filteredModels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -175,10 +236,22 @@ export default function Lab3D() {
               </span>
             </div>
 
-            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 shrink-0">
-              <RotateCw className="w-3.5 h-3.5 text-emerald-400" />
-              ড্র্যাগ করে ৩৬০° ঘোরান
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400">
+                <RotateCw className="w-3.5 h-3.5 text-emerald-400" />
+                ড্র্যাগ করে ৩৬০° ঘোরান
+              </span>
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-bold text-slate-300 hover:text-emerald-400 hover:border-emerald-500/40 transition-all active:scale-95"
+                title="ফুল স্ক্রিন মোড"
+                aria-label="ফুল স্ক্রিন মোড"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">ফুল স্ক্রিন</span>
+              </button>
+            </div>
           </div>
 
           {/* 3D Canvas Box */}
@@ -365,6 +438,15 @@ export default function Lab3D() {
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                className="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/25 active:scale-90"
+                title="ফুল স্ক্রিন মোড"
+                aria-label="ফুল স্ক্রিন মোড"
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
             </div>
           </div>
         </div>
@@ -525,6 +607,241 @@ export default function Lab3D() {
           </div>
         )}
       </section>
+
+      {/* 4. Full Screen 3D Studio Overlay (Portaled to document.body) */}
+      {isFullscreen &&
+        createPortal(
+          <div
+            ref={fullscreenContainerRef}
+            className="fixed inset-0 z-[100] bg-slate-950 text-slate-100 flex flex-col w-screen h-[100dvh] select-none"
+          >
+            {/* Fullscreen Top Header */}
+            <div className="px-3 sm:px-5 py-3 border-b border-slate-800 bg-slate-900/95 backdrop-blur-xl flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                  #{activeModel.number}
+                </span>
+                <h2 className="text-sm sm:text-base font-black text-white truncate">
+                  {activeModel.title}
+                </h2>
+                <span className="text-xs font-mono font-bold text-teal-400 bg-teal-500/10 px-2 py-0.5 rounded-md border border-teal-500/20 shrink-0">
+                  {activeModel.formula}
+                </span>
+                <span className="hidden md:inline-block text-xs text-slate-400 truncate">
+                  • {activeModel.geometry}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-1 active:scale-95"
+                  title="আগের মডেল (←)"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span className="hidden sm:inline">আগেরটি</span>
+                </button>
+                <span className="text-xs font-mono font-bold text-slate-400 px-1.5">
+                  {activeIndex + 1}/{CHEMISTRY_3D_MODELS.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-1 active:scale-95"
+                  title="পরের মডেল (→)"
+                >
+                  <span className="hidden sm:inline">পরেরটি</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  className="ml-1 px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 hover:bg-rose-500/25 text-xs font-bold flex items-center gap-1.5 active:scale-95"
+                  title="ফুল স্ক্রিন বন্ধ করুন (Esc)"
+                >
+                  <Minimize2 className="w-4 h-4" />
+                  <span className="hidden sm:inline">বন্ধ করুন</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Fullscreen Interactive Canvas */}
+            <div className="relative flex-1 min-h-0 w-full bg-slate-950">
+              <Molecule3DCanvas
+                model={activeModel}
+                activeVariant={activeVariant}
+                autoRotate={autoRotate}
+                showLabels={showLabels}
+                showLonePairs={showLonePairs}
+                zoom={zoom}
+                sn2Playing={sn2Playing}
+                sn2Progress={sn2Progress}
+                onSn2ProgressChange={setSn2Progress}
+                resetSignal={resetSignal}
+              />
+
+              {/* Floating Info Pills */}
+              <div className="absolute bottom-3 left-3 sm:left-5 pointer-events-none flex items-center gap-1.5 flex-wrap">
+                <span className="px-2.5 py-1 rounded-lg bg-slate-900/90 backdrop-blur-md border border-slate-800 text-xs font-mono font-bold text-emerald-400">
+                  {activeModel.hybridization}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-slate-900/90 backdrop-blur-md border border-slate-800 text-xs font-mono font-bold text-amber-400">
+                  ∠ {activeModel.bondAngle}
+                </span>
+                {activeModel.lonePairsCount > 0 && (
+                  <span className="px-2.5 py-1 rounded-lg bg-slate-900/90 backdrop-blur-md border border-amber-500/30 text-xs font-bold text-amber-300">
+                    LP: {activeModel.lonePairsCount} জোড়া
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Fullscreen Variant Switcher */}
+            {activeModel.variants && (
+              <div className="px-4 py-2.5 border-t border-slate-800 bg-slate-900/80 flex items-center justify-center gap-2 flex-wrap shrink-0">
+                <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
+                  <Layers className="w-3.5 h-3.5 text-emerald-400" />
+                  ভিউ:
+                </span>
+                {activeModel.variants.map((v) => {
+                  const isSelected = activeVariant === v.id;
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => {
+                        soundService.playClick();
+                        setVariantMap((prev) => ({ ...prev, [activeModel.id]: v.id }));
+                      }}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all active:scale-95 ${
+                        isSelected
+                          ? "bg-emerald-500 text-slate-950 border-emerald-400"
+                          : "bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700"
+                      }`}
+                    >
+                      {v.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Fullscreen SN2 Timeline */}
+            {activeModel.specialType === "sn2" && (
+              <div className="px-4 py-2.5 border-t border-slate-800 bg-slate-900/90 flex items-center gap-3 max-w-2xl w-full mx-auto shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setSn2Playing((p) => !p);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95"
+                >
+                  {sn2Playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span>{sn2Playing ? "বিরতি" : "প্লে"}</span>
+                </button>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value={sn2Progress}
+                  onChange={(e) => {
+                    setSn2Playing(false);
+                    setSn2Progress(parseFloat(e.target.value));
+                  }}
+                  className="flex-1 accent-emerald-500 cursor-pointer"
+                />
+              </div>
+            )}
+
+            {/* Fullscreen Bottom Controls */}
+            <div className="px-3 sm:px-5 py-2.5 border-t border-slate-800 bg-slate-900 flex items-center justify-between gap-2 flex-wrap shrink-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setAutoRotate((r) => !r);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 active:scale-95 ${
+                    autoRotate
+                      ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
+                      : "bg-slate-950 border-slate-800 text-slate-400"
+                  }`}
+                >
+                  {autoRotate ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span>অটো-ঘূর্ণন</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setShowLabels((l) => !l);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 active:scale-95 ${
+                    showLabels
+                      ? "bg-teal-500/15 border-teal-500/40 text-teal-400"
+                      : "bg-slate-950 border-slate-800 text-slate-400"
+                  }`}
+                >
+                  <Tag className="w-3.5 h-3.5" />
+                  <span>লেবেল</span>
+                </button>
+                {(activeModel.lonePairsCount > 0 || activeModel.piClouds) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setShowLonePairs((lp) => !lp);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 active:scale-95 ${
+                      showLonePairs
+                        ? "bg-amber-500/15 border-amber-500/40 text-amber-400"
+                        : "bg-slate-950 border-slate-800 text-slate-400"
+                    }`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{activeModel.piClouds ? "π-মেঘ" : "লোন পেয়ার"}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.15).toFixed(2))))}
+                  className="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-white active:scale-90"
+                  title="জুম আউট"
+                >
+                  <ZoomOut className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.min(2.0, Number((z + 0.15).toFixed(2))))}
+                  className="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-white active:scale-90"
+                  title="জুম ইন"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setZoom(1);
+                    setResetSignal((s) => s + 1);
+                  }}
+                  className="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-emerald-400 active:scale-90"
+                  title="রিসেট ভিউ"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
