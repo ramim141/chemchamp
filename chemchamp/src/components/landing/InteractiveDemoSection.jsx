@@ -314,35 +314,45 @@ export default function InteractiveDemoSection({ demoConfig = DEFAULT_DEMO_CONFI
   if (availableToolKeys.length === 0) return null;
 
   return (
-    <section id="demo" className="py-16 sm:py-24 px-4 sm:px-6 bg-slate-900/40 border-y border-slate-900 relative">
+    <section id="demo" className="py-16 sm:py-24 px-4 sm:px-6 bg-slate-900/45 border-y border-slate-800/70 relative overflow-hidden">
+      {/* Subtle Architectural Grid */}
+      <div
+        className="absolute inset-0 landing-grid-bg pointer-events-none opacity-60 -z-10"
+        style={{
+          maskImage: "radial-gradient(ellipse 70% 70% at 50% 50%, #000 30%, transparent 100%)",
+          WebkitMaskImage: "radial-gradient(ellipse 70% 70% at 50% 50%, #000 30%, transparent 100%)",
+        }}
+      />
+
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-10 sm:mb-14">
-          <span className="text-xs font-bold uppercase tracking-wider text-teal-400 bg-teal-500/10 border border-teal-500/20 px-3.5 py-1.5 rounded-full">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-teal-400 bg-teal-500/10 border border-teal-500/20 px-3.5 py-1 rounded-full">
+            <FlaskConical className="w-3 h-3" />
             {demoConfig?.title || "হ্যান্ডস-অন লাইভ ল্যাব"}
           </span>
-          <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-white mt-3">
+          <h2 className="text-2xl sm:text-4xl md:text-[2.75rem] font-black text-white tracking-tight mt-4 leading-tight">
             {demoConfig?.subtitle || "এইচএসসি ও ভর্তি পরীক্ষার সবচেয়ে গুরুত্বপূর্ণ গাণিতিক ও কনসেপচুয়াল পাওয়ার সিমুলেটর"}
           </h2>
-          <p className="text-xs sm:text-sm md:text-base text-slate-400 mt-2 max-w-2xl mx-auto">
+          <p className="text-xs sm:text-sm md:text-base text-slate-400 mt-3 max-w-2xl mx-auto leading-relaxed">
             যে কনসেপ্টগুলো থেকে প্রতি বছর বুয়েট, মেডিকেল ও বোর্ড পরীক্ষায় সৃজনশীল এবং লিখিত প্রশ্ন নিশ্চিত আসে—নিজে ট্রাই করে কনসেপ্ট ঝালাই করে নিন।
           </p>
         </div>
 
         {/* Multi-Tool Switcher Pills */}
         <div className="flex justify-center mb-8">
-          <div className="p-1.5 bg-slate-950 border border-slate-800 rounded-2xl flex items-center gap-1.5 flex-wrap shadow-2xl">
+          <div className="p-1.5 bg-slate-950/95 border border-slate-800/90 rounded-2xl grid grid-cols-2 lg:flex items-center gap-1.5 shadow-xl w-full sm:w-auto">
             {toolsEnabled.bufferSimulator !== false && (
               <button
                 type="button"
                 onClick={() => setActiveToolTab("bufferSimulator")}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                className={`px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                   activeToolTab === "bufferSimulator"
                     ? "bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black shadow-md shadow-emerald-500/20"
-                    : "text-slate-400 hover:text-white"
+                    : "text-slate-400 hover:text-white hover:bg-slate-900"
                 }`}
               >
-                <Beaker className="w-4 h-4" />
-                <span>বাফার ও pH সিমুলেটর</span>
+                <Beaker className="w-4 h-4 shrink-0" />
+                <span className="truncate">বাফার ও pH</span>
               </button>
             )}
 
@@ -350,14 +360,14 @@ export default function InteractiveDemoSection({ demoConfig = DEFAULT_DEMO_CONFI
               <button
                 type="button"
                 onClick={() => setActiveToolTab("nernstVoltageLab")}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                className={`px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                   activeToolTab === "nernstVoltageLab"
                     ? "bg-gradient-to-r from-cyan-500 to-blue-400 text-slate-950 font-black shadow-md shadow-cyan-500/20"
-                    : "text-slate-400 hover:text-white"
+                    : "text-slate-400 hover:text-white hover:bg-slate-900"
                 }`}
               >
-                <Gauge className="w-4 h-4" />
-                <span>নার্নস্ট ভোল্টেজ ল্যাব</span>
+                <Gauge className="w-4 h-4 shrink-0" />
+                <span className="truncate">নার্নস্ট ভোল্টেজ</span>
               </button>
             )}
 
@@ -365,14 +375,14 @@ export default function InteractiveDemoSection({ demoConfig = DEFAULT_DEMO_CONFI
               <button
                 type="button"
                 onClick={() => setActiveToolTab("precipitationPredictor")}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                className={`px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                   activeToolTab === "precipitationPredictor"
                     ? "bg-gradient-to-r from-amber-500 to-orange-400 text-slate-950 font-black shadow-md shadow-amber-500/20"
-                    : "text-slate-400 hover:text-white"
+                    : "text-slate-400 hover:text-white hover:bg-slate-900"
                 }`}
               >
-                <FlaskConical className="w-4 h-4" />
-                <span>Ksp অধঃক্ষেপণ প্রেডিক্টর</span>
+                <FlaskConical className="w-4 h-4 shrink-0" />
+                <span className="truncate">Ksp অধঃক্ষেপণ</span>
               </button>
             )}
 
@@ -380,14 +390,14 @@ export default function InteractiveDemoSection({ demoConfig = DEFAULT_DEMO_CONFI
               <button
                 type="button"
                 onClick={() => setActiveToolTab("organicSynthesisPathway")}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                className={`px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                   activeToolTab === "organicSynthesisPathway"
                     ? "bg-gradient-to-r from-purple-500 to-indigo-400 text-slate-950 font-black shadow-md shadow-purple-500/20"
-                    : "text-slate-400 hover:text-white"
+                    : "text-slate-400 hover:text-white hover:bg-slate-900"
                 }`}
               >
-                <Layers className="w-4 h-4" />
-                <span>জৈব মাল্টি-স্টেপ সিন্থেসিস</span>
+                <Layers className="w-4 h-4 shrink-0" />
+                <span className="truncate">জৈব সিন্থেসিস</span>
               </button>
             )}
           </div>
@@ -547,6 +557,21 @@ export default function InteractiveDemoSection({ demoConfig = DEFAULT_DEMO_CONFI
                   <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
                     বিশুদ্ধ পানিতে কোনো বাফার ক্ষমতা নেই। তাই একই পরিমাণ এসিড যোগ করলে তাৎক্ষণিক এসিড বার্ন তৈরি হয়।
                   </p>
+                </div>
+              </div>
+
+              {/* Live Visual pH Spectrum Bar */}
+              <div className="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
+                <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                  <span>0 (তীব্র এসিড)</span>
+                  <span className="text-emerald-400 font-bold">বাফার অবস্থান: pH {currentBufferPH}</span>
+                  <span>14 (তীব্র ক্ষার)</span>
+                </div>
+                <div className="relative h-2.5 rounded-full bg-gradient-to-r from-rose-500 via-amber-400 via-emerald-400 to-indigo-500">
+                  <div
+                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-white border-2 border-slate-950 shadow-lg transition-all duration-300"
+                    style={{ left: `${(parseFloat(currentBufferPH) / 14) * 100}%` }}
+                  />
                 </div>
               </div>
 

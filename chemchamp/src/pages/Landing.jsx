@@ -134,14 +134,15 @@ export default function Landing() {
 
       {/* Mobile App Floating Bottom Action Dock */}
       <div className="md:hidden fixed bottom-3 left-3 right-3 z-50 pointer-events-none">
-        <div className="pointer-events-auto bg-slate-900/95 backdrop-blur-xl border border-slate-800/90 rounded-2xl p-2 shadow-2xl shadow-black/90 flex items-center justify-between gap-2">
+        <div className="pointer-events-auto bg-slate-900/95 backdrop-blur-xl border border-slate-800/90 rounded-2xl p-2 shadow-2xl shadow-black/70 flex items-center justify-between gap-2">
           {/* Quick Anchor Jumps */}
-          <div className="flex items-center gap-1 pl-1">
+          <div className="flex items-center gap-1 pl-0.5">
             {toggles.showFeatures !== false && (
               <a
                 href="#features"
                 title="ফিচারসমূহ"
-                className="p-2 rounded-xl text-slate-400 hover:text-emerald-400 active:bg-slate-800/80 transition-all"
+                aria-label="ফিচারসমূহ"
+                className="p-2.5 rounded-xl text-slate-400 hover:text-emerald-400 active:bg-slate-800/80 transition-all"
               >
                 <Layers className="w-4 h-4" />
               </a>
@@ -150,7 +151,8 @@ export default function Landing() {
               <a
                 href="#tracks"
                 title="টার্গেট ট্র্যাক"
-                className="p-2 rounded-xl text-slate-400 hover:text-cyan-400 active:bg-slate-800/80 transition-all"
+                aria-label="টার্গেট ট্র্যাক"
+                className="p-2.5 rounded-xl text-slate-400 hover:text-cyan-400 active:bg-slate-800/80 transition-all"
               >
                 <Target className="w-4 h-4" />
               </a>
@@ -159,7 +161,8 @@ export default function Landing() {
               <a
                 href="#demo"
                 title="লাইভ ডেমো"
-                className="p-2 rounded-xl text-slate-400 hover:text-teal-400 active:bg-slate-800/80 transition-all"
+                aria-label="লাইভ ডেমো"
+                className="p-2.5 rounded-xl text-slate-400 hover:text-teal-400 active:bg-slate-800/80 transition-all"
               >
                 <Play className="w-4 h-4" />
               </a>
@@ -168,7 +171,8 @@ export default function Landing() {
               <a
                 href="#syllabus"
                 title="সিলেবাস"
-                className="p-2 rounded-xl text-slate-400 hover:text-amber-400 active:bg-slate-800/80 transition-all"
+                aria-label="সিলেবাস"
+                className="p-2.5 rounded-xl text-slate-400 hover:text-amber-400 active:bg-slate-800/80 transition-all"
               >
                 <BookOpen className="w-4 h-4" />
               </a>
@@ -178,7 +182,7 @@ export default function Landing() {
           {/* Primary Mobile App Action CTA */}
           <button
             onClick={handleRegisterAction}
-            className="flex-1 py-2.5 px-4 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500 active:scale-95 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-1.5 transition-all"
+            className="flex-1 py-2.5 px-4 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500 active:scale-[0.98] text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>{user ? "ড্যাশবোর্ডে যান" : "শুরু করুন (ফ্রি)"}</span>

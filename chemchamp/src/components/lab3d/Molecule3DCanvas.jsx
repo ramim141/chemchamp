@@ -62,6 +62,25 @@ function getSn2Frame(t) {
   return { atoms, bonds, progress: p };
 }
 
+function createInitialGasParticles(count = 28) {
+  return Array.from({ length: count }, (_, i) => {
+    const angle = (i * 2.39996) % (Math.PI * 2);
+    const rad = 0.2 + ((i * 0.37) % 0.85);
+    const y = -1.4 + ((i * 0.43) % 2.2);
+    const speed = 0.9 + ((i * 0.29) % 0.7);
+    const theta = (i * 1.7) % (Math.PI * 2);
+    const phi = ((i * 0.9) % 1.8) - 0.9;
+    return {
+      x: Math.cos(angle) * rad,
+      y,
+      z: Math.sin(angle) * rad,
+      vx: Math.cos(theta) * Math.cos(phi) * speed,
+      vy: Math.sin(phi) * speed,
+      vz: Math.sin(theta) * Math.cos(phi) * speed,
+    };
+  });
+}
+
 export default function Molecule3DCanvas({
   model,
   activeVariant = null,
@@ -72,6 +91,9 @@ export default function Molecule3DCanvas({
   sn2Progress = 0,
   sn2Playing = true,
   onSn2ProgressChange = null,
+  gasParam = 0.35,
+  gasPlaying = true,
+  onGasParamChange = null,
   resetSignal = 0,
 }) {
   const canvasRef = useRef(null);
@@ -82,12 +104,19 @@ export default function Molecule3DCanvas({
   const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
   const sn2Ref = useRef(sn2Progress);
   const sn2DirRef = useRef(1);
+  const gasRef = useRef(gasParam);
+  const gasDirRef = useRef(1);
+  const gasParticlesRef = useRef(createInitialGasParticles(28));
   const smoothZoomRef = useRef(zoom);
   const enterProgressRef = useRef(0);
 
   useEffect(() => {
     sn2Ref.current = sn2Progress;
   }, [sn2Progress]);
+
+  useEffect(() => {
+    gasRef.current = gasParam;
+  }, [gasParam]);
 
   useEffect(() => {
     // Trigger smooth spring entrance whenever model or variant switches
@@ -110,14 +139,16 @@ export default function Molecule3DCanvas({
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      // Resize canvas to crisp HiDPI
-      const rect = canvas.getBoundingClientRect();
+      // Resize canvas to crisp HiDPI using parent box (prevents flex height feedback loop)
+      const rect = (canvas.parentElement || canvas).getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const width = Math.max(1, Math.floor(rect.width));
-      const height = Math.max(1, Math.floor(rect.height));
-      if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
+      const width = Math.max(1, Math.min(2048, Math.floor(rect.width)));
+      const height = Math.max(1, Math.min(2048, Math.floor(rect.height)));
+      const targetW = Math.floor(width * dpr);
+      const targetH = Math.floor(height * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
       }
 
       ctx.save();
@@ -179,6 +210,21 @@ export default function Molecule3DCanvas({
         }
       }
 
+      // Advance Gas Law parameter oscillation
+      if (model.specialType === "gas_law" && gasPlaying) {
+        gasRef.current += dt * 0.16 * gasDirRef.current;
+        if (gasRef.current >= 1) {
+          gasRef.current = 1;
+          gasDirRef.current = -1;
+        } else if (gasRef.current <= 0) {
+          gasRef.current = 0;
+          gasDirRef.current = 1;
+        }
+        if (onGasParamChange) {
+          onGasParamChange(gasRef.current);
+        }
+      }
+
       const rx = rotRef.current.x;
       const ry = rotRef.current.y;
 
@@ -196,6 +242,411 @@ export default function Molecule3DCanvas({
       }
 
       const renderQueue = [];
+
+      // 0. Special 3D Gas Law Cylinder & Particle Physics Renderer
+      if (model.specialType === "gas_law") {
+        const gType = model.gasLawType || "boyle";
+        const gVal = Math.max(0, Math.min(1, gasRef.current));
+        const cylR = 1.28;
+        const yBottom = -1.6;
+        const yTop = 1.55;
+
+        // Compute piston height & particle speed factor based on gas law
+        let pistonY = 1.15;
+        let speedScale = 1.0;
+        let gasACount = 28;
+        let showAttraction = false;
+        let showRepulsion = false;
+        let thermalLevel = 0.5; // 0 = cold, 1 = hot
+
+        if (gType === "boyle") {
+          const P = 1 + gVal * 4; // 1..5 atm
+          const Vnorm = (10 / P - 2) / 8; // 1 down to 0
+          pistonY = -0.68 + Vnorm * 1.98;
+          speedScale = 1.05;
+        } else if (gType === "charles") {
+          pistonY = -0.52 + gVal * 1.85;
+          const T = 173 + gVal * 400; // 173K..573K
+          speedScale = Math.sqrt(T / 300) * 1.15;
+          thermalLevel = gVal;
+        } else if (gType === "dalton") {
+          pistonY = 1.18;
+          speedScale = 1.0;
+          gasACount = Math.round((0.1 + gVal * 0.8) * 28);
+        } else if (gType === "amagat") {
+          const P = 10 + gVal * 590; // 10..600 atm
+          pistonY = 1.22 - gVal * 1.85;
+          speedScale = 0.95 + gVal * 0.45;
+          showAttraction = P >= 45 && P <= 280;
+          showRepulsion = P > 330;
+        }
+
+        const innerR = cylR - 0.14;
+        const innerBottom = yBottom + 0.14;
+        const innerTop = pistonY - 0.14;
+
+        // Update 3D particle positions with cylinder + piston collision
+        const particles = gasParticlesRef.current;
+        for (let i = 0; i < particles.length; i++) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt * speedScale;
+          pt.y += pt.vy * dt * speedScale;
+          pt.z += pt.vz * dt * speedScale;
+
+          if (pt.y < innerBottom) {
+            pt.y = innerBottom;
+            pt.vy = Math.abs(pt.vy);
+          } else if (pt.y > innerTop) {
+            pt.y = innerTop;
+            pt.vy = -Math.abs(pt.vy);
+          }
+
+          const distXZ = Math.hypot(pt.x, pt.z);
+          if (distXZ > innerR) {
+            const nx = pt.x / distXZ;
+            const nz = pt.z / distXZ;
+            pt.x = nx * innerR;
+            pt.z = nz * innerR;
+            const dot = pt.vx * nx + pt.vz * nz;
+            if (dot > 0) {
+              pt.vx -= 2 * dot * nx;
+              pt.vz -= 2 * dot * nz;
+            }
+          }
+        }
+
+        // Helper to project a horizontal 3D circle
+        const makeRing = (yVal, radius, segs = 36) =>
+          Array.from({ length: segs }, (_, idx) => {
+            const a = (idx * Math.PI * 2) / segs;
+            return projectPoint(
+              rotatePoint([Math.cos(a) * radius, yVal, Math.sin(a) * radius], rx, ry),
+              cx,
+              cy,
+              baseScale
+            );
+          });
+
+        const botRing = makeRing(yBottom, cylR);
+        const topRing = makeRing(yTop, cylR);
+        const pisRing = makeRing(pistonY, cylR - 0.04);
+        const pisTopRing = makeRing(pistonY + 0.2, cylR - 0.04);
+
+        // Find leftmost and rightmost screen X of top & bottom rings for smooth glass silhouette
+        const getExtremes = (ring) => {
+          let left = ring[0];
+          let right = ring[0];
+          for (let i = 1; i < ring.length; i++) {
+            if (ring[i].sx < left.sx) left = ring[i];
+            if (ring[i].sx > right.sx) right = ring[i];
+          }
+          return { left, right };
+        };
+        const topExt = getExtremes(topRing);
+        const botExt = getExtremes(botRing);
+
+        // Queue cylinder glass back-wall, base plate & thermal burner
+        renderQueue.push({
+          z: 2.5,
+          draw: () => {
+            // Translucent cylindrical glass body shading
+            const glassGrad = ctx.createLinearGradient(topExt.left.sx, 0, topExt.right.sx, 0);
+            if (isDark) {
+              glassGrad.addColorStop(0, "rgba(148, 163, 184, 0.14)");
+              glassGrad.addColorStop(0.18, "rgba(255, 255, 255, 0.08)");
+              glassGrad.addColorStop(0.5, "rgba(15, 23, 42, 0.08)");
+              glassGrad.addColorStop(0.85, "rgba(56, 189, 248, 0.07)");
+              glassGrad.addColorStop(1, "rgba(148, 163, 184, 0.16)");
+            } else {
+              glassGrad.addColorStop(0, "rgba(15, 23, 42, 0.08)");
+              glassGrad.addColorStop(0.2, "rgba(255, 255, 255, 0.45)");
+              glassGrad.addColorStop(0.5, "rgba(226, 232, 240, 0.12)");
+              glassGrad.addColorStop(1, "rgba(15, 23, 42, 0.10)");
+            }
+
+            ctx.beginPath();
+            ctx.moveTo(topExt.left.sx, topExt.left.sy);
+            ctx.lineTo(botExt.left.sx, botExt.left.sy);
+            ctx.lineTo(botExt.right.sx, botExt.right.sy);
+            ctx.lineTo(topExt.right.sx, topExt.right.sy);
+            ctx.closePath();
+            ctx.fillStyle = glassGrad;
+            ctx.fill();
+
+            // Left & right crisp glass edge outlines
+            ctx.beginPath();
+            ctx.moveTo(topExt.left.sx, topExt.left.sy);
+            ctx.lineTo(botExt.left.sx, botExt.left.sy);
+            ctx.moveTo(topExt.right.sx, topExt.right.sy);
+            ctx.lineTo(botExt.right.sx, botExt.right.sy);
+            ctx.strokeStyle = isDark ? "rgba(148, 163, 184, 0.42)" : "rgba(71, 85, 105, 0.45)";
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+
+            // Specular vertical glass reflection highlight
+            const specX1 = topExt.left.sx + (topExt.right.sx - topExt.left.sx) * 0.14;
+            const specX2 = botExt.left.sx + (botExt.right.sx - botExt.left.sx) * 0.14;
+            ctx.beginPath();
+            ctx.moveTo(specX1, topExt.left.sy + 14);
+            ctx.lineTo(specX2, botExt.left.sy - 14);
+            ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.16)" : "rgba(255, 255, 255, 0.7)";
+            ctx.lineWidth = Math.max(3, 5 * zoom);
+            ctx.lineCap = "round";
+            ctx.stroke();
+
+            // Metallic / glass base plate
+            ctx.beginPath();
+            botRing.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy)));
+            ctx.closePath();
+            ctx.fillStyle = isDark ? "rgba(30, 41, 59, 0.72)" : "rgba(148, 163, 184, 0.42)";
+            ctx.fill();
+            ctx.strokeStyle = isDark ? "rgba(56, 189, 248, 0.55)" : "rgba(14, 165, 233, 0.65)";
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            // Multi-layer 3D Thermal Burner Flame / Ice Base for Charles's Law
+            if (gType === "charles") {
+              const baseCenter = projectPoint(rotatePoint([0, yBottom - 0.34, 0], rx, ry), cx, cy, baseScale);
+              const glowR = (26 + thermalLevel * 26) * zoom;
+              const heatGrad = ctx.createRadialGradient(
+                baseCenter.sx,
+                baseCenter.sy,
+                2,
+                baseCenter.sx,
+                baseCenter.sy,
+                glowR
+              );
+              if (thermalLevel < 0.35) {
+                heatGrad.addColorStop(0, "rgba(224, 242, 254, 0.95)");
+                heatGrad.addColorStop(0.45, "rgba(56, 189, 248, 0.6)");
+                heatGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+              } else {
+                heatGrad.addColorStop(0, "rgba(254, 249, 195, 0.95)");
+                heatGrad.addColorStop(0.35, "rgba(251, 146, 60, 0.75)");
+                heatGrad.addColorStop(0.7, "rgba(239, 68, 68, 0.35)");
+                heatGrad.addColorStop(1, "rgba(239, 68, 68, 0)");
+              }
+              ctx.beginPath();
+              ctx.arc(baseCenter.sx, baseCenter.sy, glowR, 0, Math.PI * 2);
+              ctx.fillStyle = heatGrad;
+              ctx.fill();
+
+              // Draw stylized inner flame teardrop when hot
+              if (thermalLevel >= 0.35) {
+                const fh = (14 + thermalLevel * 18) * zoom;
+                const fw = (8 + thermalLevel * 6) * zoom;
+                ctx.beginPath();
+                ctx.moveTo(baseCenter.sx, baseCenter.sy - fh * 0.85);
+                ctx.quadraticCurveTo(baseCenter.sx + fw, baseCenter.sy, baseCenter.sx, baseCenter.sy + fh * 0.35);
+                ctx.quadraticCurveTo(baseCenter.sx - fw, baseCenter.sy, baseCenter.sx, baseCenter.sy - fh * 0.85);
+                ctx.fillStyle = "rgba(251, 191, 36, 0.85)";
+                ctx.fill();
+              }
+            }
+          },
+        });
+
+        // Graduated Volume Scale Ticks on front-right glass wall
+        if (showLabels) {
+          const tickLevels = [0.2, 0.4, 0.6, 0.8];
+          renderQueue.push({
+            z: -1.9,
+            draw: () => {
+              ctx.font = "600 9px Outfit, monospace";
+              ctx.textAlign = "left";
+              ctx.textBaseline = "middle";
+              tickLevels.forEach((lvl, idx) => {
+                const ty = botExt.right.sy - lvl * (botExt.right.sy - topExt.right.sy);
+                const tx = botExt.right.sx + (topExt.right.sx - botExt.right.sx) * lvl;
+                ctx.beginPath();
+                ctx.moveTo(tx - 8, ty);
+                ctx.lineTo(tx, ty);
+                ctx.strokeStyle = isDark ? "rgba(148, 163, 184, 0.55)" : "rgba(71, 85, 105, 0.6)";
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+                ctx.fillStyle = isDark ? "rgba(148, 163, 184, 0.75)" : "rgba(71, 85, 105, 0.8)";
+                ctx.fillText(`${(idx + 1) * 2.5}L`, tx + 5, ty);
+              });
+            },
+          });
+        }
+
+        // Top rim ring (drawn in front)
+        renderQueue.push({
+          z: -2.0,
+          draw: () => {
+            ctx.beginPath();
+            topRing.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy)));
+            ctx.closePath();
+            ctx.strokeStyle = isDark ? "rgba(148, 163, 184, 0.45)" : "rgba(71, 85, 105, 0.5)";
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+          },
+        });
+
+        // Queue 3D gas particles (+ van der Waals attraction lines for Amagat)
+        const projParticles = particles.map((pt, idx) => {
+          const rot = rotatePoint([pt.x, pt.y, pt.z], rx, ry);
+          const proj = projectPoint(rot, cx, cy, baseScale);
+          return { ...pt, ...proj, idx };
+        });
+
+        if (showAttraction) {
+          for (let i = 0; i < projParticles.length; i++) {
+            for (let j = i + 1; j < projParticles.length; j++) {
+              const a = projParticles[i];
+              const b = projParticles[j];
+              const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+              if (d < 0.72) {
+                renderQueue.push({
+                  z: (a.z + b.z) / 2 + 0.05,
+                  draw: () => {
+                    ctx.beginPath();
+                    ctx.moveTo(a.sx, a.sy);
+                    ctx.lineTo(b.sx, b.sy);
+                    ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+                    ctx.lineWidth = 1.3;
+                    ctx.setLineDash([3, 3]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                  },
+                });
+              }
+            }
+          }
+        }
+
+        projParticles.forEach((p, idx) => {
+          const isSpeciesA = gType !== "dalton" || idx < gasACount;
+          const r = (gType === "amagat" && showRepulsion ? 10.5 : 8.5) * zoom * p.factor;
+          renderQueue.push({
+            z: p.z,
+            draw: () => {
+              const grad = ctx.createRadialGradient(p.sx - r * 0.3, p.sy - r * 0.3, r * 0.1, p.sx, p.sy, r);
+              if (gType === "charles") {
+                if (thermalLevel < 0.35) {
+                  grad.addColorStop(0, "#e0f2fe");
+                  grad.addColorStop(0.6, "#38bdf8");
+                  grad.addColorStop(1, "#0369a1");
+                } else if (thermalLevel < 0.7) {
+                  grad.addColorStop(0, "#d1fae5");
+                  grad.addColorStop(0.6, "#10b981");
+                  grad.addColorStop(1, "#065f46");
+                } else {
+                  grad.addColorStop(0, "#fef3c7");
+                  grad.addColorStop(0.6, "#f97316");
+                  grad.addColorStop(1, "#9a3412");
+                }
+              } else if (gType === "dalton") {
+                if (isSpeciesA) {
+                  grad.addColorStop(0, "#cffafe");
+                  grad.addColorStop(0.6, "#06b6d4");
+                  grad.addColorStop(1, "#155e75");
+                } else {
+                  grad.addColorStop(0, "#ffe4e6");
+                  grad.addColorStop(0.6, "#f43f5e");
+                  grad.addColorStop(1, "#9f1239");
+                }
+              } else if (gType === "amagat" && showRepulsion) {
+                grad.addColorStop(0, "#fef08a");
+                grad.addColorStop(0.6, "#f59e0b");
+                grad.addColorStop(1, "#92400e");
+              } else {
+                grad.addColorStop(0, "#a7f3d0");
+                grad.addColorStop(0.6, "#10b981");
+                grad.addColorStop(1, "#064e3b");
+              }
+
+              ctx.beginPath();
+              ctx.arc(p.sx, p.sy, Math.max(3, r), 0, Math.PI * 2);
+              ctx.fillStyle = grad;
+              ctx.fill();
+
+              if (showRepulsion) {
+                ctx.strokeStyle = "rgba(251, 191, 36, 0.5)";
+                ctx.lineWidth = 1;
+                ctx.stroke();
+              }
+            },
+          });
+        });
+
+        // Queue 3D Movable Piston Disc + Rod
+        const rodBot = projectPoint(rotatePoint([0, pistonY + 0.18, 0], rx, ry), cx, cy, baseScale);
+        const rodTop = projectPoint(rotatePoint([0, yTop + 0.55, 0], rx, ry), cx, cy, baseScale);
+        renderQueue.push({
+          z: -0.15,
+          draw: () => {
+            // Piston lower disc
+            ctx.beginPath();
+            pisRing.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy)));
+            ctx.closePath();
+            ctx.fillStyle = isDark ? "rgba(16, 185, 129, 0.35)" : "rgba(5, 150, 105, 0.32)";
+            ctx.fill();
+            ctx.strokeStyle = "#10b981";
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            // Piston top metallic cap
+            ctx.beginPath();
+            pisTopRing.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy)));
+            ctx.closePath();
+            ctx.fillStyle = isDark ? "rgba(52, 211, 153, 0.42)" : "rgba(16, 185, 129, 0.38)";
+            ctx.fill();
+            ctx.strokeStyle = "#34d399";
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+
+            // Piston rod
+            ctx.beginPath();
+            ctx.moveTo(rodBot.sx, rodBot.sy);
+            ctx.lineTo(rodTop.sx, rodTop.sy);
+            ctx.strokeStyle = isDark ? "#cbd5e1" : "#475569";
+            ctx.lineWidth = Math.max(4, 6 * zoom);
+            ctx.lineCap = "round";
+            ctx.stroke();
+
+            // Handle bar on top of rod
+            ctx.beginPath();
+            ctx.moveTo(rodTop.sx - 18 * zoom, rodTop.sy);
+            ctx.lineTo(rodTop.sx + 18 * zoom, rodTop.sy);
+            ctx.strokeStyle = "#10b981";
+            ctx.lineWidth = Math.max(4, 6 * zoom);
+            ctx.stroke();
+
+            // Optional crisp pill badge on top of piston rod
+            if (showLabels) {
+              const labelTxt =
+                gType === "boyle"
+                  ? `P = ${(1 + gVal * 4).toFixed(1)} atm`
+                  : gType === "charles"
+                  ? `T = ${Math.round(173 + gVal * 400)} K`
+                  : gType === "dalton"
+                  ? `X(N₂) = ${(0.1 + gVal * 0.8).toFixed(2)}`
+                  : `P = ${Math.round(10 + gVal * 590)} atm`;
+              ctx.font = "800 11px Outfit, monospace";
+              const tw = ctx.measureText(labelTxt).width;
+              const bw = tw + 16;
+              const bh = 20;
+              const bx = rodTop.sx - bw / 2;
+              const by = rodTop.sy - bh - 10;
+
+              ctx.beginPath();
+              ctx.roundRect(bx, by, bw, bh, 8);
+              ctx.fillStyle = isDark ? "rgba(2, 6, 23, 0.88)" : "rgba(255, 255, 255, 0.92)";
+              ctx.fill();
+              ctx.strokeStyle = "rgba(16, 185, 129, 0.55)";
+              ctx.lineWidth = 1.2;
+              ctx.stroke();
+
+              ctx.fillStyle = isDark ? "#34d399" : "#047857";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(labelTxt, rodTop.sx, by + bh / 2 + 0.5);
+            }
+          },
+        });
+      }
 
       // 1. Special Orbital Renderer (s, px, py, pz, dz2)
       if (model.specialType === "orbital") {
@@ -540,7 +991,7 @@ export default function Molecule3DCanvas({
     return () => {
       if (animId) cancelAnimationFrame(animId);
     };
-  }, [model, activeVariant, autoRotate, showLabels, showLonePairs, zoom, sn2Playing, isDark, onSn2ProgressChange]);
+  }, [model, activeVariant, autoRotate, showLabels, showLonePairs, zoom, sn2Playing, gasPlaying, isDark, onSn2ProgressChange, onGasParamChange]);
 
   const handlePointerDown = (e) => {
     dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
@@ -572,7 +1023,7 @@ export default function Molecule3DCanvas({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className="w-full h-full touch-none cursor-grab active:cursor-grabbing select-none"
+      className="absolute inset-0 w-full h-full touch-none cursor-grab active:cursor-grabbing select-none"
       aria-label={`${model?.title || "3D"} ইন্টারেক্টিভ ৩ডি মডেল`}
     />
   );

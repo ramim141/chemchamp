@@ -500,14 +500,24 @@ export function renderBlocks(blocks, keyPrefix = "b") {
         return <hr key={key} className="my-8 border-slate-800" />;
       case "image":
         return (
-          <figure key={key} className="my-6 text-center">
-            <img
-              src={b.src}
-              alt={b.alt}
-              loading="lazy"
-              className="max-h-96 max-w-full rounded-xl object-contain mx-auto"
-            />
-            {b.alt && <figcaption className="text-xs text-slate-500 mt-2 italic">চিত্র: {b.alt}</figcaption>}
+          <figure key={key} className="my-6 text-center group">
+            <div className="relative inline-block max-w-full">
+              <img
+                src={b.src}
+                alt={b.alt}
+                loading="lazy"
+                data-lightbox-img="true"
+                className="w-full max-w-3xl max-h-[620px] rounded-2xl object-contain mx-auto border border-slate-800/80 shadow-lg cursor-zoom-in transition-all duration-200 group-hover:border-emerald-500/45 group-hover:shadow-emerald-500/10"
+              />
+              <span className="pointer-events-none absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-slate-950/80 backdrop-blur-md border border-white/10 text-[10px] font-bold text-slate-200 opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                🔍 বড় করে দেখুন
+              </span>
+            </div>
+            {b.alt && (
+              <figcaption className="text-xs text-slate-400 mt-2.5 italic">
+                চিত্র: {b.alt}
+              </figcaption>
+            )}
           </figure>
         );
       case "table":

@@ -4,12 +4,56 @@
  */
 
 export const LAB3D_CATEGORIES = [
-  { id: "all", label: "সবগুলো", count: 20 },
+  { id: "all", label: "সবগুলো", count: 24 },
   { id: "vsepr", label: "VSEPR জ্যামিতি", count: 10 },
+  { id: "gas_law", label: "গ্যাস সূত্র ও গ্রাফ", count: 4 },
   { id: "organic", label: "জৈব রসায়ন", count: 4 },
   { id: "orbital", label: "অরবিটাল ও কেলাস", count: 3 },
   { id: "mechanism", label: "মেকানিজম ও সমাণুতা", count: 3 },
 ];
+
+export const LAB3D_PAPERS = [
+  {
+    id: "paper1",
+    label: "রসায়ন ১ম পত্র",
+    shortLabel: "১ম পত্র",
+    chapters: [
+      { id: "p1-ch1", number: 1, bnNum: "অধ্যায় ১", title: "ল্যাবরেটরির নিরাপদ ব্যবহার" },
+      { id: "p1-ch2", number: 2, bnNum: "অধ্যায় ২", title: "গুণগত রসায়ন" },
+      { id: "p1-ch3", number: 3, bnNum: "অধ্যায় ৩", title: "মৌলের পর্যায়বৃত্ত ধর্ম ও বন্ধন" },
+      { id: "p1-ch4", number: 4, bnNum: "অধ্যায় ৪", title: "রাসায়নিক পরিবর্তন" },
+      { id: "p1-ch5", number: 5, bnNum: "অধ্যায় ৫", title: "কর্মমুখী রসায়ন" },
+    ],
+  },
+  {
+    id: "paper2",
+    label: "রসায়ন ২য় পত্র",
+    shortLabel: "২য় পত্র",
+    chapters: [
+      { id: "p2-ch1", number: 1, bnNum: "অধ্যায় ১", title: "পরিবেশ রসায়ন" },
+      { id: "p2-ch2", number: 2, bnNum: "অধ্যায় ২", title: "জৈব রসায়ন" },
+      { id: "p2-ch3", number: 3, bnNum: "অধ্যায় ৩", title: "পরিমাণগত রসায়ন" },
+      { id: "p2-ch4", number: 4, bnNum: "অধ্যায় ৪", title: "তড়িৎ রসায়ন" },
+      { id: "p2-ch5", number: 5, bnNum: "অধ্যায় ৫", title: "অর্থনৈতিক রসায়ন" },
+    ],
+  },
+];
+
+const BN_DIGIT_MAP = { "০": "0", "১": "1", "২": "2", "৩": "3", "৪": "4", "৫": "5", "৬": "6", "৭": "7", "৮": "8", "৯": "9" };
+
+export function getModelPaperMeta(model) {
+  if (model.paperId && model.chapterId) {
+    return { paperId: model.paperId, chapterId: model.chapterId };
+  }
+  const text = model.paper || "";
+  const isPaper2 = text.includes("২য়") || text.includes("২য়") || text.includes("2nd");
+  const paperId = isPaper2 ? "paper2" : "paper1";
+  const match = text.match(/অধ্যায়\s*([০-৯0-9]+)|অধ্যায়\s*([০-৯0-9]+)/);
+  const rawNum = match ? (match[1] || match[2]) : "1";
+  const enNum = rawNum.replace(/[০-৯]/g, (d) => BN_DIGIT_MAP[d] || d);
+  const chapterId = `${paperId === "paper2" ? "p2" : "p1"}-ch${enNum}`;
+  return { paperId, chapterId };
+}
 
 // CPK Standard Element Styling
 export const ELEMENT_STYLES = {
@@ -660,5 +704,91 @@ export const CHEMISTRY_3D_MODELS = [
       [5, 6], [5, 7], [5, 8], [5, 9],
     ],
     mirrorPlane: true,
+  },
+
+  // ==================== 5. ENVIRONMENTAL CHEMISTRY — GAS LAWS & GRAPHS (4 MODELS) ====================
+  {
+    id: "boyles-law-3d",
+    number: 21,
+    category: "gas_law",
+    paper: "২য় পত্র • অধ্যায় ১",
+    title: "বয়েলের সূত্র (Boyle's Law)",
+    formula: "P₁V₁ = P₂V₂ (T স্থির)",
+    geometry: "৩ডি পিস্টন সিলিন্ডার ও সমতাপীয় গ্রাফ",
+    hybridization: "P ∝ 1/V",
+    bondAngle: "T = 300 K",
+    lonePairsCount: 0,
+    badge: "আইসোথার্ম (Isotherm)",
+    summary:
+      "স্থির তাপমাত্রায় নির্দিষ্ট ভরের কোনো গ্যাসের আয়তন (V) এর ওপর প্রযুক্ত চাপের (P) ব্যস্তানুপাতিক। পিস্টনে চাপ বাড়ালে গ্যাসের আয়তন কমে এবং দেয়ালে অণুগুলোর সংঘর্ষের হার বেড়ে যায়।",
+    examTip:
+      "P বনাম V গ্রাফ একটি আয়তাকার অধিবৃত্ত (Isotherm), P বনাম 1/V মূলবিন্দুগামী সরলরেখা এবং PV বনাম P চাপ অক্ষের সমান্তরাল সরলরেখা।",
+    specialType: "gas_law",
+    gasLawType: "boyle",
+    atoms: [],
+    bonds: [],
+  },
+  {
+    id: "charles-law-3d",
+    number: 22,
+    category: "gas_law",
+    paper: "২য় পত্র • অধ্যায় ১",
+    title: "চার্লসের সূত্র (Charles's Law)",
+    formula: "V₁/T₁ = V₂/T₂ (P স্থির)",
+    geometry: "৩ডি তাপীয় সিলিন্ডার ও সমচাপীয় গ্রাফ",
+    hybridization: "V ∝ T (K)",
+    bondAngle: "P = 1 atm",
+    lonePairsCount: 0,
+    badge: "আইসোবার (Isobar)",
+    summary:
+      "স্থির চাপে নির্দিষ্ট ভরের কোনো গ্যাসের আয়তন (V) এর পরম তাপমাত্রার (T) সমানুপাতিক। তাপমাত্রা বাড়ালে অণুগুলোর গড় গতিশক্তি বৃদ্ধি পায় এবং পিস্টন উপরের দিকে প্রসারিত হয়।",
+    examTip:
+      "V বনাম t (°C) সরলরেখাকে পেছনে বর্ধিত করলে তা তাপমাত্রা অক্ষকে -273.15°C (পরম শূন্য তাপমাত্রা, 0 K) বিন্দুতে ছেদ করে।",
+    specialType: "gas_law",
+    gasLawType: "charles",
+    atoms: [],
+    bonds: [],
+  },
+  {
+    id: "daltons-law-3d",
+    number: 23,
+    category: "gas_law",
+    paper: "২য় পত্র • অধ্যায় ১",
+    title: "ডাল্টনের আংশিক চাপ সূত্র",
+    formula: "P = P_A + P_B = (X_A + X_B)P",
+    geometry: "৩ডি দ্বি-গ্যাস মিশ্রণ চেম্বার",
+    hybridization: "Pᵢ = Xᵢ · P",
+    bondAngle: "V, T স্থির",
+    lonePairsCount: 0,
+    badge: "আংশিক চাপ",
+    summary:
+      "পরস্পর বিক্রিয়াহীন একাধিক গ্যাসকে একই পাত্রে রাখলে মিশ্রণের মোট চাপ প্রতিটি গ্যাসের নিজ নিজ আংশিক চাপের যোগফলের সমান হয়। কোনো উপাদানের আংশিক চাপ তার মোল ভগ্নাংশের (Xᵢ) সমানুপাতিক।",
+    examTip:
+      "আর্দ্র গ্যাসের চাপ থেকে শুষ্ক গ্যাসের চাপ বের করতে জলীয় বাষ্পচাপ (আকুয়াস টেনশন) বিয়োগ করতে হয়: P_dry = P_total − f।",
+    specialType: "gas_law",
+    gasLawType: "dalton",
+    atoms: [],
+    bonds: [],
+  },
+  {
+    id: "real-gas-amagat-3d",
+    number: 24,
+    category: "gas_law",
+    paper: "২য় পত্র • অধ্যায় ১",
+    title: "বাস্তব গ্যাস ও অ্যামাগাট বক্ররেখা",
+    formula: "Z = PV / nRT",
+    geometry: "৩ডি ভ্যান ডার ওয়ালস চেম্বার",
+    hybridization: "Z < 1 / Z > 1",
+    bondAngle: "উচ্চ চাপ",
+    lonePairsCount: 0,
+    badge: "বুয়েট ও ঢাবি হটস্পট",
+    summary:
+      "মাঝারি চাপে CO₂ ও CH₄-এর অণুগুলোর মধ্যে ভ্যান ডার ওয়ালস আকর্ষণ বল (a) প্রবল থাকায় সংকোচনশীলতা গুণাঙ্ক Z < 1 হয় (ঋণাত্মক বিচ্যুতি)। অতি উচ্চ চাপে অণুর নিজস্ব আয়তন (b) প্রভাবশালী হওয়ায় Z > 1 হয়।",
+    examTip:
+      "H₂ ও He-এর আণবিক ভর ও আকর্ষণ বল অত্যন্ত কম হওয়ায় এদের অ্যামাগাট রেখা শুরু থেকেই আদর্শ রেখার উপরে (Z > 1) থাকে।",
+    specialType: "gas_law",
+    gasLawType: "amagat",
+    atoms: [],
+    bonds: [],
   },
 ];

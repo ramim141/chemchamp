@@ -11,6 +11,7 @@ import {
   Flame,
   FileImage,
   Send,
+  ChevronLeft,
 } from "lucide-react";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../../services/firebase";
@@ -44,7 +45,24 @@ export default function FloatingDoubtButton() {
 
   const fileInputRef = useRef(null);
   const [navVisible, setNavVisible] = useState(true);
+  const [isHidden, setIsHidden] = useState(() => {
+    try {
+      return localStorage.getItem("chemchamp_doubt_fab_hidden") === "true";
+    } catch {
+      return false;
+    }
+  });
   const lastScrollY = useRef(0);
+
+  const toggleHideFab = (nextHidden) => {
+    soundService.playClick();
+    setIsHidden(nextHidden);
+    try {
+      localStorage.setItem("chemchamp_doubt_fab_hidden", String(nextHidden));
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   // Sync FAB position with smart scroll hide/show of bottom nav
   React.useEffect(() => {
@@ -182,40 +200,74 @@ export default function FloatingDoubtButton() {
 
   return (
     <>
-      {/* Floating Action Button (FAB) */}
-      <div
-        className={`floating-doubt-container fixed ${
-          navVisible ? "bottom-20" : "bottom-5"
-        } md:bottom-7 right-4 sm:right-6 z-40 group transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`}
-      >
-        <button
-          type="button"
-          onClick={handleOpen}
-          title="স্যারের কাছে ডাউট বক্স 🧪"
-          className="flex items-center gap-2 px-3.5 py-3 rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400 text-slate-950 font-black shadow-xl shadow-emerald-500/30 hover:shadow-emerald-500/50 hover:scale-105 active:scale-95 transition-all border border-emerald-300/40 relative"
+      {/* Floating Action Button (FAB) — Hideable & Docks cleanly to right edge */}
+      {isHidden ? (
+        <div
+          className={`floating-doubt-container fixed ${
+            navVisible ? "bottom-24" : "bottom-6"
+          } md:bottom-8 right-0 z-40 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`}
         >
-          {/* Pulsing indicator */}
-          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-amber-400 rounded-full animate-ping opacity-75" />
-          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-amber-400 rounded-full border-2 border-slate-950" />
+          <button
+            type="button"
+            onClick={() => toggleHideFab(false)}
+            title="ডাউট বাটন দেখান"
+            aria-label="ডাউট বাটন দেখান"
+            className="flex items-center justify-center w-6 h-11 rounded-l-xl bg-slate-900/85 hover:bg-emerald-500 text-emerald-400 hover:text-slate-950 border border-r-0 border-emerald-500/35 shadow-lg backdrop-blur-md transition-all active:scale-95 cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+        </div>
+      ) : (
+        <div
+          className={`floating-doubt-container fixed ${
+            navVisible ? "bottom-20" : "bottom-5"
+          } md:bottom-7 right-4 sm:right-6 z-40 group transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`}
+        >
+          <div className="relative flex items-center">
+            {/* Hide / Collapse Button */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleHideFab(true);
+              }}
+              title="বাটনটি লুকান"
+              aria-label="ডাউট বাটন লুকান"
+              className="absolute -top-2 -left-2 z-10 w-5 h-5 rounded-full bg-slate-900 border border-slate-700 text-slate-300 hover:bg-rose-500 hover:text-white hover:border-rose-400 flex items-center justify-center shadow-md transition-all active:scale-90 cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+            </button>
 
-          <HelpCircle className="w-5 h-5 text-slate-950 stroke-[2.5]" />
-          <span className="text-xs tracking-tight hidden sm:inline">ডাউট জিজ্ঞাসা</span>
-          <span className="text-[10px] bg-slate-950/20 px-1.5 py-0.5 rounded-full font-mono">
-            ১-ক্লিক
-          </span>
-        </button>
-      </div>
+            <button
+              type="button"
+              onClick={handleOpen}
+              title="স্যারের কাছে ডাউট বক্স 🧪"
+              className="flex items-center gap-2 px-3.5 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400 text-slate-950 font-black shadow-xl shadow-emerald-500/30 hover:shadow-emerald-500/50 hover:scale-105 active:scale-95 transition-all border border-emerald-300/40 relative cursor-pointer"
+            >
+              <HelpCircle className="w-4 h-4 sm:w-5 sm:h-5 text-slate-950 stroke-[2.5]" />
+              <span className="text-xs tracking-tight hidden sm:inline">ডাউট জিজ্ঞাসা</span>
+              <span className="text-[10px] bg-slate-950/20 px-1.5 py-0.5 rounded-full font-mono">
+                ১-ক্লিক
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
 
-      {/* Popup Form Modal */}
+      {/* Popup Form Modal (Native Bottom Sheet on Mobile, Centered Modal on Desktop) */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+          className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
           onClick={handleClose}
         >
           <div
-            className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl relative my-6 overflow-hidden flex flex-col"
+            className="bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-lg shadow-2xl relative sm:my-6 overflow-hidden flex flex-col max-h-[92dvh] animate-sheet-up sm:animate-none"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Mobile Drag Handle */}
+            <div className="sm:hidden pt-2.5 pb-1 bg-slate-950/60 flex justify-center">
+              <div className="w-10 h-1 rounded-full bg-slate-700" />
+            </div>
             {/* Header */}
             <div className="p-4 sm:p-5 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between">
               <div className="flex items-center gap-2.5">

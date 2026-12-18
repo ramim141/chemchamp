@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import {
   FileText,
   Video,
@@ -216,9 +217,9 @@ export default function SubtopicEditorModal({
     }, 50);
   };
 
-  return (
-    <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 animate-in fade-in">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-5xl h-[94vh] shadow-2xl flex flex-col overflow-hidden relative">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 animate-in fade-in">
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-5xl max-h-[94dvh] h-[94dvh] shadow-2xl flex flex-col overflow-hidden relative">
         {/* মডাল হেডার */}
         <div className="p-3.5 sm:p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/70">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -908,6 +909,7 @@ export default function SubtopicEditorModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

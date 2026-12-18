@@ -18,13 +18,23 @@ import {
   Layers,
   Maximize2,
   Minimize2,
+  BookOpen,
+  FolderOpen,
 } from "lucide-react";
 import Seo from "../components/common/Seo";
 import Molecule3DCanvas from "../components/lab3d/Molecule3DCanvas";
-import { CHEMISTRY_3D_MODELS, LAB3D_CATEGORIES } from "../data/chemistry3dModels";
+import GasLawGraphPanel from "../components/lab3d/GasLawGraphPanel";
+import {
+  CHEMISTRY_3D_MODELS,
+  LAB3D_CATEGORIES,
+  LAB3D_PAPERS,
+  getModelPaperMeta,
+} from "../data/chemistry3dModels";
 import { soundService } from "../services/soundService";
 
 export default function Lab3D() {
+  const [selectedPaper, setSelectedPaper] = useState("all"); // "all" | "paper1" | "paper2"
+  const [selectedChapter, setSelectedChapter] = useState("all"); // "all" | "p1-ch2" | ...
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedId, setSelectedId] = useState(CHEMISTRY_3D_MODELS[0].id);
@@ -45,6 +55,8 @@ export default function Lab3D() {
   });
   const [sn2Playing, setSn2Playing] = useState(true);
   const [sn2Progress, setSn2Progress] = useState(0);
+  const [gasPlaying, setGasPlaying] = useState(true);
+  const [gasParam, setGasParam] = useState(0.32);
 
   const stageRef = useRef(null);
   const fullscreenContainerRef = useRef(null);
@@ -105,28 +117,98 @@ export default function Lab3D() {
     }
   };
 
+  // Enrich models with paperId & chapterId once
+  const enrichedModels = useMemo(() => {
+    return CHEMISTRY_3D_MODELS.map((m) => ({
+      ...m,
+      ...getModelPaperMeta(m),
+    }));
+  }, []);
+
+  // Paper counts
+  const paperCounts = useMemo(() => {
+    const counts = { all: enrichedModels.length, paper1: 0, paper2: 0 };
+    enrichedModels.forEach((m) => {
+      if (counts[m.paperId] !== undefined) counts[m.paperId] += 1;
+    });
+    return counts;
+  }, [enrichedModels]);
+
+  // Active paper object & chapter counts for that paper
+  const activePaperObj = useMemo(() => {
+    return LAB3D_PAPERS.find((p) => p.id === selectedPaper) || null;
+  }, [selectedPaper]);
+
+  const chapterCounts = useMemo(() => {
+    const map = {};
+    enrichedModels.forEach((m) => {
+      map[m.chapterId] = (map[m.chapterId] || 0) + 1;
+    });
+    return map;
+  }, [enrichedModels]);
+
+  // Models scoped by Paper & Chapter (used for dynamic category badge counts)
+  const paperChapterScopedModels = useMemo(() => {
+    return enrichedModels.filter((m) => {
+      const matchPaper = selectedPaper === "all" || m.paperId === selectedPaper;
+      const matchChapter = selectedChapter === "all" || m.chapterId === selectedChapter;
+      return matchPaper && matchChapter;
+    });
+  }, [enrichedModels, selectedPaper, selectedChapter]);
+
+  const categoryCounts = useMemo(() => {
+    const map = { all: paperChapterScopedModels.length };
+    paperChapterScopedModels.forEach((m) => {
+      map[m.category] = (map[m.category] || 0) + 1;
+    });
+    return map;
+  }, [paperChapterScopedModels]);
+
   const filteredModels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return CHEMISTRY_3D_MODELS.filter((m) => {
+    return paperChapterScopedModels.filter((m) => {
       const matchCat = selectedCategory === "all" || m.category === selectedCategory;
       const matchSearch =
         !q ||
         m.title.toLowerCase().includes(q) ||
         m.formula.toLowerCase().includes(q) ||
         m.geometry.toLowerCase().includes(q) ||
-        m.hybridization.toLowerCase().includes(q);
+        m.hybridization.toLowerCase().includes(q) ||
+        (m.paper && m.paper.toLowerCase().includes(q));
       return matchCat && matchSearch;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [paperChapterScopedModels, selectedCategory, searchQuery]);
+
+  // Auto-switch active 3D model to first match when paper/chapter filter changes
+  useEffect(() => {
+    if (filteredModels.length > 0 && !filteredModels.some((m) => m.id === selectedId)) {
+      setSelectedId(filteredModels[0].id);
+      setZoom(1);
+    }
+  }, [filteredModels, selectedId]);
 
   const activeModel = useMemo(() => {
-    return CHEMISTRY_3D_MODELS.find((m) => m.id === selectedId) || CHEMISTRY_3D_MODELS[0];
-  }, [selectedId]);
+    return enrichedModels.find((m) => m.id === selectedId) || enrichedModels[0];
+  }, [enrichedModels, selectedId]);
 
-  const activeIndex = CHEMISTRY_3D_MODELS.findIndex((m) => m.id === activeModel.id);
+  const navList = filteredModels.length > 0 ? filteredModels : enrichedModels;
+  const activeIndex = Math.max(0, navList.findIndex((m) => m.id === activeModel.id));
   const activeVariant = activeModel.variants
     ? variantMap[activeModel.id] || activeModel.variants[0].id
     : null;
+
+  const handleSelectPaper = (paperId) => {
+    soundService.playClick();
+    setSelectedPaper(paperId);
+    setSelectedChapter("all");
+    setSelectedCategory("all");
+  };
+
+  const handleSelectChapter = (chapterId) => {
+    soundService.playClick();
+    setSelectedChapter(chapterId);
+    setSelectedCategory("all");
+  };
 
   const handleSelectModel = (modelId, shouldScroll = false) => {
     soundService.playClick();
@@ -138,102 +220,208 @@ export default function Lab3D() {
   };
 
   const handlePrev = () => {
-    const prevIdx = (activeIndex - 1 + CHEMISTRY_3D_MODELS.length) % CHEMISTRY_3D_MODELS.length;
-    handleSelectModel(CHEMISTRY_3D_MODELS[prevIdx].id);
+    const prevIdx = (activeIndex - 1 + navList.length) % navList.length;
+    handleSelectModel(navList[prevIdx].id);
   };
 
   const handleNext = () => {
-    const nextIdx = (activeIndex + 1) % CHEMISTRY_3D_MODELS.length;
-    handleSelectModel(CHEMISTRY_3D_MODELS[nextIdx].id);
+    const nextIdx = (activeIndex + 1) % navList.length;
+    handleSelectModel(navList[nextIdx].id);
   };
 
   return (
     <div className="text-slate-100 pb-28 md:pb-12 pt-3 sm:pt-5 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full space-y-5">
       <Seo title="৩ডি অ্যানিমেশন কর্নার" noindex />
 
-      {/* 1. Page Header & Category Filter */}
-      <header className="space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-500 to-cyan-400 flex items-center justify-center text-slate-950 shadow-lg shadow-emerald-500/20 shrink-0">
-              <Box className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-lg sm:text-xl font-black text-white tracking-tight">
-                  ৩ডি কেমিস্ট্রি অ্যানিমেশন কর্নার
-                </h1>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono">
-                  ২০টি ৩ডি মডেল
-                </span>
+      {/* 1. Compact Native App Header + Unified Filter Toolbar */}
+      <header className="space-y-2.5 sm:space-y-3">
+        {/* Top Row: Brand Title & Search */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-400 flex items-center justify-center text-slate-950 shadow-md shadow-emerald-500/20 shrink-0">
+                <Box className="w-5 h-5" />
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                হাত বা মাউস দিয়ে ৩৬০° ঘুরিয়ে অণুর জ্যামিতি, সংকরায়ণ, অরবিটাল ও বিক্রিয়া মেকানিজম দেখুন
-              </p>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h1 className="text-sm sm:text-lg font-black text-white tracking-tight truncate">
+                    ৩ডি কেমিস্ট্রি ল্যাব
+                  </h1>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-mono shrink-0">
+                    {filteredModels.length}টি
+                  </span>
+                </div>
+                <p className="text-[11px] sm:text-xs text-slate-400 truncate">
+                  ৩৬০° অণু, অরবিটাল, গ্যাস সূত্র ও লাইভ গ্রাফ
+                </p>
+              </div>
             </div>
           </div>
 
           {/* Search Bar */}
-          <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative w-full sm:w-64 lg:w-72 shrink-0">
+            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="খুঁজুন (যেমন: CH₄, বেনজিন, sp³...)"
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-emerald-500/50 transition-colors"
+              placeholder="খুঁজুন (CH₄, বয়েল, চার্লস, sp³...)"
+              className="w-full pl-8 sm:pl-9 pr-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-emerald-500/50 transition-colors"
             />
           </div>
         </div>
 
-        {/* Category Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 touch-scroll">
-          {LAB3D_CATEGORIES.map((cat) => {
-            const active = selectedCategory === cat.id;
-            return (
+        {/* Unified Native App Filter Toolbar */}
+        <div className="rounded-2xl bg-slate-900/80 border border-slate-800/85 p-2 shadow-sm space-y-2">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+            {/* Primary: Full-width 3-column Native Segmented Control on Mobile */}
+            <div className="grid grid-cols-3 lg:inline-flex items-center p-1 rounded-xl bg-slate-950/90 border border-slate-800/80 gap-1 w-full lg:w-auto">
               <button
-                key={cat.id}
                 type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  setSelectedCategory(cat.id);
-                }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-all active:scale-95 flex items-center gap-1.5 ${
-                  active
-                    ? "bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm"
-                    : "bg-slate-900/80 text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700"
+                onClick={() => handleSelectPaper("all")}
+                className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                  selectedPaper === "all"
+                    ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
+                    : "text-slate-400 hover:text-white"
                 }`}
               >
-                <span>{cat.label}</span>
+                <span>সকল</span>
                 <span
-                  className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${
-                    active ? "bg-slate-950/20 text-slate-950" : "bg-slate-950 text-slate-400"
+                  className={`text-[10px] font-mono px-1 rounded ${
+                    selectedPaper === "all" ? "bg-slate-950/20 text-slate-950" : "bg-slate-900 text-slate-400"
                   }`}
                 >
-                  {cat.count}
+                  {paperCounts.all}
                 </span>
               </button>
-            );
-          })}
+
+              {LAB3D_PAPERS.map((paper) => {
+                const active = selectedPaper === paper.id;
+                return (
+                  <button
+                    key={paper.id}
+                    type="button"
+                    onClick={() => handleSelectPaper(paper.id)}
+                    className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                      active
+                        ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    <BookOpen className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 hidden sm:inline" />
+                    <span className="sm:hidden">{paper.shortLabel}</span>
+                    <span className="hidden sm:inline">{paper.label}</span>
+                    <span
+                      className={`text-[10px] font-mono px-1 rounded ${
+                        active ? "bg-slate-950/20 text-slate-950" : "bg-slate-900 text-slate-400"
+                      }`}
+                    >
+                      {paperCounts[paper.id] || 0}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Secondary: Scrollbar-free Category Chips */}
+            <div className="flex items-center gap-1 overflow-x-auto touch-scroll no-scrollbar">
+              {LAB3D_CATEGORIES.map((cat) => {
+                const count = categoryCounts[cat.id] || 0;
+                if (cat.id !== "all" && count === 0) return null;
+                const active = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setSelectedCategory(cat.id);
+                    }}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all flex items-center gap-1 cursor-pointer shrink-0 ${
+                      active
+                        ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/35"
+                        : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent"
+                    }`}
+                  >
+                    <span>{cat.id === "all" ? "সব টপিক" : cat.label}</span>
+                    <span className="text-[10px] font-mono opacity-75">({count})</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Contextual Chapter Strip (Scrollbar-free horizontal app pills) */}
+          {activePaperObj && (
+            <div className="pt-2 border-t border-slate-800/80 flex items-center gap-1.5 overflow-x-auto touch-scroll no-scrollbar animate-in fade-in duration-150">
+              <span className="text-[10.5px] font-bold text-slate-400 flex items-center gap-1 pr-0.5 shrink-0">
+                <FolderOpen className="w-3.5 h-3.5 text-teal-400" />
+              </span>
+
+              <button
+                type="button"
+                onClick={() => handleSelectChapter("all")}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                  selectedChapter === "all"
+                    ? "bg-teal-500/20 text-teal-300 border border-teal-500/40"
+                    : "bg-slate-950/60 text-slate-400 border border-slate-800/80 hover:text-white"
+                }`}
+              >
+                সব অধ্যায় ({paperCounts[activePaperObj.id] || 0})
+              </button>
+
+              {activePaperObj.chapters.map((ch) => {
+                const active = selectedChapter === ch.id;
+                const count = chapterCounts[ch.id] || 0;
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => handleSelectChapter(ch.id)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                      active
+                        ? "bg-teal-500/20 text-teal-300 border border-teal-500/40"
+                        : count > 0
+                        ? "bg-slate-950/60 text-slate-300 border border-slate-800/80 hover:border-teal-500/35 hover:text-white"
+                        : "bg-slate-950/30 text-slate-500 border border-slate-800/50 hover:text-slate-300"
+                    }`}
+                  >
+                    <span>
+                      {ch.bnNum}: {ch.title}
+                    </span>
+                    <span
+                      className={`text-[10px] font-mono ${
+                        active ? "text-teal-200" : count > 0 ? "text-emerald-400" : "text-slate-600"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </header>
 
       {/* 2. Main Interactive 3D Stage + Study Inspector */}
-      <section ref={stageRef} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <section ref={stageRef} className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
         {/* Left: 3D Canvas Viewport */}
         <div className="lg:col-span-7 xl:col-span-8 flex flex-col rounded-2xl bg-slate-900 border border-slate-800 shadow-xl overflow-hidden">
-          {/* Top Stage HUD */}
-          <div className="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between gap-2 bg-slate-950/50">
+          {/* Top Stage HUD (Never truncates title on mobile) */}
+          <div className="px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-800/80 flex items-center justify-between gap-2 bg-slate-950/50">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+              <span className="text-[10px] sm:text-[11px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
                 #{activeModel.number}
               </span>
-              <span className="text-sm font-black text-white truncate">
-                {activeModel.title}
-              </span>
-              <span className="text-xs font-mono font-bold text-teal-400 bg-teal-500/10 px-2 py-0.5 rounded-md border border-teal-500/20 shrink-0">
-                {activeModel.formula}
-              </span>
+              <div className="min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-2">
+                <span className="text-xs sm:text-sm font-black text-white truncate">
+                  {activeModel.title}
+                </span>
+                <span className="text-[10px] sm:text-xs font-mono font-bold text-teal-400 sm:bg-teal-500/10 sm:px-2 sm:py-0.5 sm:rounded-md sm:border sm:border-teal-500/20 truncate">
+                  {activeModel.formula}
+                </span>
+              </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -244,7 +432,7 @@ export default function Lab3D() {
               <button
                 type="button"
                 onClick={toggleFullscreen}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-bold text-slate-300 hover:text-emerald-400 hover:border-emerald-500/40 transition-all active:scale-95"
+                className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-bold text-slate-300 hover:text-emerald-400 hover:border-emerald-500/40 transition-all active:scale-95 cursor-pointer"
                 title="ফুল স্ক্রিন মোড"
                 aria-label="ফুল স্ক্রিন মোড"
               >
@@ -254,8 +442,8 @@ export default function Lab3D() {
             </div>
           </div>
 
-          {/* 3D Canvas Box */}
-          <div className="relative h-[320px] sm:h-[400px] lg:h-[420px] w-full bg-slate-950/40">
+          {/* 3D Canvas Box (Fixed clean height on mobile, flex-1 on desktop; canvas is absolute inset-0) */}
+          <div className="relative h-[300px] sm:h-[380px] lg:h-auto lg:flex-1 lg:min-h-[460px] w-full bg-slate-950/40 overflow-hidden">
             <Molecule3DCanvas
               model={activeModel}
               activeVariant={activeVariant}
@@ -266,6 +454,9 @@ export default function Lab3D() {
               sn2Playing={sn2Playing}
               sn2Progress={sn2Progress}
               onSn2ProgressChange={setSn2Progress}
+              gasPlaying={gasPlaying}
+              gasParam={gasParam}
+              onGasParamChange={setGasParam}
               resetSignal={resetSignal}
             />
 
@@ -275,7 +466,7 @@ export default function Lab3D() {
                 {activeModel.hybridization}
               </span>
               <span className="px-2.5 py-1 rounded-lg bg-slate-900/90 backdrop-blur-md border border-slate-800 text-[11px] font-mono font-bold text-amber-400">
-                ∠ {activeModel.bondAngle}
+                {activeModel.specialType === "gas_law" ? activeModel.bondAngle : `∠ ${activeModel.bondAngle}`}
               </span>
               {activeModel.lonePairsCount > 0 && (
                 <span className="px-2.5 py-1 rounded-lg bg-slate-900/90 backdrop-blur-md border border-amber-500/30 text-[11px] font-bold text-amber-300">
@@ -312,6 +503,73 @@ export default function Lab3D() {
                   </button>
                 );
               })}
+            </div>
+          )}
+
+          {/* Gas Law Interactive Parameter Controller (Boyle / Charles / Dalton / Amagat) */}
+          {activeModel.specialType === "gas_law" && (
+            <div className="px-4 py-3 border-t border-slate-800/80 bg-slate-950/60 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  setGasPlaying((p) => !p);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 cursor-pointer"
+              >
+                {gasPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                <span>{gasPlaying ? "বিরতি" : "প্লে"}</span>
+              </button>
+
+              <div className="flex-1 space-y-1">
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value={gasParam}
+                  onChange={(e) => {
+                    setGasPlaying(false);
+                    setGasParam(parseFloat(e.target.value));
+                  }}
+                  className="w-full accent-emerald-500 cursor-pointer"
+                />
+                <div className="flex justify-between text-[10px] font-semibold text-slate-400">
+                  {activeModel.gasLawType === "boyle" ? (
+                    <>
+                      <span>কম চাপ (1 atm)</span>
+                      <span className="text-emerald-400 font-mono">
+                        P = {(1 + gasParam * 4).toFixed(1)} atm • V = {(10 / (1 + gasParam * 4)).toFixed(1)} L
+                      </span>
+                      <span>বেশি চাপ (5 atm)</span>
+                    </>
+                  ) : activeModel.gasLawType === "charles" ? (
+                    <>
+                      <span>শীতল (−100°C)</span>
+                      <span className="text-amber-400 font-mono">
+                        T = {Math.round(173 + gasParam * 400)} K ({Math.round(173 + gasParam * 400 - 273.15)}°C)
+                      </span>
+                      <span>উত্তপ্ত (+300°C)</span>
+                    </>
+                  ) : activeModel.gasLawType === "dalton" ? (
+                    <>
+                      <span>বেশি O₂</span>
+                      <span className="text-cyan-400 font-mono">
+                        X(N₂) = {(0.1 + gasParam * 0.8).toFixed(2)} • X(O₂) = {(0.9 - gasParam * 0.8).toFixed(2)}
+                      </span>
+                      <span>বেশি N₂</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>নিম্ন চাপ (10 atm)</span>
+                      <span className="text-amber-400 font-mono">
+                        P = {Math.round(10 + gasParam * 590)} atm
+                      </span>
+                      <span>অতি উচ্চ চাপ (600 atm)</span>
+                    </>
+                  )}
+                </div>
+              </div>
             </div>
           )}
 
@@ -474,31 +732,35 @@ export default function Lab3D() {
               </p>
             </div>
 
-            {/* 4 Key Properties Grid */}
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
-                <p className="text-[10px] font-semibold text-slate-400">৩ডি জ্যামিতি</p>
-                <p className="text-xs font-bold text-white mt-0.5">{activeModel.geometry}</p>
+            {/* Live Synchronized Graph for Gas Laws OR 4 Key VSEPR Properties Grid */}
+            {activeModel.specialType === "gas_law" ? (
+              <GasLawGraphPanel gasLawType={activeModel.gasLawType} gasParam={gasParam} />
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
+                  <p className="text-[10px] font-semibold text-slate-400">৩ডি জ্যামিতি</p>
+                  <p className="text-xs font-bold text-white mt-0.5">{activeModel.geometry}</p>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
+                  <p className="text-[10px] font-semibold text-slate-400">সংকরায়ণ</p>
+                  <p className="text-xs font-mono font-bold text-teal-400 mt-0.5">
+                    {activeModel.hybridization}
+                  </p>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
+                  <p className="text-[10px] font-semibold text-slate-400">বন্ধন কোণ</p>
+                  <p className="text-xs font-mono font-bold text-amber-400 mt-0.5">
+                    {activeModel.bondAngle}
+                  </p>
+                </div>
+                <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
+                  <p className="text-[10px] font-semibold text-slate-400">মুক্তজোড় (LP)</p>
+                  <p className="text-xs font-mono font-bold text-white mt-0.5">
+                    {activeModel.lonePairsCount} জোড়া
+                  </p>
+                </div>
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
-                <p className="text-[10px] font-semibold text-slate-400">সংকরায়ণ</p>
-                <p className="text-xs font-mono font-bold text-teal-400 mt-0.5">
-                  {activeModel.hybridization}
-                </p>
-              </div>
-              <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
-                <p className="text-[10px] font-semibold text-slate-400">বন্ধন কোণ</p>
-                <p className="text-xs font-mono font-bold text-amber-400 mt-0.5">
-                  {activeModel.bondAngle}
-                </p>
-              </div>
-              <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
-                <p className="text-[10px] font-semibold text-slate-400">মুক্তজোড় (LP)</p>
-                <p className="text-xs font-mono font-bold text-white mt-0.5">
-                  {activeModel.lonePairsCount} জোড়া
-                </p>
-              </div>
-            </div>
+            )}
 
             {/* Concept Summary */}
             <div className="space-y-1.5">
@@ -532,7 +794,7 @@ export default function Lab3D() {
               <span>আগেরটি</span>
             </button>
             <span className="text-xs font-mono font-bold text-slate-400 px-2">
-              {activeIndex + 1} / {CHEMISTRY_3D_MODELS.length}
+              {activeIndex + 1} / {navList.length}
             </span>
             <button
               type="button"
@@ -557,8 +819,24 @@ export default function Lab3D() {
         </div>
 
         {filteredModels.length === 0 ? (
-          <div className="p-8 text-center rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-400">
-            এই সার্চে কোনো ৩ডি মডেল পাওয়া যায়নি। অন্য কিছু লিখে চেষ্টা করুন।
+          <div className="p-8 text-center rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+            <p className="text-xs sm:text-sm text-slate-300 font-semibold">
+              {searchQuery.trim()
+                ? "এই সার্চে কোনো ৩ডি মডেল পাওয়া যায়নি। অন্য কিছু লিখে চেষ্টা করুন।"
+                : "এই অধ্যায়ের ৩ডি মডেল শীঘ্রই যুক্ত করা হবে।"}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                setSelectedChapter("all");
+                setSelectedCategory("all");
+                setSearchQuery("");
+              }}
+              className="px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/25 text-xs font-bold transition-all cursor-pointer"
+            >
+              {activePaperObj ? `${activePaperObj.label}-এর সব মডেল দেখুন` : "সব ৩ডি মডেল দেখুন"}
+            </button>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
@@ -643,7 +921,7 @@ export default function Lab3D() {
                   <span className="hidden sm:inline">আগেরটি</span>
                 </button>
                 <span className="text-xs font-mono font-bold text-slate-400 px-1.5">
-                  {activeIndex + 1}/{CHEMISTRY_3D_MODELS.length}
+                  {activeIndex + 1}/{navList.length}
                 </span>
                 <button
                   type="button"
@@ -678,6 +956,9 @@ export default function Lab3D() {
                 sn2Playing={sn2Playing}
                 sn2Progress={sn2Progress}
                 onSn2ProgressChange={setSn2Progress}
+                gasPlaying={gasPlaying}
+                gasParam={gasParam}
+                onGasParamChange={setGasParam}
                 resetSignal={resetSignal}
               />
 
@@ -724,6 +1005,35 @@ export default function Lab3D() {
                     </button>
                   );
                 })}
+              </div>
+            )}
+
+            {/* Fullscreen Gas Law Controller */}
+            {activeModel.specialType === "gas_law" && (
+              <div className="px-4 py-2.5 border-t border-slate-800 bg-slate-900/90 flex items-center gap-3 max-w-2xl w-full mx-auto shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setGasPlaying((p) => !p);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 cursor-pointer"
+                >
+                  {gasPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span>{gasPlaying ? "বিরতি" : "প্লে"}</span>
+                </button>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value={gasParam}
+                  onChange={(e) => {
+                    setGasPlaying(false);
+                    setGasParam(parseFloat(e.target.value));
+                  }}
+                  className="flex-1 accent-emerald-500 cursor-pointer"
+                />
               </div>
             )}
 

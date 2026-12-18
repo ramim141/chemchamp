@@ -206,7 +206,7 @@ html[data-theme="light"] .glass-panel {
   background: #10b981;
 }
 
-/* Buttery-Smooth Tab Transition Animation */
+/* Buttery-Smooth Tab Transition Animation (releases transform on finish so fixed modals never trap) */
 @keyframes tabFadeIn {
   0% {
     opacity: 0;
@@ -214,16 +214,18 @@ html[data-theme="light"] .glass-panel {
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 .animate-tab-switch {
-  animation: tabFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: tabFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 /* ============================================================================
    GLOBAL SMOOTH ENTER ANIMATION ENGINE (Powers all 70+ Modals, Tabs & Menus)
+   Note: Uses `backwards` (not `both`) and omits `will-change: transform` so
+   ancestors NEVER trap `position: fixed` child modals inside scrolled pages.
    ============================================================================ */
 @keyframes cc-enter {
   from {
@@ -237,7 +239,7 @@ html[data-theme="light"] .glass-panel {
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+    transform: none;
   }
 }
 
@@ -245,8 +247,7 @@ html[data-theme="light"] .glass-panel {
   animation-name: cc-enter;
   animation-duration: 240ms;
   animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  animation-fill-mode: both;
-  will-change: transform, opacity;
+  animation-fill-mode: backwards;
 }
 
 .animate-in.duration-150 { animation-duration: 180ms; }
@@ -308,6 +309,15 @@ html[data-theme="light"] .glass-panel {
 .touch-scroll {
   -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
+}
+.no-scrollbar,
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 /* Global mobile tap & tactile feedback */
@@ -387,6 +397,35 @@ body.study-read-mode {
   contain-intrinsic-size: auto 480px;
 }
 
+/* ============================================================================
+   LANDING PAGE ARCHITECTURAL GRID & ELEVATED CARD UTILITIES
+   ============================================================================ */
+.landing-grid-bg {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+html[data-theme="light"] .landing-grid-bg {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.09) 1px, transparent 1px);
+}
+
+.landing-card {
+  position: relative;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    background-color 0.25s ease;
+}
+.landing-card:hover {
+  transform: translateY(-2px);
+}
+
+html[data-theme="light"] .landing-card {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px -6px rgba(15, 23, 42, 0.06);
+}
+html[data-theme="light"] .landing-card:hover {
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06), 0 14px 28px -8px rgba(5, 150, 105, 0.12);
+}
+
 /* Respect OS reduced-motion preference for low-end devices & accessibility */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -398,6 +437,21 @@ body.study-read-mode {
 }
 
 /* Mobile App Native Feel & Touch Ergonomics */
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
 @media (max-width: 768px) {
   * {
     -webkit-tap-highlight-color: transparent;
@@ -406,5 +460,14 @@ body.study-read-mode {
   /* Prevent rubberband bounce effect on pull */
   html, body {
     overscroll-behavior-y: none;
+  }
+
+  /* Hide vertical scrollbar track on mobile for native app cleanliness */
+  html {
+    scrollbar-gutter: auto;
+  }
+  ::-webkit-scrollbar {
+    width: 0px;
+    height: 0px;
   }
 }
