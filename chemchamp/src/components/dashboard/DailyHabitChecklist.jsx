@@ -23,8 +23,8 @@ import { soundService } from "../../services/soundService";
 const DEFAULT_MISSIONS = [
   {
     id: "topic",
-    title: "১টি টপিক রিডিং (২০ মিনিট স্ট্রিক্ট ফোকাস)",
-    subtitle: "গুণগত রসায়ন: কোয়ান্টাম সংখ্যা ও পলির নীতি",
+    title: "১টি টপিক পড়া (২০ মি.)",
+    subtitle: "গুণগত রসায়ন • ফোকাস রিডিং",
     icon: "BookOpen",
     link: "/study",
     actionLabel: "পড়ুন",
@@ -33,8 +33,8 @@ const DEFAULT_MISSIONS = [
   },
   {
     id: "mcq",
-    title: "১০টি বিগত বছরের বোর্ড ও এডমিশন MCQ প্র্যাকটিস",
-    subtitle: "ঢাকা বোর্ড ও বুয়েট প্রিলিমিনারি প্রশ্ন",
+    title: "১০টি বোর্ড MCQ প্র্যাকটিস",
+    subtitle: "বোর্ড ও এডমিশন প্রশ্ন",
     icon: "CheckSquare",
     link: "/exams",
     actionLabel: "প্র্যাকটিস",
@@ -43,8 +43,8 @@ const DEFAULT_MISSIONS = [
   },
   {
     id: "flashcards",
-    title: "৫টি জৈব রসায়ন ফ্ল্যাশকার্ড রিভিশন",
-    subtitle: "অ্যালকাইল হ্যালাইড, উর্টজ ও ক্যানিজারো বিক্রিয়া",
+    title: "৫টি ফ্ল্যাশকার্ড রিভিশন",
+    subtitle: "জৈব রসায়ন নেমড বিক্রিয়া",
     icon: "Layers",
     link: "/vault",
     actionLabel: "রিভিশন",
@@ -312,57 +312,48 @@ export default function DailyHabitChecklist({ onStreakUpdate, onCompletedChange 
 
   return (
     <>
-      <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 shadow-md">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
+      <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-md space-y-3">
+        {/* Top Aligned Minimal Header Row */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0">
               <Flame className="w-4 h-4 fill-amber-400" />
             </div>
-            <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                ডেইলি মিশন লুপ (Habit Checklist)
-                <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
-                  {completedCount}/{missionsList.length} সম্পন্ন
-                </span>
+            <div className="flex items-center gap-2 min-w-0">
+              <h3 className="text-sm font-black text-white truncate">
+                ডেইলি মিশন
               </h3>
-              <p className="text-[11px] text-slate-400">
-                প্রতিদিন অন্তত ১টি মিশন সম্পন্ন করলে ডেইলি স্ট্রিক 🔥 বাড়বে
-              </p>
+              <span className="text-[10.5px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 whitespace-nowrap shrink-0">
+                {completedCount}/{missionsList.length}
+              </span>
+              {isAllCompleted && (
+                <span className="text-[10px] font-bold text-emerald-400 whitespace-nowrap shrink-0">
+                  🎉 সম্পন্ন!
+                </span>
+              )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {isAllCompleted ? (
-              <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-400 bg-emerald-500/20 px-2.5 py-1 rounded-lg border border-emerald-500/30 animate-pulse">
-                <Sparkles className="w-3.5 h-3.5" /> সব মিশন শেষ! বোনাস XP অর্জিত 🎉
-              </span>
-            ) : isAtLeastOneCompleted ? (
-              <span className="flex items-center gap-1 text-[11px] font-bold text-amber-300 bg-amber-500/15 px-2.5 py-1 rounded-lg border border-amber-500/30">
-                <Flame className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> আজকের স্ট্রিক সক্রিয়!
-              </span>
-            ) : null}
-
-            {/* Customize Button */}
-            <button
-              type="button"
-              onClick={openCustomize}
-              title="মিশন কাস্টমাইজ করুন"
-              className="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-400 hover:text-emerald-400 hover:border-emerald-500/40 transition-all"
-            >
-              <Settings2 className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          {/* Customize Button */}
+          <button
+            type="button"
+            onClick={openCustomize}
+            title="মিশন কাস্টমাইজ করুন"
+            className="w-8 h-8 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-emerald-400 hover:border-emerald-500/40 flex items-center justify-center transition-all shrink-0 cursor-pointer active:scale-90"
+          >
+            <Settings2 className="w-3.5 h-3.5" />
+          </button>
         </div>
 
         {/* Progress Bar */}
-        <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden mb-3.5 border border-slate-800">
+        <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
           <div
             className="bg-gradient-to-r from-emerald-500 to-teal-400 h-full transition-all duration-500 rounded-full"
             style={{ width: missionsList.length > 0 ? `${(completedCount / missionsList.length) * 100}%` : "0%" }}
           />
         </div>
 
-        {/* Missions List */}
+        {/* Minimal Missions List */}
         <div className="space-y-2">
           {missionsList.map((mission) => {
             const Icon = ICON_MAP[mission.icon] || BookOpen;
@@ -370,7 +361,7 @@ export default function DailyHabitChecklist({ onStreakUpdate, onCompletedChange 
               <div
                 key={mission.id}
                 onClick={() => toggleMission(mission)}
-                className={`flex items-center gap-3 p-2.5 sm:p-3 rounded-xl border transition-all cursor-pointer ${
+                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border transition-all cursor-pointer ${
                   mission.completed
                     ? "bg-emerald-950/20 border-emerald-500/30 text-slate-300"
                     : "bg-slate-950/60 border-slate-800/80 hover:border-slate-700 text-slate-100 hover:bg-slate-950"
@@ -381,32 +372,32 @@ export default function DailyHabitChecklist({ onStreakUpdate, onCompletedChange 
                   className="text-slate-400 hover:text-emerald-400 transition-colors focus:outline-none shrink-0"
                 >
                   {mission.completed ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400 fill-emerald-400/20" />
+                    <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 fill-emerald-400/20" />
                   ) : (
-                    <Circle className="w-5 h-5 text-slate-600" />
+                    <Circle className="w-4 h-4 sm:w-5 sm:h-5 text-slate-600" />
                   )}
                 </button>
 
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p
-                      className={`text-xs font-bold leading-tight truncate ${
-                        mission.completed ? "line-through text-slate-400" : "text-slate-100"
-                      }`}
-                    >
-                      {mission.title}
-                    </p>
-                    <span className="text-[10px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded shrink-0">
-                      +{mission.xp} XP
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-0.5 truncate">{mission.subtitle}</p>
+                  <p
+                    className={`text-xs font-bold leading-snug truncate ${
+                      mission.completed ? "line-through text-slate-400" : "text-slate-100"
+                    }`}
+                  >
+                    {mission.title}
+                  </p>
+                  <p className="hidden sm:block text-[11px] text-slate-400 truncate mt-0.5">
+                    {mission.subtitle}
+                  </p>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                  <span className="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded-md whitespace-nowrap">
+                    +{mission.xp}
+                  </span>
                   <Link
                     to={mission.link}
-                    className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-emerald-500/20 border border-slate-800 hover:border-emerald-500/30 text-[11px] font-bold text-emerald-400 flex items-center gap-1 transition-all"
+                    className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-emerald-500/20 border border-slate-800 hover:border-emerald-500/30 text-[11px] font-bold text-emerald-400 flex items-center gap-0.5 whitespace-nowrap transition-all"
                   >
                     <span>{mission.actionLabel}</span>
                     <ArrowUpRight className="w-3 h-3" />

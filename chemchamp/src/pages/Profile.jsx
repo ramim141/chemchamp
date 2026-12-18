@@ -3,6 +3,7 @@ import { useAuth, getRpgRankInfo } from "../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
 import Seo from "../components/common/Seo";
 import ThemeToggle from "../components/common/ThemeToggle";
+import { SkeletonList } from "../components/common/SkeletonLoader";
 import {
   User,
   LogOut,
@@ -1000,10 +1001,7 @@ export default function Profile() {
 
           {/* Doubt List */}
           {loadingDoubts ? (
-            <div className="py-12 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
-              <Loader2 className="w-5 h-5 animate-spin text-emerald-400" />
-              <span>ডাউট হিস্টোরি লোড হচ্ছে...</span>
-            </div>
+            <SkeletonList count={3} />
           ) : filteredDoubts.length === 0 ? (
             <div className="p-8 rounded-2xl bg-slate-900 border border-slate-800 text-center space-y-2">
               <span className="text-3xl block">📨</span>

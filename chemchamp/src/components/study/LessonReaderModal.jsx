@@ -449,16 +449,16 @@ export default function LessonReaderModal({
 
   return (
     <div className="w-full min-h-[calc(100vh-5rem)] flex flex-col">
-      {/* ১. অল-ইন-ওয়ান স্টিকি অ্যাকশন টুলবার (Sticky Reader Toolbar - Single Clean Line!) */}
+      {/* ১. মিনিমাল স্টিকি অ্যাকশন টুলবার */}
       <div className="sticky top-14 md:top-16 z-30 bg-slate-950/95 backdrop-blur-xl border-b border-slate-800/80 px-3 sm:px-6 py-2">
         <div className="flex items-center justify-between gap-2">
           {/* Left: Mobile Chapter Picker Button or Desktop Breadcrumb */}
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             {onOpenMobileSidebar && (
               <button
                 type="button"
                 onClick={onOpenMobileSidebar}
-                className="lg:hidden flex items-center gap-1.5 py-1 px-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200 hover:text-white max-w-[125px] xs:max-w-[165px] truncate active:scale-95 transition-transform shrink-0"
+                className="lg:hidden h-8 flex items-center gap-1.5 px-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200 hover:text-white min-w-0 max-w-full active:scale-95 transition-transform cursor-pointer"
                 title="অধ্যায় বা সিলেবাস পরিবর্তন করুন"
               >
                 <Menu className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
@@ -478,16 +478,16 @@ export default function LessonReaderModal({
             </div>
           </div>
 
-          {/* Right: Unified Interactive Action Pills (Timer, Read Mode, Doubt, Bookmark) */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 ml-auto">
-            {/* ⏱️ Focus Timer Pill (Compact on Mobile) */}
-            <div className="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-full px-2 py-0.5">
+          {/* Right: Minimal Action Pills (Uniform 32px height, zero overlap) */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* ⏱️ Focus Timer Pill */}
+            <div className="h-8 flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2">
               <Clock
-                className={`w-3.5 h-3.5 ${
+                className={`w-3.5 h-3.5 shrink-0 ${
                   isFocusActive ? "text-emerald-400 animate-pulse" : "text-teal-400"
                 }`}
               />
-              <span className="text-[11px] sm:text-xs font-mono font-bold text-white">
+              <span className="text-[11px] sm:text-xs font-mono font-bold text-white tabular-nums">
                 {String(focusMins).padStart(2, "0")}:{String(focusSecs).padStart(2, "0")}
               </span>
               <button
@@ -496,10 +496,10 @@ export default function LessonReaderModal({
                   setIsFocusActive(!isFocusActive);
                   if (cheatWarning) setCheatWarning(false);
                 }}
-                className={`px-1.5 sm:px-2 py-0.2 rounded-full text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer ${
+                className={`px-1.5 sm:px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-black transition-all cursor-pointer ${
                   isFocusActive
-                    ? "bg-amber-500 text-slate-950 font-black"
-                    : "bg-teal-500 text-slate-950 hover:bg-teal-400 font-black"
+                    ? "bg-amber-500 text-slate-950"
+                    : "bg-teal-500 text-slate-950 hover:bg-teal-400"
                 }`}
               >
                 <span className="hidden sm:inline">{isFocusActive ? "পজ" : "ফোকাস"}</span>
@@ -603,7 +603,7 @@ export default function LessonReaderModal({
               <button
                 type="button"
                 onClick={() => onToggleReadMode()}
-                className={`p-1.5 sm:px-2.5 sm:py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all border cursor-pointer ${
+                className={`h-8 w-8 sm:w-auto sm:px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all border cursor-pointer active:scale-95 ${
                   isReadMode
                     ? "bg-emerald-500 text-slate-950 border-emerald-400 font-black shadow-md shadow-emerald-500/20"
                     : "bg-slate-900 text-slate-300 border-slate-800 hover:text-emerald-300 hover:border-emerald-500/40"
@@ -615,11 +615,11 @@ export default function LessonReaderModal({
               </button>
             )}
 
-            {/* 💬 1-Click Doubt Button */}
+            {/* 💬 1-Click Doubt Button (Desktop only to keep mobile bar minimal; mobile uses docked Doubt/More menu) */}
             <button
               type="button"
               onClick={() => setShowDoubtDrawer(!showDoubtDrawer)}
-              className={`p-1.5 sm:px-2.5 sm:py-1 rounded-full text-xs font-bold flex items-center gap-1 transition-all border cursor-pointer ${
+              className={`hidden sm:flex h-8 px-2.5 rounded-xl text-xs font-bold items-center gap-1 transition-all border cursor-pointer ${
                 showDoubtDrawer
                   ? "bg-purple-500 text-white border-purple-400"
                   : "bg-slate-900 text-slate-300 border-slate-800 hover:text-purple-300"
@@ -627,7 +627,7 @@ export default function LessonReaderModal({
               title="এই টপিক নিয়ে স্যারের কাছে প্রশ্ন পাঠান"
             >
               <MessageSquarePlus className="w-3.5 h-3.5 text-purple-400" />
-              <span className="hidden sm:inline">ডাউট</span>
+              <span>ডাউট</span>
             </button>
 
             {/* 🔖 Bookmark Button */}
@@ -635,7 +635,7 @@ export default function LessonReaderModal({
               <button
                 type="button"
                 onClick={handleToggleBookmark}
-                className={`p-1.5 rounded-full border transition-all cursor-pointer ${
+                className={`h-8 w-8 rounded-xl border flex items-center justify-center transition-all cursor-pointer active:scale-95 ${
                   isBookmarked
                     ? "bg-amber-500/20 border-amber-500/40 text-amber-400"
                     : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"

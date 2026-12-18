@@ -1,5 +1,6 @@
 import { contentVersionService } from "../../../services/contentVersionService";
 import React, { useState, useEffect } from "react";
+import { SkeletonList } from "../../common/SkeletonLoader";
 import { cacheService } from "../../../services/cacheService";
 import { db } from "../../../services/firebase";
 import {
@@ -250,7 +251,7 @@ export default function ReactionCardsTab() {
 
       {/* Cards List */}
       {loading ? (
-        <div className="py-8 text-center text-xs text-slate-500">ফ্লিপকার্ড লোড হচ্ছে...</div>
+        <SkeletonList count={4} />
       ) : cards.length === 0 ? (
         <div className="py-12 text-center text-xs text-slate-500 bg-slate-950/40 rounded-xl border border-slate-800 space-y-2">
           <Rotate3d className="w-8 h-8 text-slate-600 mx-auto" />

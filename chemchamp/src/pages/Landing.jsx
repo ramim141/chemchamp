@@ -7,6 +7,7 @@ import LandingNavbar from "../components/landing/LandingNavbar";
 import HeroSection from "../components/landing/HeroSection";
 import { ScrollReveal } from "../components/common/MotionScroll";
 import { landingConfigService } from "../services/landingConfigService";
+import { LandingSectionSkeleton } from "../components/common/SkeletonLoader";
 
 // Below-the-fold sections lazy-loaded so Hero paints instantly without waiting for KaTeX (259 kB)
 const FeaturesGrid = lazy(() => import("../components/landing/FeaturesGrid"));
@@ -61,7 +62,7 @@ export default function Landing() {
       <main>
         <HeroSection />
 
-        <Suspense fallback={<div className="min-h-[300px]" />}>
+        <Suspense fallback={<LandingSectionSkeleton />}>
           {/* 1. কোর ফিচার ও পাওয়ার টুলস (Admin Controlled) */}
           {toggles.showFeatures !== false && (
             <div className="cv-auto">

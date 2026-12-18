@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { SkeletonCard } from "../common/SkeletonLoader";
 import { db } from "../../services/firebase";
 import {
   collection,
@@ -496,9 +497,10 @@ export default function AdminMockExamManager() {
 
       {/* Mock Exams List */}
       {loading ? (
-        <div className="py-20 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
-          <RefreshCw className="w-4 h-4 animate-spin text-teal-400" />
-          <span>মক টেস্ট লোড হচ্ছে...</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <SkeletonCard key={i} />
+          ))}
         </div>
       ) : exams.length === 0 ? (
         <div className="p-12 text-center rounded-2xl bg-slate-900 border border-slate-800 space-y-4">

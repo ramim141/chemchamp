@@ -7,6 +7,7 @@ import BottomNav from "./components/common/BottomNav";
 import DesktopNavbar from "./components/common/DesktopNavbar";
 import FloatingDoubtButton from "./components/common/FloatingDoubtButton";
 import ScrollToTop from "./components/common/ScrollToTop";
+import { RouteSkeleton, PageSkeletonByPath } from "./components/common/SkeletonLoader";
 
 // লেজি-লোড: প্রধান রুটসমূহ (Initial bundle ৫০%+ হালকা করতে আলাদা চাঙ্কে)
 const Landing = lazy(() => import("./pages/Landing"));
@@ -41,13 +42,8 @@ const AdminUserManager = lazy(() => import("./components/admin/AdminUserManager"
 const AdminAnnouncementManager = lazy(() => import("./components/admin/AdminAnnouncementManager"));
 const AdminExamResultsManager = lazy(() => import("./components/admin/AdminExamResultsManager"));
 
-// স্মুথ লোডিং ইন্ডিকেটর
-const RouteLoader = () => (
-  <div className="min-h-[50vh] flex flex-col items-center justify-center gap-3 p-6">
-    <div className="w-9 h-9 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-    <span className="text-xs text-slate-400 font-medium">লোড হচ্ছে...</span>
-  </div>
-);
+// লেজি-লোড রুট স্কেলিটন লোডার (প্রতিটি পেজের লেআউট অনুযায়ী)
+const RouteLoader = () => <RouteSkeleton />;
 
 // প্রোটেক্টেড স্টুডেন্ট প্রধান ট্যাব কনফিগ (Keep-Alive Memory)
 const STUDENT_MAIN_TABS = [
@@ -126,7 +122,7 @@ const AppLayout = () => {
                 className={`w-full flex-1 flex flex-col ${isActive ? "animate-tab-switch" : ""}`}
                 style={{ display: isActive ? "flex" : "none" }}
               >
-                <Suspense fallback={<RouteLoader />}>
+                <Suspense fallback={<PageSkeletonByPath path={path} />}>
                   <Component />
                 </Suspense>
               </div>

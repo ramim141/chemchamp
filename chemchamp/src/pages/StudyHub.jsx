@@ -28,6 +28,7 @@ import { getExamBadgeStyle } from "../utils/examTagUtils";
 import { cacheService } from "../services/cacheService";
 import { useAuth } from "../context/AuthContext";
 import { soundService } from "../services/soundService";
+import { LessonReaderSkeleton } from "../components/common/SkeletonLoader";
 
 export default function StudyHub() {
   const { user } = useAuth();
@@ -802,9 +803,7 @@ export default function StudyHub() {
           )}
 
           {loadingLesson && !selectedChapter ? (
-            <div className="py-24 text-center text-xs text-slate-500 animate-pulse">
-              লেকচার ওয়ার্কস্পেস প্রস্তুত হচ্ছে...
-            </div>
+            <LessonReaderSkeleton />
           ) : !selectedChapter ? (
             <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6 space-y-3">
               <div className="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-emerald-400">
@@ -846,21 +845,6 @@ export default function StudyHub() {
           )}
         </div>
       </div>
-
-      {/* মোবাইল ফ্লোটিং কুইক সিলেবাস বাটন (সহজে ড্রয়ার খোলার জন্য) */}
-      {!isReadMode && selectedChapter && (
-        <button
-          type="button"
-          onClick={() => {
-            soundService.playClick();
-            setMobileSidebarOpen(true);
-          }}
-          className="fixed bottom-18 left-3 z-30 lg:hidden flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-950/90 hover:bg-slate-900 text-teal-300 border border-teal-500/40 shadow-2xl shadow-slate-950/90 active:scale-95 transition-all text-xs font-bold backdrop-blur-xl"
-        >
-          <Menu className="w-3.5 h-3.5 text-teal-400" />
-          <span>টপিক তালিকা</span>
-        </button>
-      )}
 
       {/* ৩. মোবাইল স্লাইড-ওভার সাইডবার ড্রয়ার */}
       {mobileSidebarOpen && (

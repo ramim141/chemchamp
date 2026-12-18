@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import Seo from "../components/common/Seo";
+import { SkeletonCard } from "../components/common/SkeletonLoader";
 import {
   GraduationCap,
   Swords,
@@ -167,6 +168,11 @@ export default function Exams() {
   const [chapters, setChapters] = useState(() => cacheService.getSync("chemchamp_all_chapters") || []);
   const [adminMockExams, setAdminMockExams] = useState(() => cacheService.getSync("chemchamp_published_mock_exams") || []);
   const [allQuestions, setAllQuestions] = useState(() => cacheService.getSync("chemchamp_all_questions") || []);
+  const [isLoadingData, setIsLoadingData] = useState(() => {
+    const cachedExams = cacheService.getSync("chemchamp_published_mock_exams");
+    const cachedQuestions = cacheService.getSync("chemchamp_all_questions");
+    return !(cachedExams?.length || cachedQuestions?.length);
+  });
   const [mistakesList, setMistakesList] = useState([]);
   const [examHistory, setExamHistory] = useState([]);
   const [examStats, setExamStats] = useState({
@@ -253,6 +259,8 @@ export default function Exams() {
     } catch (err) {
       console.warn("Could not load mock exams:", err);
       setAdminMockExams([]);
+    } finally {
+      setIsLoadingData(false);
     }
   };
 
@@ -537,85 +545,118 @@ export default function Exams() {
 
       {/* ১. ইন্টিগ্রেটেড স্টুডিও হেডার ও কুইক অ্যাকশন বার */}
       <header className="space-y-3 sm:space-y-4">
-        <div className="p-3.5 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-900/95 via-slate-900/80 to-slate-950 border border-slate-800 shadow-xl backdrop-blur-md flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 text-emerald-400 border border-emerald-500/30 shadow-inner flex items-center justify-center shrink-0">
-              <GraduationCap className="w-5 h-5 sm:w-6 sm:h-6" />
+        <div className="md:p-5 md:rounded-2xl md:bg-gradient-to-r md:from-slate-900/95 md:via-slate-900/80 md:to-slate-950 md:border md:border-slate-800 md:shadow-xl md:backdrop-blur-md flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="hidden md:flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 text-emerald-400 border border-emerald-500/30 shadow-inner flex items-center justify-center shrink-0">
+              <GraduationCap className="w-6 h-6" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                <h1 className="text-sm sm:text-lg md:text-xl font-black text-white tracking-tight truncate sm:whitespace-normal">
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg md:text-xl font-black text-white tracking-tight">
                   কেমিস্ট্রি এক্সাম রুম
                 </h1>
                 <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 flex items-center gap-1 shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   Live DB
                 </span>
-                <span className="text-[10px] font-mono text-slate-400 hidden sm:inline-block">
+                <span className="text-[10px] font-mono text-slate-400">
                   ({allQuestions.length}টি প্রশ্ন)
                 </span>
               </div>
-              <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 line-clamp-1 sm:line-clamp-none leading-relaxed">
+              <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
                 বোর্ড, বুয়েট, মেডিকেল ও ভার্সিটি স্ট্যান্ডার্ড মক টেস্ট, CQ ব্যাংক ও গ্যামিফায়েড বস ফাইট
               </p>
             </div>
           </div>
 
           {/* Quick Action Buttons */}
-          <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center sm:gap-2.5 shrink-0 pt-0.5 sm:pt-0">
+          <div className="grid grid-cols-2 gap-2 w-full md:w-auto md:flex md:items-center md:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => setIsHistoryOpen(true)}
-              className="px-3 py-2 sm:py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-bold text-slate-300 hover:text-white transition-all flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
+              className="h-10 sm:h-auto px-3 sm:py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-slate-200 hover:text-white transition-all flex items-center justify-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap"
             >
-              <History className="w-3.5 h-3.5 text-teal-400" />
+              <History className="w-3.5 h-3.5 text-teal-400 shrink-0" />
               <span>রেকর্ড ({examHistory.length})</span>
             </button>
 
             <button
               type="button"
               onClick={() => setIsCustomExamOpen(true)}
-              className="px-3 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/20 active:scale-95"
+              className="h-10 sm:h-auto px-3 sm:py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/20 active:scale-95 whitespace-nowrap"
             >
-              <Zap className="w-3.5 h-3.5 fill-slate-950" />
-              <span>নিজের মতো টেস্ট ⚡</span>
+              <Zap className="w-3.5 h-3.5 fill-slate-950 shrink-0" />
+              <span className="sm:hidden">কাস্টম টেস্ট</span>
+              <span className="hidden sm:inline">নিজের মতো টেস্ট</span>
             </button>
           </div>
         </div>
 
-        {/* Live Performance Stats Micro-Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
-          <div className="p-2.5 sm:p-3 rounded-xl bg-slate-900/70 border border-slate-800/80 flex items-center gap-2.5 shadow-sm">
+        {/* Live Performance Stats Micro-Strip (Mobile: Compact 4-Col Bar) */}
+        <div className="grid grid-cols-4 divide-x divide-slate-800/80 rounded-2xl bg-slate-900/75 border border-slate-800/80 py-2.5 px-1 sm:hidden">
+          <div className="flex flex-col items-center justify-center px-1">
+            <span className="text-sm font-black font-mono text-white leading-tight">
+              {examStats.totalExams}
+            </span>
+            <span className="text-[10px] text-slate-400 font-medium mt-0.5">টেস্ট</span>
+          </div>
+          <div className="flex flex-col items-center justify-center px-1">
+            <span className="text-sm font-black font-mono text-emerald-400 leading-tight">
+              {examStats.averageAccuracy}%
+            </span>
+            <span className="text-[10px] text-slate-400 font-medium mt-0.5">নির্ভুলতা</span>
+          </div>
+          <div className="flex flex-col items-center justify-center px-1">
+            <span className="text-sm font-black font-mono text-amber-400 leading-tight">
+              +{examStats.totalXpEarned}
+            </span>
+            <span className="text-[10px] text-slate-400 font-medium mt-0.5">XP</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleTabChange("mistakes")}
+            className="flex flex-col items-center justify-center px-1 active:scale-95 transition-transform"
+          >
+            <span className="text-sm font-black font-mono text-rose-400 leading-tight">
+              {mistakesList.length}
+            </span>
+            <span className="text-[10px] text-rose-300/80 font-medium mt-0.5">ভুল ➔</span>
+          </button>
+        </div>
+
+        {/* Live Performance Stats Micro-Strip (Desktop: 4 Rich Cards) */}
+        <div className="hidden sm:grid sm:grid-cols-4 gap-2.5">
+          <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800/80 flex items-center gap-2.5 shadow-sm">
             <div className="w-8 h-8 rounded-lg bg-teal-500/10 text-teal-400 flex items-center justify-center shrink-0">
               <CheckCircle2 className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <span className="text-[10px] text-slate-400 block font-medium truncate">মোট সম্পন্ন</span>
-              <span className="text-xs sm:text-sm font-black text-white font-mono truncate block">
+              <span className="text-sm font-black text-white font-mono truncate block">
                 {examStats.totalExams} টি টেস্ট
               </span>
             </div>
           </div>
 
-          <div className="p-2.5 sm:p-3 rounded-xl bg-slate-900/70 border border-slate-800/80 flex items-center gap-2.5 shadow-sm">
+          <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800/80 flex items-center gap-2.5 shadow-sm">
             <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
               <Trophy className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <span className="text-[10px] text-slate-400 block font-medium truncate">গড় নির্ভুলতা</span>
-              <span className="text-xs sm:text-sm font-black text-emerald-400 font-mono truncate block">
+              <span className="text-sm font-black text-emerald-400 font-mono truncate block">
                 {examStats.averageAccuracy}%
               </span>
             </div>
           </div>
 
-          <div className="p-2.5 sm:p-3 rounded-xl bg-slate-900/70 border border-slate-800/80 flex items-center gap-2.5 shadow-sm">
+          <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800/80 flex items-center gap-2.5 shadow-sm">
             <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
               <Zap className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <span className="text-[10px] text-slate-400 block font-medium truncate">মোট অর্জিত XP</span>
-              <span className="text-xs sm:text-sm font-black text-amber-400 font-mono truncate block">
+              <span className="text-sm font-black text-amber-400 font-mono truncate block">
                 +{examStats.totalXpEarned} XP
               </span>
             </div>
@@ -624,14 +665,14 @@ export default function Exams() {
           <button
             type="button"
             onClick={() => handleTabChange("mistakes")}
-            className="p-2.5 sm:p-3 rounded-xl bg-slate-900/70 border border-slate-800/80 hover:border-rose-500/40 flex items-center gap-2.5 text-left transition-colors group cursor-pointer shadow-sm active:scale-95"
+            className="p-3 rounded-xl bg-slate-900/70 border border-slate-800/80 hover:border-rose-500/40 flex items-center gap-2.5 text-left transition-colors group cursor-pointer shadow-sm active:scale-95"
           >
             <div className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
               <AlertCircle className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <span className="text-[10px] text-slate-400 block font-medium truncate">মিস্টেক বক্স</span>
-              <span className="text-xs sm:text-sm font-black text-rose-400 font-mono truncate block">
+              <span className="text-sm font-black text-rose-400 font-mono truncate block">
                 {mistakesList.length} টি ভুল ➔
               </span>
             </div>
@@ -639,20 +680,23 @@ export default function Exams() {
         </div>
 
         {/* ২. সেগমেন্টেড ৪-মোড নেভিগেশন ট্যাব */}
-        <div className="p-1 bg-slate-900/90 border border-slate-800/90 rounded-2xl shadow-sm flex items-center gap-1.5 overflow-x-auto scrollbar-none md:grid md:grid-cols-4">
+        <div className="p-1 bg-slate-900/90 border border-slate-800/90 rounded-2xl shadow-sm grid grid-cols-4 gap-1 sm:gap-1.5">
           <button
             type="button"
             onClick={() => handleTabChange("tests")}
-            className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap min-h-[38px] text-xs font-bold shrink-0 md:shrink active:scale-95 ${
+            className={`py-2 px-1 sm:px-3 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 whitespace-nowrap min-h-[42px] sm:min-h-[38px] text-[11px] sm:text-xs font-bold active:scale-95 ${
               activeTab === "tests"
                 ? "bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm font-black"
                 : "text-slate-400 hover:text-white hover:bg-slate-800/50 border border-transparent"
             }`}
           >
-            <BookOpen className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            <span className="sm:hidden">মক টেস্ট</span>
+            <span className="flex items-center gap-1">
+              <BookOpen className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="sm:hidden text-[10px] font-mono opacity-80">{filteredExams.length}</span>
+            </span>
+            <span className="sm:hidden leading-none">মক টেস্ট</span>
             <span className="hidden sm:inline">মক ও প্র্যাকটিস টেস্ট</span>
-            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-mono">
+            <span className="hidden sm:inline-flex px-1.5 py-0.2 rounded-md text-[10px] bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-mono">
               {filteredExams.length}
             </span>
           </button>
@@ -660,16 +704,19 @@ export default function Exams() {
           <button
             type="button"
             onClick={() => handleTabChange("cq")}
-            className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap min-h-[38px] text-xs font-bold shrink-0 md:shrink active:scale-95 ${
+            className={`py-2 px-1 sm:px-3 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 whitespace-nowrap min-h-[42px] sm:min-h-[38px] text-[11px] sm:text-xs font-bold active:scale-95 ${
               activeTab === "cq"
                 ? "bg-gradient-to-r from-teal-500/20 to-cyan-500/20 text-teal-300 border border-teal-500/40 shadow-sm font-black"
                 : "text-slate-400 hover:text-white hover:bg-slate-800/50 border border-transparent"
             }`}
           >
-            <FileText className="w-3.5 h-3.5 text-teal-400 shrink-0" />
-            <span className="sm:hidden">CQ ব্যাংক</span>
+            <span className="flex items-center gap-1">
+              <FileText className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+              <span className="sm:hidden text-[10px] font-mono opacity-80">{cqList.length}</span>
+            </span>
+            <span className="sm:hidden leading-none">CQ ব্যাংক</span>
             <span className="hidden sm:inline">সৃজনশীল (CQ) ব্যাংক</span>
-            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-teal-500/10 text-teal-300 border border-teal-500/20 font-mono">
+            <span className="hidden sm:inline-flex px-1.5 py-0.2 rounded-md text-[10px] bg-teal-500/10 text-teal-300 border border-teal-500/20 font-mono">
               {cqList.length}
             </span>
           </button>
@@ -677,16 +724,19 @@ export default function Exams() {
           <button
             type="button"
             onClick={() => handleTabChange("boss")}
-            className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap min-h-[38px] text-xs font-bold shrink-0 md:shrink active:scale-95 ${
+            className={`py-2 px-1 sm:px-3 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 whitespace-nowrap min-h-[42px] sm:min-h-[38px] text-[11px] sm:text-xs font-bold active:scale-95 ${
               activeTab === "boss"
                 ? "bg-gradient-to-r from-amber-500/20 to-orange-500/20 text-amber-300 border border-amber-500/40 shadow-sm font-black"
                 : "text-slate-400 hover:text-white hover:bg-slate-800/50 border border-transparent"
             }`}
           >
-            <Swords className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span className="sm:hidden">বস ফাইট</span>
+            <span className="flex items-center gap-1">
+              <Swords className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span className="sm:hidden text-[10px] font-mono opacity-80">{databaseChapterBosses.length}</span>
+            </span>
+            <span className="sm:hidden leading-none">বস ফাইট</span>
             <span className="hidden sm:inline">অধ্যায় বস ফাইট</span>
-            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono">
+            <span className="hidden sm:inline-flex px-1.5 py-0.2 rounded-md text-[10px] bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono">
               {databaseChapterBosses.length}
             </span>
           </button>
@@ -694,15 +744,19 @@ export default function Exams() {
           <button
             type="button"
             onClick={() => handleTabChange("mistakes")}
-            className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap min-h-[38px] text-xs font-bold shrink-0 md:shrink active:scale-95 ${
+            className={`py-2 px-1 sm:px-3 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 whitespace-nowrap min-h-[42px] sm:min-h-[38px] text-[11px] sm:text-xs font-bold active:scale-95 ${
               activeTab === "mistakes"
                 ? "bg-gradient-to-r from-rose-500/20 to-red-500/20 text-rose-300 border border-rose-500/40 shadow-sm font-black"
                 : "text-slate-400 hover:text-white hover:bg-slate-800/50 border border-transparent"
             }`}
           >
-            <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-            <span>মিস্টেক বক্স</span>
-            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-rose-500/10 text-rose-300 border border-rose-500/20 font-mono">
+            <span className="flex items-center gap-1">
+              <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+              <span className="sm:hidden text-[10px] font-mono opacity-80">{mistakesList.length}</span>
+            </span>
+            <span className="sm:hidden leading-none">মিস্টেক</span>
+            <span className="hidden sm:inline">মিস্টেক বক্স</span>
+            <span className="hidden sm:inline-flex px-1.5 py-0.2 rounded-md text-[10px] bg-rose-500/10 text-rose-300 border border-rose-500/20 font-mono">
               {mistakesList.length}
             </span>
           </button>
@@ -768,7 +822,13 @@ export default function Exams() {
               </div>
 
               {/* মক এক্সাম কার্ড গ্রিড (Firestore Data Only) */}
-              {filteredExams.length === 0 ? (
+              {isLoadingData && filteredExams.length === 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {[1, 2, 3, 4, 5, 6].map((i) => (
+                    <SkeletonCard key={i} />
+                  ))}
+                </div>
+              ) : filteredExams.length === 0 ? (
                 <div className="py-12 px-6 text-center rounded-2xl bg-slate-900/40 border border-slate-800/80 space-y-3">
                   <div className="w-12 h-12 rounded-2xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-center mx-auto text-amber-400">
                     <Sparkles className="w-6 h-6" />

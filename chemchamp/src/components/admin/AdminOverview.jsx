@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { SkeletonList } from "../common/SkeletonLoader";
 import { useNavigate } from "react-router-dom";
 import { db } from "../../services/firebase";
 import { useAuth } from "../../context/AuthContext";
@@ -314,7 +315,7 @@ export default function AdminOverview() {
             </div>
 
             {loading ? (
-              <div className="py-8 text-center text-xs text-slate-500">শিক্ষার্থী ডাটা লোড হচ্ছে...</div>
+              <SkeletonList count={4} />
             ) : recentStudents.length === 0 ? (
               <div className="py-8 text-center bg-slate-950/40 rounded-xl border border-slate-800/60 p-4">
                 <Users className="w-8 h-8 text-slate-600 mx-auto mb-2" />

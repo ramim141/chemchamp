@@ -1,5 +1,6 @@
 import { contentVersionService } from "../../../services/contentVersionService";
 import React, { useState, useEffect } from "react";
+import { SkeletonList } from "../../common/SkeletonLoader";
 import { cacheService } from "../../../services/cacheService";
 import { db } from "../../../services/firebase";
 import {
@@ -114,7 +115,7 @@ export default function PeriodicExceptionsTab() {
       </div>
 
       {loading ? (
-        <div className="py-8 text-center text-xs text-slate-500">মৌলসমূহ লোড হচ্ছে...</div>
+        <SkeletonList count={4} />
       ) : elements.length === 0 ? (
         <div className="py-8 text-center text-xs text-slate-500 bg-slate-950/40 rounded-xl border border-slate-800">
           কোনো মৌল যোগ করা হয়নি। "+ নতুন মৌল যোগ" বাটনে ক্লিক করুন।

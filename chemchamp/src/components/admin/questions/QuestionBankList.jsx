@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { SkeletonList } from "../../common/SkeletonLoader";
 import { db } from "../../../services/firebase";
 import {
   collection,
@@ -466,9 +467,7 @@ export default function QuestionBankList({
 
       {/* ৫. প্রশ্নের তালিকা (CRUD Cards) */}
       {loading ? (
-        <div className="py-12 text-center text-xs text-slate-500 animate-pulse">
-          প্রশ্ন ব্যাংক ডেটা লোড হচ্ছে...
-        </div>
+        <SkeletonList count={5} />
       ) : filteredQuestions.length === 0 ? (
         <div className="py-12 text-center text-xs text-slate-500 bg-slate-950/40 rounded-xl border border-slate-800 space-y-2">
           <p className="font-bold text-slate-400">কোনো প্রশ্ন পাওয়া যায়নি।</p>

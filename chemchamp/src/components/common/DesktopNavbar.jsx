@@ -119,25 +119,27 @@ export default function DesktopNavbar() {
     <>
       {/* 1. Native Mobile App Bar (Clean, Route-Aware, Zero Overflow) */}
       <header className="desktop-navbar-container md:hidden sticky top-0 z-40 bg-slate-950/90 backdrop-blur-2xl border-b border-white/10 shadow-[0_4px_20px_rgba(0,0,0,0.45)]">
-        <div className="px-3.5 h-14 flex items-center justify-between gap-2">
+        <div className="px-3 h-14 flex items-center justify-between gap-2">
           {/* Left: Brand Logo or Route-Aware App Title */}
           <Link
             to="/dashboard"
             onClick={() => soundService.playClick()}
-            className="flex items-center gap-2.5 min-w-0 active:scale-95 transition-transform"
+            className="flex items-center gap-2 min-w-0 active:scale-95 transition-transform"
           >
             <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 via-teal-400 to-cyan-400 flex items-center justify-center text-slate-950 shadow-md shadow-emerald-500/25 shrink-0">
               <FlaskConical className="w-4 h-4 stroke-[2.5]" />
             </div>
             <div className="min-w-0">
               {currentMobileTitle ? (
-                <span className="text-[15px] font-black text-white tracking-tight block truncate">
+                <span className="text-sm sm:text-[15px] font-black text-white tracking-tight block truncate">
                   {currentMobileTitle}
                 </span>
               ) : (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[15px] font-black text-white tracking-tight">ChemChamp</span>
-                  <span className="text-[9px] font-extrabold uppercase text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 rounded-md">
+                  <span className="text-sm sm:text-[15px] font-black text-white tracking-tight truncate">
+                    ChemChamp
+                  </span>
+                  <span className="hidden min-[390px]:inline-block text-[8.5px] font-extrabold uppercase text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 rounded-md shrink-0">
                     PRO
                   </span>
                 </div>
@@ -146,14 +148,14 @@ export default function DesktopNavbar() {
           </Link>
 
           {/* Right: 3 Clean Native App Actions (Search, Streak, Profile Avatar) */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => {
                 soundService.playClick();
                 setShowSearch(true);
               }}
-              className="w-9 h-9 rounded-xl bg-slate-900/90 border border-slate-800 text-slate-300 hover:text-emerald-400 flex items-center justify-center transition-all active:scale-90"
+              className="w-8 h-8 rounded-xl bg-slate-900/90 border border-slate-800 text-slate-300 hover:text-emerald-400 flex items-center justify-center transition-all active:scale-90"
               title="সার্চ করুন"
               aria-label="সার্চ করুন"
             >
@@ -163,7 +165,7 @@ export default function DesktopNavbar() {
             <Link
               to="/leaderboard"
               onClick={() => soundService.playClick()}
-              className="h-9 flex items-center gap-1 px-2.5 rounded-xl bg-amber-500/12 border border-amber-500/30 text-amber-300 text-xs font-black font-mono active:scale-90 transition-all"
+              className="h-8 flex items-center gap-1 px-2 rounded-xl bg-amber-500/12 border border-amber-500/30 text-amber-300 text-xs font-black font-mono active:scale-90 transition-all"
               title="স্ট্রিক ও লিডারবোর্ড"
             >
               <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
@@ -173,7 +175,7 @@ export default function DesktopNavbar() {
             <Link
               to="/profile"
               onClick={() => soundService.playClick()}
-              className="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center overflow-hidden shrink-0 active:scale-90 transition-all ring-1 ring-emerald-500/30"
+              className="w-8 h-8 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center overflow-hidden shrink-0 active:scale-90 transition-all ring-1 ring-emerald-500/30"
               title="প্রোফাইল"
             >
               {user?.photoURL ? (

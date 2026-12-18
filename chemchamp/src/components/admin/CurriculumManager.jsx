@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { SkeletonList } from "../common/SkeletonLoader";
 import { cacheService } from "../../services/cacheService";
 import { contentVersionService } from "../../services/contentVersionService";
 import { db } from "../../services/firebase";
@@ -489,9 +490,7 @@ export default function CurriculumManager() {
       {/* ২. নেস্টেড অ্যাকর্ডিয়ন ট্রি স্ট্রাকচার (Unified Tree View) */}
       <div className="space-y-4">
         {loading ? (
-          <div className="p-12 text-center text-xs text-slate-500 bg-slate-900/60 rounded-2xl border border-slate-800">
-            সিলেবাস লোড হচ্ছে...
-          </div>
+          <SkeletonList count={5} />
         ) : chapters.length === 0 ? (
           <div className="p-12 text-center bg-slate-900/60 rounded-2xl border border-slate-800">
             <Layers className="w-10 h-10 text-slate-600 mx-auto mb-2" />

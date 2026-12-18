@@ -185,34 +185,38 @@ export default function MorningCapsuleCard() {
   const isCorrect = selectedOption === question.answerIndex;
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 shadow-md">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20">
+    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-md">
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-teal-500/10 text-teal-400 border border-teal-500/20 flex items-center justify-center shrink-0">
             <Zap className="w-4 h-4 fill-teal-400" />
           </div>
-          <div>
-            <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
+          <div className="min-w-0">
+            <h3 className="text-sm font-black text-white truncate">
               মর্নিং কেমিস্ট্রি ক্যাপসুল
             </h3>
-            <p className="text-[11px] text-slate-400">প্রতিদিন ৩টি বিগত বছরের স্পেশাল প্রশ্ন</p>
+            <p className="text-[11px] text-slate-400 truncate mt-0.5">
+              প্রতিদিন ৩টি বিগত বছরের স্পেশাল প্রশ্ন
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md font-bold">
-            প্রশ্ন {currentIndex + 1}/{questions.length}
-          </span>
-          <span className="text-[10px] bg-slate-800 border border-slate-700 text-amber-300 px-2 py-0.5 rounded-md font-medium">
-            {question.tag}
-          </span>
-        </div>
+        <span className="text-[10.5px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-full font-bold whitespace-nowrap shrink-0">
+          প্রশ্ন {currentIndex + 1}/{questions.length}
+        </span>
       </div>
 
-      <div className="bg-slate-950/70 border border-slate-800/80 rounded-lg p-3.5 mb-3">
-        <span className="text-[10px] font-semibold text-teal-400 uppercase tracking-wider block mb-1">
-          {question.topic}
-        </span>
+      <div className="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5 mb-3">
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <span className="text-[10.5px] font-bold text-teal-400 uppercase tracking-wider truncate">
+            {question.topic}
+          </span>
+          {question.tag && (
+            <span className="text-[10px] bg-amber-500/10 border border-amber-500/25 text-amber-300 px-2 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
+              {question.tag}
+            </span>
+          )}
+        </div>
         <div className="text-xs font-medium text-slate-100 leading-relaxed">
           <KaTeXMath math={question.stem} />
         </div>

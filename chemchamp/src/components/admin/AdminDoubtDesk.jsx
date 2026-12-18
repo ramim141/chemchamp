@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { SkeletonList } from "../common/SkeletonLoader";
 import { db } from "../../services/firebase";
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -240,9 +241,7 @@ export default function AdminDoubtDesk() {
 
       {/* ৩. ডাউট তালিকা */}
       {loading ? (
-        <div className="py-12 text-center text-xs text-slate-500 bg-slate-900/50 rounded-2xl border border-slate-800">
-          ডাউট বক্স লোড হচ্ছে...
-        </div>
+        <SkeletonList count={4} />
       ) : filteredDoubts.length === 0 ? (
         <div className="py-12 text-center bg-slate-900/40 rounded-2xl border border-slate-800 p-4">
           <HelpCircle className="w-10 h-10 text-slate-600 mx-auto mb-2 opacity-60" />

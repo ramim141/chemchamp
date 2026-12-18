@@ -72,11 +72,11 @@ export default function OfflineBandwidthWidget() {
   };
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 shadow-md space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-md space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div
-            className={`p-1.5 rounded-lg border ${
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
               isOnline
                 ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                 : "bg-amber-500/10 text-amber-400 border-amber-500/20"
@@ -84,14 +84,14 @@ export default function OfflineBandwidthWidget() {
           >
             {isOnline ? <Wifi className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
           </div>
-          <div>
-            <h3 className="text-xs sm:text-sm font-bold text-white">
-              অফলাইন প্যাক ও ব্যান্ডউইথ সেভার
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-extrabold text-white truncate">
+              অফলাইন ও ডেটা সেভার
             </h3>
-            <p className="text-[10px] text-slate-400">
+            <p className="text-[10.5px] text-slate-400 truncate mt-0.5">
               {isOnline
-                ? "অনলাইন • ব্যাকগ্রাউন্ড অটো-সিঙ্ক সক্রিয়"
-                : "অফলাইন মোড • IndexedDB থেকে চলছে"}
+                ? "অনলাইন • অটো-সিঙ্ক সক্রিয়"
+                : "অফলাইন • IndexedDB মোড"}
             </p>
           </div>
         </div>
@@ -100,23 +100,23 @@ export default function OfflineBandwidthWidget() {
         <button
           type="button"
           onClick={toggleLowBandwidth}
-          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all flex items-center gap-1 ${
+          className={`px-2.5 py-1.5 rounded-full text-[10.5px] font-bold border transition-all flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 ${
             lowBandwidth
               ? "bg-teal-500 text-slate-950 border-teal-400 shadow-sm"
               : "bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700"
           }`}
         >
-          <Zap className="w-3 h-3" />
-          <span>লো-ব্যান্ডউইথ: {lowBandwidth ? "চালু" : "বন্ধ"}</span>
+          <Zap className="w-3 h-3 shrink-0" />
+          <span>ডেটা সেভার: {lowBandwidth ? "চালু" : "বন্ধ"}</span>
         </button>
       </div>
 
-      <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80 text-xs">
-        <div className="pr-2">
-          <span className="font-semibold text-slate-200 block text-[11px]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 text-xs">
+        <div className="min-w-0">
+          <span className="font-bold text-slate-200 block text-xs leading-snug">
             অফলাইন প্র্যাকটিস প্যাক (IndexedDB)
           </span>
-          <span className="text-[10px] text-slate-400">
+          <span className="text-[11px] text-slate-400 block mt-0.5 leading-relaxed">
             ইন্টারনেট ছাড়াই নোট, সূত্র ও MCQ পড়ার জন্য সেভ করুন
           </span>
         </div>
@@ -125,7 +125,7 @@ export default function OfflineBandwidthWidget() {
           type="button"
           onClick={handleSaveOfflinePack}
           disabled={savingPack}
-          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 flex items-center gap-1.5 transition-all ${
+          className={`w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-black shrink-0 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
             packSaved
               ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
               : "bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-sm"

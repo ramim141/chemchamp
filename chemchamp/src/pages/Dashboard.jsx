@@ -57,6 +57,8 @@ export default function Dashboard() {
 
   // Smart Learning Hub Tabs: "vault" | "heatmap" | "admission"
   const [activeHubTab, setActiveHubTab] = useState("vault");
+  // Minimal Mobile Dashboard Switcher: "today" | "insights"
+  const [mobileDashTab, setMobileDashTab] = useState("today");
 
   const preferences = profile?.preferences || {
     target: "HSC_26",
@@ -241,134 +243,200 @@ export default function Dashboard() {
         <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900/95 to-slate-950 border border-slate-800/90 shadow-xl space-y-4">
           <div className="absolute -top-16 -right-16 w-48 h-48 bg-emerald-500/10 blur-3xl rounded-full pointer-events-none" />
 
-          {/* Top Row: Avatar + Greeting + Utility Actions */}
-          <div className="relative flex items-start sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3.5 min-w-0">
-              {user?.photoURL ? (
-                <img
-                  src={user.photoURL}
-                  alt={user.displayName || "Student"}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 border-emerald-500/40 shadow-lg object-cover ring-2 ring-emerald-500/15 shrink-0"
-                />
-              ) : (
-                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-xl shadow-lg shadow-emerald-500/20 shrink-0">
-                  🧪
-                </div>
-              )}
+          {/* Top Row: Avatar + Greeting + Name + Quick Actions */}
+          <div className="relative space-y-3">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-3 min-w-0">
+                {user?.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || "Student"}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl border-2 border-emerald-500/40 shadow-lg object-cover ring-2 ring-emerald-500/15 shrink-0"
+                  />
+                ) : (
+                  <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-lg shadow-lg shadow-emerald-500/20 shrink-0">
+                    🧪
+                  </div>
+                )}
 
-              <div className="min-w-0 space-y-1">
-                <p className="text-[11px] sm:text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
-                  <span>{timeGreeting},</span>
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-                    {preferences.target?.replace("_", " ") || "HSC 26"}
-                  </span>
-                </p>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-base sm:text-xl font-black text-white tracking-tight truncate max-w-[200px] sm:max-w-none">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] sm:text-xs font-semibold text-emerald-400">
+                      {timeGreeting},
+                    </span>
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 leading-none">
+                      {preferences.target?.replace("_", " ") || "HSC 26"}
+                    </span>
+                  </div>
+                  <h1 className="text-base sm:text-xl font-black text-white tracking-tight truncate mt-0.5">
                     {cleanName}
                   </h1>
-                  {studentIdBadge && (
-                    <span className="text-[10px] font-mono text-slate-400 bg-slate-800/90 px-1.5 py-0.5 rounded border border-slate-700/60 shrink-0">
-                      {studentIdBadge.replace(/[()]/g, "")}
-                    </span>
-                  )}
                 </div>
+              </div>
 
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${currentRank.color}`}>
-                    ⚔️ {currentRank.title} ({currentRank.levelBn})
-                  </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono inline-flex items-center gap-1">
-                    <Flame className="w-3 h-3 text-amber-400 fill-amber-400" />
-                    {streakCount} দিন স্ট্রিক
-                  </span>
-                </div>
+              {/* Right Quick Controls */}
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={openPlanEditor}
+                  title="স্টাডি প্ল্যান ও লক্ষ্য পরিবর্তন করুন"
+                  className="flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-xs font-bold text-slate-300 hover:text-white hover:border-emerald-500/40 transition-all active:scale-95 cursor-pointer"
+                >
+                  <SlidersHorizontal className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-emerald-400 shrink-0" />
+                  <span className="hidden sm:inline">প্ল্যান</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setShowShareModal(true);
+                  }}
+                  title="সাপ্তাহিক রিপোর্ট কার্ড শেয়ার করুন"
+                  className="flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-xs font-bold text-emerald-400 hover:border-emerald-500/40 transition-all active:scale-95 cursor-pointer"
+                >
+                  <Share2 className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">শেয়ার</span>
+                </button>
               </div>
             </div>
 
-            {/* Right Quick Controls */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={openPlanEditor}
-                title="স্টাডি প্ল্যান ও লক্ষ্য পরিবর্তন করুন"
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-xs font-bold text-slate-300 hover:text-white hover:border-emerald-500/40 transition-all active:scale-95"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span className="hidden sm:inline">প্ল্যান</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.playClick();
-                  setShowShareModal(true);
-                }}
-                title="সাপ্তাহিক রিপোর্ট কার্ড শেয়ার করুন"
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-xs font-bold text-emerald-400 hover:border-emerald-500/40 transition-all active:scale-95"
-              >
-                <Share2 className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline">শেয়ার</span>
-              </button>
+            {/* Full-Width Single-Line Status Badges Row (Never wraps awkwardly) */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className={`text-[10.5px] font-bold px-2.5 py-1 rounded-full border whitespace-nowrap ${currentRank.color}`}>
+                ⚔️ {currentRank.title} ({currentRank.levelBn})
+              </span>
+              <span className="text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono inline-flex items-center gap-1 whitespace-nowrap">
+                <Flame className="w-3 h-3 text-amber-400 fill-amber-400" />
+                {streakCount} দিন স্ট্রিক
+              </span>
+              {studentIdBadge && (
+                <span className="text-[10px] font-mono text-slate-400 bg-slate-950/80 px-2 py-1 rounded-full border border-slate-800 whitespace-nowrap">
+                  ID: {studentIdBadge.replace(/[()]/g, "")}
+                </span>
+              )}
             </div>
           </div>
 
-          {/* Compact Scannable KPI Strip (4 Key Numbers at a Glance) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-slate-800/70">
-            <div className="p-2.5 sm:p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center gap-2.5">
+          {/* Minimal 4-Stat Strip on Mobile, 4 Cards on Desktop */}
+          <div className="sm:hidden grid grid-cols-4 divide-x divide-slate-800/80 rounded-xl bg-slate-950/75 border border-slate-800/80 py-2.5 text-center">
+            <div className="px-1">
+              <p className="text-xs font-black text-amber-400 font-mono leading-tight">{xp}</p>
+              <p className="text-[9.5px] text-slate-400 font-semibold mt-0.5">এক্সপি</p>
+            </div>
+            <div className="px-1">
+              <p className="text-xs font-black text-emerald-400 font-mono leading-tight">{totalSolvedMCQ}</p>
+              <p className="text-[9.5px] text-slate-400 font-semibold mt-0.5">MCQ</p>
+            </div>
+            <div className="px-1">
+              <p className="text-xs font-black text-teal-400 font-mono leading-tight">{accuracyRate}%</p>
+              <p className="text-[9.5px] text-slate-400 font-semibold mt-0.5">সঠিকতা</p>
+            </div>
+            <div className="px-1">
+              <p className="text-xs font-black text-indigo-400 font-mono leading-tight">{totalStudyMinutes}মি.</p>
+              <p className="text-[9.5px] text-slate-400 font-semibold mt-0.5">ফোকাস</p>
+            </div>
+          </div>
+
+          <div className="hidden sm:grid sm:grid-cols-4 gap-2.5 pt-3 border-t border-slate-800/70">
+            <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
                 <Zap className="w-4 h-4 fill-amber-400/30" />
               </div>
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold text-slate-400 truncate">মোট এক্সপি</p>
-                <p className="text-sm sm:text-base font-black text-white font-mono leading-tight">
+                <p className="text-base font-black text-white font-mono leading-tight">
                   {xp} <span className="text-[10px] font-bold text-amber-400">XP</span>
                 </p>
               </div>
             </div>
 
-            <div className="p-2.5 sm:p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center gap-2.5">
+            <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold text-slate-400 truncate">সমাধানকৃত MCQ</p>
-                <p className="text-sm sm:text-base font-black text-white font-mono leading-tight">
+                <p className="text-base font-black text-white font-mono leading-tight">
                   {totalSolvedMCQ}টি
                 </p>
               </div>
             </div>
 
-            <div className="p-2.5 sm:p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center gap-2.5">
+            <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-teal-500/10 border border-teal-500/20 text-teal-400 flex items-center justify-center shrink-0">
                 <Target className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold text-slate-400 truncate">সঠিকতার হার</p>
-                <p className="text-sm sm:text-base font-black text-white font-mono leading-tight">
+                <p className="text-base font-black text-white font-mono leading-tight">
                   {accuracyRate}%
                 </p>
               </div>
             </div>
 
-            <div className="p-2.5 sm:p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center gap-2.5">
+            <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
                 <Clock className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold text-slate-400 truncate">মোট ফোকাস</p>
-                <p className="text-sm sm:text-base font-black text-white font-mono leading-tight">
+                <p className="text-base font-black text-white font-mono leading-tight">
                   {totalStudyMinutes} <span className="text-[10px] font-normal text-slate-400">মি.</span>
                 </p>
               </div>
             </div>
           </div>
 
-          {/* 1-Tap Quick Launchpad (Immediate Primary Actions) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {/* Mobile: Minimal 4-Icon App Quick Shortcuts */}
+          <div className="sm:hidden grid grid-cols-4 gap-2">
+            {quickLaunchItems.map((item) => {
+              const Icon = item.icon;
+              const style = accentStyles[item.accent];
+              const shortLabel =
+                item.accent === "emerald"
+                  ? "পড়ুন"
+                  : item.accent === "amber"
+                  ? "এক্সাম"
+                  : item.accent === "teal"
+                  ? "ভল্ট"
+                  : "ফোকাস";
+              const inner = (
+                <>
+                  <span className="w-10 h-10 rounded-xl bg-slate-950/80 border border-slate-800/80 flex items-center justify-center">
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-200 mt-1.5 leading-none">
+                    {shortLabel}
+                  </span>
+                </>
+              );
+              return item.to ? (
+                <Link
+                  key={item.title}
+                  to={item.to}
+                  onClick={() => soundService.playClick()}
+                  className={`py-2.5 px-1 rounded-2xl bg-gradient-to-b border flex flex-col items-center justify-center active:scale-95 transition-all ${style}`}
+                >
+                  {inner}
+                </Link>
+              ) : (
+                <button
+                  key={item.title}
+                  type="button"
+                  onClick={item.onClick}
+                  className={`py-2.5 px-1 rounded-2xl bg-gradient-to-b border flex flex-col items-center justify-center active:scale-95 transition-all cursor-pointer ${style}`}
+                >
+                  {inner}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Desktop: Full 1-Tap Quick Launchpad */}
+          <div className="hidden sm:grid sm:grid-cols-4 gap-2.5">
             {quickLaunchItems.map((item) => {
               const Icon = item.icon;
               const style = accentStyles[item.accent];
@@ -384,10 +452,10 @@ export default function Dashboard() {
                   </div>
                   <div className="flex items-center justify-between gap-1">
                     <div className="min-w-0">
-                      <h3 className="text-xs sm:text-sm font-bold text-white truncate">
+                      <h3 className="text-sm font-bold text-white truncate">
                         {item.title}
                       </h3>
-                      <p className="text-[10px] sm:text-[11px] text-slate-400 truncate">
+                      <p className="text-[11px] text-slate-400 truncate">
                         {item.subtitle}
                       </p>
                     </div>
@@ -418,6 +486,38 @@ export default function Dashboard() {
             })}
           </div>
         </div>
+
+        {/* Minimal Mobile 2-Tab View Switcher (keeps mobile screen calm & uncluttered) */}
+        <div className="lg:hidden grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-900/90 border border-slate-800/90">
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              setMobileDashTab("today");
+            }}
+            className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              mobileDashTab === "today"
+                ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            আজকের পড়া
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              soundService.playClick();
+              setMobileDashTab("insights");
+            }}
+            className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              mobileDashTab === "insights"
+                ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            অ্যানালাইসিস ও টুলস
+          </button>
+        </div>
       </header>
 
       {/* Morning Reminder Popup for remaining missions */}
@@ -426,32 +526,33 @@ export default function Dashboard() {
       {/* Pomodoro Focus Study Mode Modal */}
       <PomodoroStudyModal isOpen={showPomodoro} onClose={() => setShowPomodoro(false)} />
 
-      {/* 2. Structured 2-Column Workspace (Clear Left Focus + Right Companion) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Column (Main Study Flow: Resume Study -> Today's Missions -> Learning Hub) */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-5">
-          {/* Section A: Resume Learning Hero Card (Primary CTA) */}
-          <ResumeStudyHeroCard />
+      {/* 2. Structured 2-Column Workspace (Desktop: side-by-side, Mobile: clean 2-tab minimal flow) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+        {/* Left Column */}
+        <div className="lg:col-span-7 xl:col-span-8 space-y-4 sm:space-y-5">
+          {/* Core Today Study Flow (Visible in Mobile "today" tab & always on Desktop) */}
+          <div className={`${mobileDashTab === "today" ? "block" : "hidden lg:block"} space-y-4 sm:space-y-5`}>
+            <ResumeStudyHeroCard />
+            <DailyHabitChecklist onStreakUpdate={handleStreakUpdate} />
+          </div>
 
-          {/* Section B: Daily Habit Checklist (আজকের ৩টি মিশন) */}
-          <DailyHabitChecklist onStreakUpdate={handleStreakUpdate} />
+          {/* Analytics & Learning Hub (Visible in Mobile "insights" tab & always on Desktop) */}
+          <div className={`${mobileDashTab === "insights" ? "block" : "hidden lg:block"} space-y-4 sm:space-y-5`}>
+            <ProgressLineGraph
+              currentRank={currentRank}
+              xp={xp}
+              levelProgressPercent={levelProgressPercent}
+              totalSolvedMCQ={totalSolvedMCQ}
+              accuracyRate={accuracyRate}
+              totalStudyMinutes={totalStudyMinutes}
+              onOpenPomodoro={() => {
+                soundService.playClick();
+                setShowPomodoro(true);
+              }}
+            />
 
-          {/* Section C: RPG Level Progress Graph */}
-          <ProgressLineGraph
-            currentRank={currentRank}
-            xp={xp}
-            levelProgressPercent={levelProgressPercent}
-            totalSolvedMCQ={totalSolvedMCQ}
-            accuracyRate={accuracyRate}
-            totalStudyMinutes={totalStudyMinutes}
-            onOpenPomodoro={() => {
-              soundService.playClick();
-              setShowPomodoro(true);
-            }}
-          />
-
-          {/* Section D: Smart Modular Learning Center (Segmented Tab Controller) */}
-          <div className="space-y-3.5 pt-1">
+            {/* Section D: Smart Modular Learning Center (Segmented Tab Controller) */}
+            <div className="space-y-3.5 pt-1">
             <div className="flex items-center justify-between px-1">
               <h2 className="text-xs sm:text-sm font-black text-white flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-emerald-400" />
@@ -474,7 +575,7 @@ export default function Dashboard() {
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />
-                <span className="sm:hidden truncate">ভল্ট ও টুলস</span>
+                <span className="sm:hidden">ভল্ট</span>
                 <span className="hidden sm:inline whitespace-nowrap">ভল্ট ও টুলস</span>
                 <span className="hidden md:inline-block px-1.5 py-0.5 rounded-md text-[10px] bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-mono shrink-0 whitespace-nowrap">
                   ৪টি টুল
@@ -535,35 +636,39 @@ export default function Dashboard() {
                     transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                     className="space-y-4"
                   >
-                    <div className="flex items-center justify-between px-1">
-                      <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
-                        <span>⚡ প্রয়োজনীয় কেমিস্ট্রি পাওয়ার টুল ও দ্রুত রিভিশন ভল্ট</span>
+                    <div className="flex items-center justify-between gap-2 px-1">
+                      <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5 min-w-0 truncate">
+                        <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <span className="truncate">কেমিস্ট্রি পাওয়ার টুল ও রিভিশন ভল্ট</span>
                       </span>
                       <Link
                         to="/vault"
-                        className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 group"
+                        className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-0.5 shrink-0 whitespace-nowrap group"
                       >
-                        <span>ভল্ট এক্সপ্লোর করুন</span>
+                        <span className="sm:hidden">সব দেখুন</span>
+                        <span className="hidden sm:inline">ভল্ট এক্সপ্লোর করুন</span>
                         <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                       </Link>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
                       <Link
                         to="/vault?tab=reactions"
-                        className="group p-3.5 rounded-xl bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 hover:border-emerald-500/50 hover:shadow-lg hover:shadow-emerald-950/20 transition-all flex flex-col justify-between"
+                        className="group p-3.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 hover:border-emerald-500/50 hover:shadow-lg hover:shadow-emerald-950/20 transition-all flex flex-col justify-between gap-3 active:scale-[0.98]"
                       >
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 group-hover:scale-110 transition-transform">
-                            ⚡
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                            <Zap className="w-4 h-4" />
                           </span>
-                          <span className="text-[10px] text-slate-500 font-mono">ফ্লিপকার্ড</span>
+                          <span className="text-[10px] text-emerald-400/90 bg-slate-950/80 border border-slate-800 px-2 py-0.5 rounded-full font-semibold whitespace-nowrap">
+                            ফ্লিপকার্ড
+                          </span>
                         </div>
                         <div>
-                          <h4 className="text-xs font-bold text-slate-100 group-hover:text-emerald-300 transition-colors">
+                          <h4 className="text-xs font-extrabold text-slate-100 group-hover:text-emerald-300 transition-colors leading-snug">
                             জৈব রসায়ন ফ্লিপকার্ড
                           </h4>
-                          <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
+                          <p className="text-[10.5px] text-slate-400 mt-0.5 leading-snug line-clamp-1">
                             বিক্রিয়া ও মেকানিজম নোট
                           </p>
                         </div>
@@ -571,19 +676,21 @@ export default function Dashboard() {
 
                       <Link
                         to="/vault?tab=periodic"
-                        className="group p-3.5 rounded-xl bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 hover:border-teal-500/50 hover:shadow-lg hover:shadow-teal-950/20 transition-all flex flex-col justify-between"
+                        className="group p-3.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 hover:border-teal-500/50 hover:shadow-lg hover:shadow-teal-950/20 transition-all flex flex-col justify-between gap-3 active:scale-[0.98]"
                       >
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="p-2 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20 group-hover:scale-110 transition-transform">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-400 border border-teal-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                             <Atom className="w-4 h-4" />
                           </span>
-                          <span className="text-[10px] text-slate-500 font-mono">ব্যতিক্রম সহ</span>
+                          <span className="text-[10px] text-teal-400/90 bg-slate-950/80 border border-slate-800 px-2 py-0.5 rounded-full font-semibold whitespace-nowrap">
+                            ব্যতিক্রম
+                          </span>
                         </div>
                         <div>
-                          <h4 className="text-xs font-bold text-slate-100 group-hover:text-teal-300 transition-colors">
+                          <h4 className="text-xs font-extrabold text-slate-100 group-hover:text-teal-300 transition-colors leading-snug">
                             পর্যায় সারণি
                           </h4>
-                          <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
+                          <p className="text-[10.5px] text-slate-400 mt-0.5 leading-snug line-clamp-1">
                             Cr, Cu, N বনাম O অ্যালার্ট
                           </p>
                         </div>
@@ -591,19 +698,21 @@ export default function Dashboard() {
 
                       <Link
                         to="/vault?tab=formulas"
-                        className="group p-3.5 rounded-xl bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 hover:border-amber-500/50 hover:shadow-lg hover:shadow-amber-950/20 transition-all flex flex-col justify-between"
+                        className="group p-3.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 hover:border-amber-500/50 hover:shadow-lg hover:shadow-amber-950/20 transition-all flex flex-col justify-between gap-3 active:scale-[0.98]"
                       >
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="p-2 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20 group-hover:scale-110 transition-transform">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                             <FileSpreadsheet className="w-4 h-4" />
                           </span>
-                          <span className="text-[10px] text-slate-500 font-mono">ম্যাথ হ্যাকস</span>
+                          <span className="text-[10px] text-amber-400/90 bg-slate-950/80 border border-slate-800 px-2 py-0.5 rounded-full font-semibold whitespace-nowrap">
+                            ম্যাথ হ্যাকস
+                          </span>
                         </div>
                         <div>
-                          <h4 className="text-xs font-bold text-slate-100 group-hover:text-amber-300 transition-colors">
+                          <h4 className="text-xs font-extrabold text-slate-100 group-hover:text-amber-300 transition-colors leading-snug">
                             ফর্মুলা ভল্ট
                           </h4>
-                          <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
+                          <p className="text-[10.5px] text-slate-400 mt-0.5 leading-snug line-clamp-1">
                             বাফার, গ্যাস ও ফ্যারাডে সূত্র
                           </p>
                         </div>
@@ -611,19 +720,21 @@ export default function Dashboard() {
 
                       <Link
                         to="/exams?tab=mistakes"
-                        className="group p-3.5 rounded-xl bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 hover:border-rose-500/50 hover:shadow-lg hover:shadow-rose-950/20 transition-all flex flex-col justify-between"
+                        className="group p-3.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-900/80 border border-slate-800 hover:border-rose-500/50 hover:shadow-lg hover:shadow-rose-950/20 transition-all flex flex-col justify-between gap-3 active:scale-[0.98]"
                       >
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="p-2 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20 group-hover:scale-110 transition-transform">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                             <AlertCircle className="w-4 h-4" />
                           </span>
-                          <span className="text-[10px] text-rose-400/80 font-mono font-bold">Leitner</span>
+                          <span className="text-[10px] text-rose-400/90 bg-slate-950/80 border border-slate-800 px-2 py-0.5 rounded-full font-mono font-bold whitespace-nowrap">
+                            Leitner
+                          </span>
                         </div>
                         <div>
-                          <h4 className="text-xs font-bold text-slate-100 group-hover:text-rose-300 transition-colors">
+                          <h4 className="text-xs font-extrabold text-slate-100 group-hover:text-rose-300 transition-colors leading-snug">
                             স্মার্ট মিস্টেক বক্স
                           </h4>
-                          <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
+                          <p className="text-[10.5px] text-slate-400 mt-0.5 leading-snug line-clamp-1">
                             ১, ৩, ৭ ও ২১ দিনের রিভিশন
                           </p>
                         </div>
@@ -631,21 +742,23 @@ export default function Dashboard() {
                     </div>
 
                     {/* Printable A4 Cheat Sheet Quick Bar */}
-                    <div className="p-3.5 rounded-xl bg-gradient-to-r from-teal-950/40 via-slate-900 to-emerald-950/30 border border-teal-500/30 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <span className="text-2xl">📄</span>
-                        <div>
-                          <h5 className="text-xs sm:text-sm font-bold text-white">
+                    <div className="p-4 rounded-2xl bg-gradient-to-r from-teal-950/40 via-slate-900 to-emerald-950/30 border border-teal-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-start sm:items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-teal-500/15 border border-teal-500/30 text-teal-400 flex items-center justify-center shrink-0">
+                          <FileSpreadsheet className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <h5 className="text-xs sm:text-sm font-extrabold text-white leading-snug">
                             ওয়ান-ক্লিক A4 প্রিন্টযোগ্য চিটশিট
                           </h5>
-                          <p className="text-[11px] text-slate-400">
-                            আপনার পছন্দের অধ্যায় ও ফর্মুলা সিলেক্ট করে পরীক্ষার আগের রাতে পড়ার A4 শিট প্রিন্ট করুন
+                          <p className="text-[11px] text-slate-400 leading-relaxed mt-0.5">
+                            পছন্দের অধ্যায় ও ফর্মুলা সিলেক্ট করে পরীক্ষার আগের রাতে পড়ার A4 শিট প্রিন্ট করুন
                           </p>
                         </div>
                       </div>
                       <Link
                         to="/vault"
-                        className="px-3 py-1.5 rounded-xl bg-teal-500/20 border border-teal-500/40 text-teal-300 hover:bg-teal-500/30 font-bold text-xs shrink-0 flex items-center gap-1 transition-all"
+                        className="w-full sm:w-auto px-4 py-2 rounded-xl bg-teal-500/20 border border-teal-500/40 text-teal-300 hover:bg-teal-500/30 font-bold text-xs shrink-0 flex items-center justify-center gap-1.5 transition-all active:scale-95"
                       >
                         <span>বানিয়ে নিন</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -682,15 +795,25 @@ export default function Dashboard() {
               </AnimatePresence>
             </motion.div>
           </div>
+          </div>
         </div>
 
-        {/* Right Column (Companion Sidebar: Countdown, Morning Capsule, 1v1 Battle, Doubt Desk, Community & Offline) */}
-        <div className="lg:col-span-5 xl:col-span-4 space-y-5">
-          {/* 1. Exam Target Countdown & Syllabus Pace (Always visible in sidebar) */}
-          <ExamCountdownBanner preferences={preferences} onEditPlan={openPlanEditor} />
+        {/* Right Column (Companion Sidebar) */}
+        <div className="lg:col-span-5 xl:col-span-4 space-y-4 sm:space-y-5">
+          {/* Morning Capsule stays in Today tab on mobile for quick daily practice */}
+          <div className={mobileDashTab === "today" ? "block lg:hidden" : "hidden"}>
+            <MorningCapsuleCard />
+          </div>
 
-          {/* 2. Morning Chemistry Micro-Capsule */}
-          <MorningCapsuleCard />
+          {/* Secondary Tools & Community (Visible in Mobile "insights" tab & always on Desktop) */}
+          <div className={`${mobileDashTab === "insights" ? "block" : "hidden lg:block"} space-y-4 sm:space-y-5`}>
+            {/* 1. Exam Target Countdown & Syllabus Pace */}
+            <ExamCountdownBanner preferences={preferences} onEditPlan={openPlanEditor} />
+
+            {/* 2. Morning Chemistry Micro-Capsule (Desktop placement) */}
+            <div className="hidden lg:block">
+              <MorningCapsuleCard />
+            </div>
 
           {/* 3. 1v1 Quiz Battle Duel & Live Leaderboard Banner */}
           <Link
@@ -721,14 +844,14 @@ export default function Dashboard() {
           </Link>
 
           {/* 3. Direct Teacher Doubt Box Assistant (Triggers Floating Doubt Modal) */}
-          <div className="p-4 rounded-xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/30 border border-slate-800 shadow-md flex items-center justify-between gap-3 group">
-            <div className="flex items-start gap-3">
-              <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/30 border border-slate-800 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 group">
+            <div className="flex items-start sm:items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0">
                 <HelpCircle className="w-5 h-5" />
               </div>
-              <div>
-                <h4 className="text-xs sm:text-sm font-bold text-white">
-                  শিক্ষকের কাছে ডাউট বক্স 🎙️📸
+              <div className="min-w-0">
+                <h4 className="text-xs sm:text-sm font-extrabold text-white leading-snug">
+                  শিক্ষকের কাছে ডাউট বক্স
                 </h4>
                 <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
                   খাতার ম্যাথ বা বিক্রিয়ার ছবি তুলে সরাসরি সাবমিট করুন। ভয়েস নোটে সমাধান মিলবে!
@@ -742,7 +865,7 @@ export default function Dashboard() {
                 soundService.playClick();
                 window.dispatchEvent(new CustomEvent("open-doubt-modal"));
               }}
-              className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shrink-0 flex items-center gap-1 shadow-sm transition-all active:scale-95"
+              className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shrink-0 flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
             >
               <Camera className="w-3.5 h-3.5" />
               <span>ডাউট পাঠান</span>
@@ -752,8 +875,9 @@ export default function Dashboard() {
           {/* 5. Community Study Pulse */}
           <CoStudyCounter />
 
-          {/* 6. Offline Practice Pack & Low-Bandwidth Mode */}
-          <OfflineBandwidthWidget />
+            {/* 6. Offline Practice Pack & Low-Bandwidth Mode */}
+            <OfflineBandwidthWidget />
+          </div>
         </div>
       </div>
 

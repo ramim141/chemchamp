@@ -45,38 +45,36 @@ export default function ResumeStudyHeroCard() {
       {/* Background Subtle Glow & Pattern */}
       <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none -mr-16 -mt-16" />
 
-      <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-2 max-w-xl">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase tracking-wider flex items-center gap-1">
+      <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+        <div className="space-y-1.5 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 inline-flex items-center gap-1 whitespace-nowrap">
               <Sparkles className="w-3 h-3 text-emerald-400" />
-              যেখানে পড়া ছেড়েছিলেন
+              চলমান পাঠ
             </span>
-            <span className="text-[10px] font-medium text-slate-400 font-mono">
-              • {paperLabel}
+            <span className="text-[10.5px] font-medium text-slate-400 whitespace-nowrap">
+              {Number(lastSession.paper) === 2 ? "২য় পত্র" : "১ম পত্র"}
+            </span>
+            <span className="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full whitespace-nowrap">
+              +২৫ XP
             </span>
           </div>
 
-          <div>
-            <h3 className="text-sm sm:text-base font-black text-white group-hover:text-emerald-300 transition-colors flex items-center gap-2">
-              <span>{lastSession.chapterTitle}</span>
-              <span className="text-slate-500 font-normal">|</span>
+          <h3 className="text-sm sm:text-base font-black text-white group-hover:text-emerald-300 transition-colors truncate">
+            {lastSession.chapterTitle}
+            {lastSession.topicTitle && (
               <span className="text-xs sm:text-sm font-semibold text-slate-300">
+                {" • "}
                 {lastSession.topicTitle}
               </span>
-            </h3>
-            <p className="text-xs text-slate-400 mt-1 flex items-center gap-2">
-              <Clock className="w-3.5 h-3.5 text-slate-500" />
-              <span>লেকচার নোট ও গুরুত্বপূর্ণ বোর্ড প্রশ্নাবলি</span>
-              <span className="text-amber-400 font-mono font-bold">• +২৫ XP বোনাস</span>
-            </p>
-          </div>
+            )}
+          </h3>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center shrink-0">
           <Link
             to={studyLink}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition-all active:scale-95 flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition-all active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap"
           >
             <Play className="w-4 h-4 fill-slate-950" />
             <span>পড়া চালিয়ে যান</span>

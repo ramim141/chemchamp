@@ -235,51 +235,52 @@ export default function Lab3D() {
 
       {/* 1. Compact Native App Header + Unified Filter Toolbar */}
       <header className="space-y-2.5 sm:space-y-3">
-        {/* Top Row: Brand Title & Search */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex items-center justify-between sm:justify-start gap-2.5 min-w-0">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-400 flex items-center justify-center text-slate-950 shadow-md shadow-emerald-500/20 shrink-0">
-                <Box className="w-5 h-5" />
+        {/* Top Row: Desktop Title (hidden on mobile since App Bar shows title) & Search */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+          <div className="hidden md:flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-400 flex items-center justify-center text-slate-950 shadow-md shadow-emerald-500/20 shrink-0">
+              <Box className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg font-black text-white tracking-tight truncate">
+                  ৩ডি কেমিস্ট্রি ল্যাব
+                </h1>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-mono shrink-0">
+                  {filteredModels.length}টি মডেল
+                </span>
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h1 className="text-sm sm:text-lg font-black text-white tracking-tight truncate">
-                    ৩ডি কেমিস্ট্রি ল্যাব
-                  </h1>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-mono shrink-0">
-                    {filteredModels.length}টি
-                  </span>
-                </div>
-                <p className="text-[11px] sm:text-xs text-slate-400 truncate">
-                  ৩৬০° অণু, অরবিটাল, গ্যাস সূত্র ও লাইভ গ্রাফ
-                </p>
-              </div>
+              <p className="text-xs text-slate-400 truncate">
+                ৩৬০° অণু, অরবিটাল, গ্যাস সূত্র ও লাইভ গ্রাফ
+              </p>
             </div>
           </div>
 
-          {/* Search Bar */}
-          <div className="relative w-full sm:w-64 lg:w-72 shrink-0">
-            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          {/* Sleek App Search Pill */}
+          <div className="relative w-full md:w-72 shrink-0">
+            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="খুঁজুন (CH₄, বয়েল, চার্লস, sp³...)"
-              className="w-full pl-8 sm:pl-9 pr-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-emerald-500/50 transition-colors"
+              className="w-full pl-9 pr-14 py-2 rounded-full md:rounded-xl bg-slate-900/90 border border-slate-800/90 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-emerald-500/50 transition-colors"
             />
+            <span className="md:hidden absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+              {filteredModels.length}টি
+            </span>
           </div>
         </div>
 
-        {/* Unified Native App Filter Toolbar */}
-        <div className="rounded-2xl bg-slate-900/80 border border-slate-800/85 p-2 shadow-sm space-y-2">
+        {/* Clean Filter Controls (Borderless Native App Feel on Mobile, Card on Desktop) */}
+        <div className="md:rounded-2xl md:bg-slate-900/80 md:border md:border-slate-800/85 md:p-2 md:shadow-sm space-y-2">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
-            {/* Primary: Full-width 3-column Native Segmented Control on Mobile */}
-            <div className="grid grid-cols-3 lg:inline-flex items-center p-1 rounded-xl bg-slate-950/90 border border-slate-800/80 gap-1 w-full lg:w-auto">
+            {/* Primary: Native 3-Tab Pill Segmented Control */}
+            <div className="grid grid-cols-3 lg:inline-flex items-center p-1 rounded-2xl md:rounded-xl bg-slate-900/95 md:bg-slate-950/90 border border-slate-800/90 gap-1 w-full lg:w-auto">
               <button
                 type="button"
                 onClick={() => handleSelectPaper("all")}
-                className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                className={`px-2 sm:px-3 py-1.5 rounded-xl md:rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all flex items-center justify-center gap-1 cursor-pointer ${
                   selectedPaper === "all"
                     ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
                     : "text-slate-400 hover:text-white"
@@ -288,7 +289,7 @@ export default function Lab3D() {
                 <span>সকল</span>
                 <span
                   className={`text-[10px] font-mono px-1 rounded ${
-                    selectedPaper === "all" ? "bg-slate-950/20 text-slate-950" : "bg-slate-900 text-slate-400"
+                    selectedPaper === "all" ? "bg-slate-950/20 text-slate-950" : "bg-slate-950/70 text-slate-400"
                   }`}
                 >
                   {paperCounts.all}
@@ -302,7 +303,7 @@ export default function Lab3D() {
                     key={paper.id}
                     type="button"
                     onClick={() => handleSelectPaper(paper.id)}
-                    className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                    className={`px-2 sm:px-3 py-1.5 rounded-xl md:rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all flex items-center justify-center gap-1 cursor-pointer ${
                       active
                         ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
                         : "text-slate-400 hover:text-white"
@@ -313,7 +314,7 @@ export default function Lab3D() {
                     <span className="hidden sm:inline">{paper.label}</span>
                     <span
                       className={`text-[10px] font-mono px-1 rounded ${
-                        active ? "bg-slate-950/20 text-slate-950" : "bg-slate-900 text-slate-400"
+                        active ? "bg-slate-950/20 text-slate-950" : "bg-slate-950/70 text-slate-400"
                       }`}
                     >
                       {paperCounts[paper.id] || 0}
@@ -323,8 +324,8 @@ export default function Lab3D() {
               })}
             </div>
 
-            {/* Secondary: Scrollbar-free Category Chips */}
-            <div className="flex items-center gap-1 overflow-x-auto touch-scroll no-scrollbar">
+            {/* Secondary: Scrollbar-free Floating Pill Chips */}
+            <div className="flex items-center gap-1.5 overflow-x-auto touch-scroll no-scrollbar">
               {LAB3D_CATEGORIES.map((cat) => {
                 const count = categoryCounts[cat.id] || 0;
                 if (cat.id !== "all" && count === 0) return null;
@@ -337,10 +338,10 @@ export default function Lab3D() {
                       soundService.playClick();
                       setSelectedCategory(cat.id);
                     }}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all flex items-center gap-1 cursor-pointer shrink-0 ${
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all flex items-center gap-1 cursor-pointer shrink-0 border ${
                       active
-                        ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/35"
-                        : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent"
+                        ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/40"
+                        : "bg-slate-900/70 text-slate-400 border-slate-800/80 hover:text-slate-200"
                     }`}
                   >
                     <span>{cat.id === "all" ? "সব টপিক" : cat.label}</span>
@@ -353,7 +354,7 @@ export default function Lab3D() {
 
           {/* Contextual Chapter Strip (Scrollbar-free horizontal app pills) */}
           {activePaperObj && (
-            <div className="pt-2 border-t border-slate-800/80 flex items-center gap-1.5 overflow-x-auto touch-scroll no-scrollbar animate-in fade-in duration-150">
+            <div className="pt-1.5 md:pt-2 md:border-t md:border-slate-800/80 flex items-center gap-1.5 overflow-x-auto touch-scroll no-scrollbar animate-in fade-in duration-150">
               <span className="text-[10.5px] font-bold text-slate-400 flex items-center gap-1 pr-0.5 shrink-0">
                 <FolderOpen className="w-3.5 h-3.5 text-teal-400" />
               </span>
@@ -361,10 +362,10 @@ export default function Lab3D() {
               <button
                 type="button"
                 onClick={() => handleSelectChapter("all")}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 border ${
                   selectedChapter === "all"
-                    ? "bg-teal-500/20 text-teal-300 border border-teal-500/40"
-                    : "bg-slate-950/60 text-slate-400 border border-slate-800/80 hover:text-white"
+                    ? "bg-teal-500/20 text-teal-300 border-teal-500/40"
+                    : "bg-slate-900/70 text-slate-400 border-slate-800/80 hover:text-white"
                 }`}
               >
                 সব অধ্যায় ({paperCounts[activePaperObj.id] || 0})
@@ -378,12 +379,12 @@ export default function Lab3D() {
                     key={ch.id}
                     type="button"
                     onClick={() => handleSelectChapter(ch.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                    className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer shrink-0 border ${
                       active
-                        ? "bg-teal-500/20 text-teal-300 border border-teal-500/40"
+                        ? "bg-teal-500/20 text-teal-300 border-teal-500/40"
                         : count > 0
-                        ? "bg-slate-950/60 text-slate-300 border border-slate-800/80 hover:border-teal-500/35 hover:text-white"
-                        : "bg-slate-950/30 text-slate-500 border border-slate-800/50 hover:text-slate-300"
+                        ? "bg-slate-900/70 text-slate-300 border-slate-800/80 hover:border-teal-500/35 hover:text-white"
+                        : "bg-slate-950/40 text-slate-500 border-slate-800/50 hover:text-slate-300"
                     }`}
                   >
                     <span>
@@ -610,22 +611,22 @@ export default function Lab3D() {
             </div>
           )}
 
-          {/* Bottom Interactive Control Bar */}
-          <div className="px-3 sm:px-4 py-2.5 border-t border-slate-800/80 bg-slate-900 flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5 flex-wrap">
+          {/* Bottom Interactive Control Bar (Single sleek row on mobile & desktop) */}
+          <div className="px-2.5 sm:px-4 py-2 border-t border-slate-800/80 bg-slate-900 flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   soundService.playClick();
                   setAutoRotate((r) => !r);
                 }}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 transition-all active:scale-95 ${
+                className={`px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold border flex items-center gap-1 sm:gap-1.5 whitespace-nowrap transition-all active:scale-95 cursor-pointer ${
                   autoRotate
                     ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
                     : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
                 }`}
               >
-                {autoRotate ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                {autoRotate ? <Pause className="w-3.5 h-3.5 shrink-0" /> : <Play className="w-3.5 h-3.5 shrink-0" />}
                 <span>অটো-ঘূর্ণন</span>
               </button>
 
@@ -635,13 +636,13 @@ export default function Lab3D() {
                   soundService.playClick();
                   setShowLabels((l) => !l);
                 }}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 transition-all active:scale-95 ${
+                className={`px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold border flex items-center gap-1 sm:gap-1.5 whitespace-nowrap transition-all active:scale-95 cursor-pointer ${
                   showLabels
                     ? "bg-teal-500/15 border-teal-500/40 text-teal-400"
                     : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
                 }`}
               >
-                <Tag className="w-3.5 h-3.5" />
+                <Tag className="w-3.5 h-3.5 shrink-0" />
                 <span>লেবেল</span>
               </button>
 
@@ -652,36 +653,37 @@ export default function Lab3D() {
                     soundService.playClick();
                     setShowLonePairs((lp) => !lp);
                   }}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 transition-all active:scale-95 ${
+                  className={`px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold border flex items-center gap-1 sm:gap-1.5 whitespace-nowrap transition-all active:scale-95 cursor-pointer ${
                     showLonePairs
                       ? "bg-amber-500/15 border-amber-500/40 text-amber-400"
                       : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
                   }`}
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{activeModel.piClouds ? "π-মেঘ" : "লোন পেয়ার"}</span>
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">{activeModel.piClouds ? "π-মেঘ" : "লোন পেয়ার"}</span>
+                  <span className="sm:hidden">{activeModel.piClouds ? "π" : "LP"}</span>
                 </button>
               )}
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.15).toFixed(2))))}
-                className="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-white active:scale-90"
+                className="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-white active:scale-90 cursor-pointer"
                 title="জুম আউট"
                 aria-label="জুম আউট"
               >
-                <ZoomOut className="w-4 h-4" />
+                <ZoomOut className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
-                className="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-white active:scale-90"
+                className="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-white active:scale-90 cursor-pointer"
                 title="জুম ইন"
                 aria-label="জুম ইন"
               >
-                <ZoomIn className="w-4 h-4" />
+                <ZoomIn className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
               <button
                 type="button"
@@ -690,20 +692,20 @@ export default function Lab3D() {
                   setZoom(1);
                   setResetSignal((s) => s + 1);
                 }}
-                className="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-emerald-400 active:scale-90"
+                className="p-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-emerald-400 active:scale-90 cursor-pointer"
                 title="রিসেট ভিউ"
                 aria-label="রিসেট ভিউ"
               >
-                <RotateCcw className="w-4 h-4" />
+                <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
               <button
                 type="button"
                 onClick={toggleFullscreen}
-                className="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/25 active:scale-90"
+                className="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/25 active:scale-90 cursor-pointer"
                 title="ফুল স্ক্রিন মোড"
                 aria-label="ফুল স্ক্রিন মোড"
               >
-                <Maximize2 className="w-4 h-4" />
+                <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
             </div>
           </div>

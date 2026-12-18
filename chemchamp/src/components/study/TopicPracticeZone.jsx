@@ -82,18 +82,18 @@ export default function TopicPracticeZone({
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
         <div className="flex items-center gap-2 text-xs font-bold">
           {[
-            { id: "MCQ", label: `বহুনির্বাচনি (${mcqList.length})` },
-            { id: "CQ", label: `সৃজনশীল (${cqList.length})` },
-            { id: "SQ", label: `সংক্ষিপ্ত প্রশ্ন (${sqList.length})` },
+            { id: "MCQ", label: `MCQ (${mcqList.length})` },
+            { id: "CQ", label: `CQ (${cqList.length})` },
+            { id: "SQ", label: `SQ (${sqList.length})` },
           ].map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setActiveType(item.id)}
-              className={`px-3.5 py-1.5 rounded-full transition-all ${
+              className={`px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all cursor-pointer ${
                 activeType === item.id
                   ? "bg-teal-500 text-slate-950 font-black shadow-sm"
-                  : "bg-slate-900 text-slate-400 hover:text-white"
+                  : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800/80"
               }`}
             >
               {item.label}
