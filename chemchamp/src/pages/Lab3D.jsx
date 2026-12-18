@@ -536,39 +536,37 @@ export default function Lab3D() {
                   className="w-full accent-emerald-500 cursor-pointer"
                 />
                 <div className="flex justify-between text-[10px] font-semibold text-slate-400">
-                  {activeModel.gasLawType === "boyle" ? (
-                    <>
-                      <span>কম চাপ (1 atm)</span>
-                      <span className="text-emerald-400 font-mono">
-                        P = {(1 + gasParam * 4).toFixed(1)} atm • V = {(10 / (1 + gasParam * 4)).toFixed(1)} L
-                      </span>
-                      <span>বেশি চাপ (5 atm)</span>
-                    </>
-                  ) : activeModel.gasLawType === "charles" ? (
-                    <>
-                      <span>শীতল (−100°C)</span>
-                      <span className="text-amber-400 font-mono">
-                        T = {Math.round(173 + gasParam * 400)} K ({Math.round(173 + gasParam * 400 - 273.15)}°C)
-                      </span>
-                      <span>উত্তপ্ত (+300°C)</span>
-                    </>
-                  ) : activeModel.gasLawType === "dalton" ? (
-                    <>
-                      <span>বেশি O₂</span>
-                      <span className="text-cyan-400 font-mono">
-                        X(N₂) = {(0.1 + gasParam * 0.8).toFixed(2)} • X(O₂) = {(0.9 - gasParam * 0.8).toFixed(2)}
-                      </span>
-                      <span>বেশি N₂</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>নিম্ন চাপ (10 atm)</span>
-                      <span className="text-amber-400 font-mono">
-                        P = {Math.round(10 + gasParam * 590)} atm
-                      </span>
-                      <span>অতি উচ্চ চাপ (600 atm)</span>
-                    </>
-                  )}
+                  {(() => {
+                    const t = activeModel.gasLawType;
+                    const labels = {
+                      boyle: ["কম চাপ (1 atm)", `P = ${(1 + gasParam * 4).toFixed(1)} atm • V = ${(10 / (1 + gasParam * 4)).toFixed(1)} L`, "বেশি চাপ (5 atm)", "text-emerald-400"],
+                      charles: ["শীতল (−100°C)", `T = ${Math.round(173 + gasParam * 400)} K (${Math.round(173 + gasParam * 400 - 273.15)}°C)`, "উত্তপ্ত (+300°C)", "text-amber-400"],
+                      dalton: ["বেশি O₂", `X(N₂) = ${(0.1 + gasParam * 0.8).toFixed(2)} • X(O₂) = ${(0.9 - gasParam * 0.8).toFixed(2)}`, "বেশি N₂", "text-cyan-400"],
+                      amagat: ["নিম্ন চাপ (10 atm)", `P = ${Math.round(10 + gasParam * 590)} atm`, "অতি উচ্চ চাপ (600 atm)", "text-amber-400"],
+                      graham: ["ব্যাপন শুরু (0%)", `NH₃: ${(gasParam * 59.5).toFixed(0)} cm • HCl: ${(gasParam * 40.5).toFixed(0)} cm`, "NH₄Cl বলয় গঠন", "text-cyan-400"],
+                      gay_lussac: ["শীতল (200 K)", `T = ${Math.round(200 + gasParam * 400)} K • P = ${(1 + gasParam * 2).toFixed(2)} atm`, "উত্তপ্ত (600 K)", "text-rose-400"],
+                      avogadro: ["কম মোল (0.5)", `n = ${(0.5 + gasParam * 2.5).toFixed(2)} mol • V = ${((0.5 + gasParam * 2.5) * 22.4).toFixed(1)} L`, "বেশি মোল (3.0)", "text-emerald-400"],
+                      maxwell: ["নিম্ন তাপ (150 K)", `T = ${Math.round(150 + gasParam * 750)} K`, "উচ্চ তাপ (900 K)", "text-amber-400"],
+                      andrews: ["গ্যাস (নিম্ন চাপ)", gasParam < 0.42 ? "CO₂ গ্যাস" : gasParam < 0.82 ? "গ্যাস + তরল" : "সম্পূর্ণ তরল CO₂", "উচ্চ চাপ (তরল)", "text-cyan-400"],
+                      atmosphere: ["ভূপৃষ্ঠ (0 km)", `উচ্চতা: ${Math.round(gasParam * 120)} km`, "থার্মোস্ফিয়ার (120 km)", "text-amber-400"],
+                      ozone: ["১. UV বিভাজন", gasParam < 0.35 ? "CF₂Cl₂ → Cl•" : gasParam < 0.72 ? "Cl• + O₃ → ClO•" : "Cl• পুনরুৎপন্ন", "৩. শিকল চক্র", "text-purple-400"],
+                      greenhouse: ["280 ppm CO₂", `CO₂: ${Math.round(280 + gasParam * 320)} ppm (+${(gasParam * 3.4).toFixed(1)}°C)`, "600 ppm CO₂", "text-rose-400"],
+                      acid_rain: ["কম দূষণ (pH 5.6)", `বৃষ্টির pH = ${(5.6 - gasParam * 2.2).toFixed(1)}`, "তীব্র অ্যাসিড (pH 3.4)", "text-amber-400"],
+                      smog: ["সকাল ৬টা", `সময়: ${Math.floor(6 + gasParam * 12)}:00`, "সন্ধ্যা ৬টা", "text-amber-400"],
+                      bronsted: ["NH₃ + H₂O", `H⁺ স্থানান্তর: ${Math.round(gasParam * 100)}%`, "NH₄⁺ + OH⁻", "text-emerald-400"],
+                      lewis: ["sp² (120°)", `∠F-B-F = ${(120 - gasParam * 10.5).toFixed(1)}°`, "sp³ (109.5°)", "text-amber-400"],
+                      eutrophication: ["বিশুদ্ধ পানি", `DO = ${Math.max(0.8, 8.8 - gasParam * 7.6).toFixed(1)} mg/L`, "তীব্র ইউট্রোফিকেশন", "text-rose-400"],
+                      hardness: ["খর পানি (Ca²⁺/Mg²⁺)", `খরতা: ${Math.round(Math.max(8, 320 * Math.exp(-gasParam * 3.2)))} ppm`, "মৃদু পানি (Na⁺)", "text-cyan-400"],
+                    };
+                    const [left, mid, right, color] = labels[t] || labels.amagat;
+                    return (
+                      <>
+                        <span>{left}</span>
+                        <span className={`${color} font-mono`}>{mid}</span>
+                        <span>{right}</span>
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ELEMENT_STYLES } from "../../data/chemistry3dModels";
 import { useTheme } from "../../context/ThemeContext";
+import { ENV_CHEM_SIM_TYPES, renderEnvChemScene } from "./envChemRenderers";
 
 function rotatePoint([x, y, z], rx, ry) {
   // Rotate around Y axis
@@ -243,8 +244,26 @@ export default function Molecule3DCanvas({
 
       const renderQueue = [];
 
-      // 0. Special 3D Gas Law Cylinder & Particle Physics Renderer
-      if (model.specialType === "gas_law") {
+      // 0. Special 3D Gas Law & Environmental Chemistry Simulation Renderer
+      if (model.specialType === "gas_law" && ENV_CHEM_SIM_TYPES.has(model.gasLawType)) {
+        renderEnvChemScene({
+          gType: model.gasLawType,
+          gVal: Math.max(0, Math.min(1, gasRef.current)),
+          now,
+          dt,
+          rx,
+          ry,
+          cx,
+          cy,
+          baseScale,
+          isDark,
+          showLabels,
+          particles: gasParticlesRef.current,
+          rotatePoint,
+          projectPoint,
+          renderQueue,
+        });
+      } else if (model.specialType === "gas_law") {
         const gType = model.gasLawType || "boyle";
         const gVal = Math.max(0, Math.min(1, gasRef.current));
         const cylR = 1.28;
@@ -981,7 +1000,7 @@ export default function Molecule3DCanvas({
 
       // Painter's Algorithm: draw farthest (largest z) first
       renderQueue.sort((itemA, itemB) => itemB.z - itemA.z);
-      renderQueue.forEach((item) => item.draw());
+      renderQueue.forEach((item) => item.draw(ctx));
 
       ctx.restore();
       animId = requestAnimationFrame(draw);

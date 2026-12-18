@@ -18,6 +18,23 @@ const GRAPH_MODES = {
   amagat: [
     { id: "z_p", label: "Z vs P (অ্যামাগাট)" },
   ],
+  graham: [{ id: "r_m", label: "r vs 1/√M" }],
+  gay_lussac: [
+    { id: "pt_k", label: "P vs T (K)" },
+    { id: "p_over_t", label: "P/T vs T" },
+  ],
+  avogadro: [{ id: "vn", label: "V vs n (STP)" }],
+  maxwell: [{ id: "mb", label: "f(v) vs বেগ (v)" }],
+  andrews: [{ id: "pv_co2", label: "P vs V (CO₂)" }],
+  atmosphere: [{ id: "alt_t", label: "উচ্চতা vs T" }],
+  ozone: [{ id: "o3_cycle", label: "O₃ ক্ষয় চক্র" }],
+  greenhouse: [{ id: "co2_t", label: "ΔT vs CO₂" }],
+  acid_rain: [{ id: "ph_so2", label: "pH vs SO₂/NOₓ" }],
+  smog: [{ id: "diurnal", label: "সময় vs O₃/NO₂" }],
+  bronsted: [{ id: "rxn_p", label: "H⁺ স্থানান্তর" }],
+  lewis: [{ id: "angle_b", label: "∠F-B-F পরিবর্তন" }],
+  eutrophication: [{ id: "do_bod", label: "DO বনাম BOD" }],
+  hardness: [{ id: "col_ppm", label: "খরতা বনাম গভীরতা" }],
 };
 
 // SVG Chart Viewport Dimensions
@@ -162,10 +179,9 @@ export default function GasLawGraphPanel({ gasLawType = "boyle", gasParam = 0.35
       { cx: sx(xA * 0.95), cy: sy(xA * 0.95), color: "#06b6d4", tag: "P_A" },
       { cx: sx(xB * 0.95), cy: sy(xB * 0.95), color: "#f43f5e", tag: "P_B" },
     ];
-  } else {
+  } else if (gasLawType === "amagat") {
     // Amagat's Curve: Z = PV / nRT vs P (0..600 atm)
     const P = 10 + g * 590;
-    // Realistic CO2-like compressibility curve: starts at 1, dips to ~0.55 around 160 atm, crosses 1 at ~340 atm, rises to ~1.55 at 600 atm
     const zCO2 = (p) => 1 - 0.0052 * p + 0.0000153 * p * p - 0.000000008 * p * p * p;
     const zH2 = (p) => 1 + 0.00072 * p;
     const curZ = zCO2(P);
@@ -185,22 +201,18 @@ export default function GasLawGraphPanel({ gasLawType = "boyle", gasParam = 0.35
       { label: "আদর্শ গ্যাস", val: "Z = 1.00", color: "text-slate-300" },
     ];
 
-    // Map Z in [0.3, 1.7] to [0, 1]
     const normZ = (zVal) => (zVal - 0.3) / 1.4;
-    // Ideal gas Z = 1 dashed reference
     extraPaths.push({
       d: `M ${sx(0)} ${sy(normZ(1))} L ${sx(1)} ${sy(normZ(1))}`,
       stroke: "#94a3b8",
       dashed: true,
     });
-    // H2 curve (always > 1)
     const h2Pts = Array.from({ length: 30 }, (_, i) => {
       const pVal = (i / 29) * 600;
       return `${i === 0 ? "M" : "L"} ${sx(pVal / 600).toFixed(1)} ${sy(normZ(zH2(pVal))).toFixed(1)}`;
     }).join(" ");
     extraPaths.push({ d: h2Pts, stroke: "#38bdf8", dashed: false });
 
-    // CO2 main curve
     mainPath = Array.from({ length: 40 }, (_, i) => {
       const pVal = (i / 39) * 600;
       return `${i === 0 ? "M" : "L"} ${sx(pVal / 600).toFixed(1)} ${sy(normZ(zCO2(pVal))).toFixed(1)}`;
@@ -214,6 +226,290 @@ export default function GasLawGraphPanel({ gasLawType = "boyle", gasParam = 0.35
         tag: `Z=${curZ.toFixed(2)}`,
       },
     ];
+  } else if (gasLawType === "graham") {
+    const dNH3 = g * 59.5;
+    const dHCl = g * 40.5;
+    xLabel = "1/√M (ব্যাপন ক্ষমতা)";
+    yLabel = "ব্যাপন হার (r)";
+    caption = "NH₃ (M=17) এর ব্যাপন হার HCl (M=36.5) এর 1.47 গুণ";
+    metrics = [
+      { label: "NH₃ দূরত্ব", val: `${dNH3.toFixed(1)} cm`, color: "text-cyan-400" },
+      { label: "HCl দূরত্ব", val: `${dHCl.toFixed(1)} cm`, color: "text-amber-400" },
+      { label: "অনুপাত r₁/r₂", val: "1.47 : 1", color: "text-emerald-400" },
+    ];
+    mainPath = `M ${sx(0)} ${sy(0)} L ${sx(0.95)} ${sy(0.95)}`;
+    dots = [
+      { cx: sx(0.55), cy: sy(0.55), color: "#f59e0b", tag: "HCl" },
+      { cx: sx(0.81), cy: sy(0.81), color: "#06b6d4", tag: "NH₃" },
+    ];
+  } else if (gasLawType === "gay_lussac") {
+    const T = 200 + g * 400; // 200..600 K
+    const P = T / 200; // 1.0..3.0 atm
+    metrics = [
+      { label: "তাপমাত্রা (T)", val: `${Math.round(T)} K`, color: "text-amber-400" },
+      { label: "চাপ (P)", val: `${P.toFixed(2)} atm`, color: "text-rose-400" },
+      { label: "আয়তন (V)", val: "স্থির (Isochore)", color: "text-cyan-400" },
+    ];
+    if (mode === "p_over_t") {
+      xLabel = "T (কেলভিন)";
+      yLabel = "P/T (ধ্রুবক)";
+      caption = "স্থির আয়তনে P/T = ধ্রুবক (সমান্তরাল সরলরেখা)";
+      mainPath = `M ${sx(0.08)} ${sy(0.58)} L ${sx(0.95)} ${sy(0.58)}`;
+      dots = [{ cx: sx(0.08 + g * 0.87), cy: sy(0.58), color: "#f59e0b", tag: "P/T=k" }];
+    } else {
+      xLabel = "T (কেলভিন)";
+      yLabel = "P (atm)";
+      caption = "মূলবিন্দুগামী সরলরেখা (সম-আয়তন রেখা / Isochore)";
+      mainPath = `M ${sx(0)} ${sy(0)} L ${sx(0.95)} ${sy(0.95)}`;
+      const nx = (T / 630) * 0.95;
+      dots = [{ cx: sx(nx), cy: sy(nx), color: "#f43f5e", tag: `${P.toFixed(1)} atm` }];
+    }
+  } else if (gasLawType === "avogadro") {
+    const n = 0.5 + g * 2.5; // 0.5..3.0 mol
+    const V = n * 22.4;
+    xLabel = "মোল সংখ্যা (n)";
+    yLabel = "আয়তন V (L)";
+    caption = "STP-তে প্রতি 1 মোল গ্যাসের আয়তন 22.4 লিটার (V ∝ n)";
+    metrics = [
+      { label: "মোল (n)", val: `${n.toFixed(2)} mol`, color: "text-emerald-400" },
+      { label: "আয়তন (V)", val: `${V.toFixed(1)} L`, color: "text-cyan-400" },
+      { label: "V / n (STP)", val: "22.4 L/mol", color: "text-amber-400" },
+    ];
+    mainPath = `M ${sx(0)} ${sy(0)} L ${sx(0.95)} ${sy(0.95)}`;
+    const nx = (n / 3.15) * 0.95;
+    dots = [{ cx: sx(nx), cy: sy(nx), color: "#10b981", tag: `${V.toFixed(0)}L` }];
+  } else if (gasLawType === "maxwell") {
+    const T = 150 + g * 750; // 150..900 K
+    const cMp = Math.sqrt((2 * 8.314 * T) / 0.028); // N2 reference
+    const cAvg = cMp * 1.128;
+    const cRms = cMp * 1.224;
+    xLabel = "আণবিক বেগ (v, m/s)";
+    yLabel = "অণুর ভগ্নাংশ f(v)";
+    caption = "তাপমাত্রা বাড়লে শীর্ষ ডানে সরে ও বক্ররেখা চ্যাপ্টা হয়";
+    metrics = [
+      { label: "C_mp", val: `${Math.round(cMp)} m/s`, color: "text-cyan-400" },
+      { label: "C_avg", val: `${Math.round(cAvg)} m/s`, color: "text-emerald-400" },
+      { label: "C_rms", val: `${Math.round(cRms)} m/s`, color: "text-amber-400" },
+    ];
+    const mb = (v, temp) => {
+      const a = 0.028 / (2 * 8.314 * temp);
+      return Math.pow(a, 1.5) * v * v * Math.exp(-a * v * v);
+    };
+    const maxPeak = mb(Math.sqrt((2 * 8.314 * 150) / 0.028), 150);
+    mainPath = Array.from({ length: 42 }, (_, i) => {
+      const v = (i / 41) * 1400;
+      const yNorm = Math.min(0.96, (mb(v, T) / maxPeak) * 0.92);
+      return `${i === 0 ? "M" : "L"} ${sx(v / 1400).toFixed(1)} ${sy(yNorm).toFixed(1)}`;
+    }).join(" ");
+    dots = [
+      { cx: sx(Math.min(0.96, cMp / 1400)), cy: sy(Math.min(0.95, (mb(cMp, T) / maxPeak) * 0.92)), color: "#06b6d4", tag: "C_mp" },
+      { cx: sx(Math.min(0.96, cRms / 1400)), cy: sy(Math.min(0.95, (mb(cRms, T) / maxPeak) * 0.92)), color: "#f59e0b", tag: "C_rms" },
+    ];
+  } else if (gasLawType === "andrews") {
+    const V = 1.0 - g * 0.85; // 1.0 down to 0.15
+    const P = g < 0.42 ? 25 + g * 80 : g < 0.82 ? 58.6 : 58.6 + (g - 0.82) * 260;
+    const state = g < 0.42 ? "গ্যাস" : g < 0.82 ? "গ্যাস+তরল" : "তরল CO₂";
+    xLabel = "আয়তন V (L)";
+    yLabel = "চাপ P (atm)";
+    caption = "T = 21.5°C < T_c (31.1°C): অনুভূমিক অংশে তরলীকরণ ঘটে";
+    metrics = [
+      { label: "দশা", val: state, color: g > 0.42 ? "text-cyan-400" : "text-slate-300" },
+      { label: "চাপ (P)", val: `${P.toFixed(1)} atm`, color: "text-emerald-400" },
+      { label: "সন্ধি তাপ (T_c)", val: "31.1°C", color: "text-amber-400" },
+    ];
+    // Liquid-vapor dome (dashed)
+    extraPaths.push({
+      d: `M ${sx(0.18)} ${sy(0.15)} Q ${sx(0.45)} ${sy(0.98)} ${sx(0.75)} ${sy(0.15)}`,
+      stroke: "#38bdf8",
+      dashed: true,
+    });
+    // 21.5°C isotherm with horizontal condensation plateau
+    mainPath = `M ${sx(0.95)} ${sy(0.18)} Q ${sx(0.78)} ${sy(0.28)} ${sx(0.64)} ${sy(0.52)} L ${sx(0.26)} ${sy(0.52)} L ${sx(0.14)} ${sy(0.94)}`;
+    const nx = 0.95 - g * 0.81;
+    const ny = g < 0.42 ? 0.18 + (g / 0.42) * 0.34 : g < 0.82 ? 0.52 : 0.52 + ((g - 0.82) / 0.18) * 0.42;
+    dots = [{ cx: sx(nx), cy: sy(ny), color: "#38bdf8", tag: state }];
+  } else if (gasLawType === "atmosphere") {
+    const alt = g * 120; // 0..120 km
+    const tempAt = (h) => {
+      if (h <= 15) return 15 - (h / 15) * 71; // +15 -> -56
+      if (h <= 50) return -56 + ((h - 15) / 35) * 54; // -56 -> -2
+      if (h <= 85) return -2 - ((h - 50) / 35) * 90; // -2 -> -92
+      return -92 + ((h - 85) / 35) * 180; // -92 -> +88
+    };
+    const curT = tempAt(alt);
+    const layer = alt <= 15 ? "ট্রপোস্ফিয়ার" : alt <= 50 ? "স্ট্র্যাটোস্ফিয়ার" : alt <= 85 ? "মেসোস্ফিয়ার" : "থার্মোস্ফিয়ার";
+    xLabel = "তাপমাত্রা (−100°C → +100°C)";
+    yLabel = "উচ্চতা (km)";
+    caption = "স্ট্র্যাটোস্ফিয়ারে O₃ UV শোষণ করায় তাপমাত্রা বাড়ে";
+    metrics = [
+      { label: "উচ্চতা", val: `${Math.round(alt)} km`, color: "text-cyan-400" },
+      { label: "তাপমাত্রা", val: `${Math.round(curT)}°C`, color: curT < 0 ? "text-sky-400" : "text-amber-400" },
+      { label: "স্তর", val: layer, color: "text-emerald-400" },
+    ];
+    const tx = (t) => (t + 100) / 200;
+    mainPath = [
+      `M ${sx(tx(15))} ${sy(0)}`,
+      `L ${sx(tx(-56))} ${sy(15 / 120)}`,
+      `L ${sx(tx(-2))} ${sy(50 / 120)}`,
+      `L ${sx(tx(-92))} ${sy(85 / 120)}`,
+      `L ${sx(tx(88))} ${sy(1)}`,
+    ].join(" ");
+    dots = [{ cx: sx(tx(curT)), cy: sy(alt / 120), color: "#fbbf24", tag: `${Math.round(alt)}km` }];
+  } else if (gasLawType === "ozone") {
+    const o3Pct = Math.max(12, 100 * Math.exp(-g * 2.1));
+    const stageTxt = g < 0.35 ? "ধাপ ১: UV বিভাজন" : g < 0.72 ? "ধাপ ২: O₃ ধ্বংস" : "ধাপ ৩: Cl• পুনরুৎপন্ন";
+    xLabel = "ক্যাটালিটিক চক্র (Cl•)";
+    yLabel = "ওজোন ঘনমাত্রা (%)";
+    caption = "Cl• ক্ষয় হয় না — প্রভাবক হিসেবে লক্ষ লক্ষ O₃ ভাঙে";
+    metrics = [
+      { label: "ধাপ", val: stageTxt, color: "text-purple-400" },
+      { label: "অবশিষ্ট O₃", val: `${Math.round(o3Pct)}%`, color: o3Pct < 50 ? "text-rose-400" : "text-emerald-400" },
+      { label: "উৎপন্ন O₂", val: `${Math.round(100 - o3Pct)}%`, color: "text-cyan-400" },
+    ];
+    mainPath = Array.from({ length: 32 }, (_, i) => {
+      const t = i / 31;
+      const y = Math.exp(-t * 2.1);
+      return `${i === 0 ? "M" : "L"} ${sx(t).toFixed(1)} ${sy(y).toFixed(1)}`;
+    }).join(" ");
+    dots = [{ cx: sx(g), cy: sy(Math.exp(-g * 2.1)), color: "#f43f5e", tag: `${Math.round(o3Pct)}%` }];
+  } else if (gasLawType === "greenhouse") {
+    const ppm = 280 + g * 320; // 280..600 ppm
+    const dT = g * 3.4; // 0..+3.4°C
+    xLabel = "বায়ুমণ্ডলীয় CO₂ (ppm)";
+    yLabel = "উষ্ণতা বৃদ্ধি ΔT (°C)";
+    caption = "CO₂ বাড়লে অবলোহিত (IR) তাপ শোষণ বেড়ে বৈশ্বিক উষ্ণতা বাড়ে";
+    metrics = [
+      { label: "CO₂ মাত্রা", val: `${Math.round(ppm)} ppm`, color: "text-amber-400" },
+      { label: "তাপমাত্রা ΔT", val: `+${dT.toFixed(1)}°C`, color: dT > 1.5 ? "text-rose-400" : "text-emerald-400" },
+      { label: "IR আটকে পড়া", val: `${Math.round(35 + g * 55)}%`, color: "text-orange-400" },
+    ];
+    mainPath = Array.from({ length: 30 }, (_, i) => {
+      const t = i / 29;
+      const y = 0.08 + Math.pow(t, 0.85) * 0.86;
+      return `${i === 0 ? "M" : "L"} ${sx(t).toFixed(1)} ${sy(y).toFixed(1)}`;
+    }).join(" ");
+    dots = [{ cx: sx(g), cy: sy(0.08 + Math.pow(g, 0.85) * 0.86), color: "#f87171", tag: `+${dT.toFixed(1)}°C` }];
+  } else if (gasLawType === "acid_rain") {
+    const ph = 5.6 - g * 2.2; // 5.6..3.4
+    xLabel = "SO₂ / NOₓ নির্গমন";
+    yLabel = "বৃষ্টির pH";
+    caption = "বৃষ্টির পানির pH < 5.6 হলে তাকে অ্যাসিড বৃষ্টি বলে";
+    metrics = [
+      { label: "বৃষ্টির pH", val: ph.toFixed(2), color: ph < 5.0 ? "text-rose-400" : "text-cyan-400" },
+      { label: "স্বাভাবিক সীমা", val: "pH 5.6", color: "text-slate-300" },
+      { label: "প্রধান অ্যাসিড", val: "H₂SO₄", color: "text-amber-400" },
+    ];
+    const normPh = (val) => (val - 3.0) / 3.5;
+    extraPaths.push({
+      d: `M ${sx(0)} ${sy(normPh(5.6))} L ${sx(1)} ${sy(normPh(5.6))}`,
+      stroke: "#38bdf8",
+      dashed: true,
+    });
+    mainPath = Array.from({ length: 30 }, (_, i) => {
+      const t = i / 29;
+      const v = 5.6 - Math.pow(t, 0.9) * 2.2;
+      return `${i === 0 ? "M" : "L"} ${sx(t).toFixed(1)} ${sy(normPh(v)).toFixed(1)}`;
+    }).join(" ");
+    dots = [{ cx: sx(g), cy: sy(normPh(5.6 - Math.pow(g, 0.9) * 2.2)), color: ph < 5.0 ? "#f43f5e" : "#38bdf8", tag: `pH ${ph.toFixed(1)}` }];
+  } else if (gasLawType === "smog") {
+    const hour = 6 + g * 12; // 6..18
+    const o3Conc = (h) => 0.1 + 0.82 * Math.exp(-Math.pow((h - 13.5) / 2.6, 2));
+    const noConc = (h) => 0.1 + 0.78 * Math.exp(-Math.pow((h - 8.2) / 1.8, 2));
+    xLabel = "সময় (সকাল ৬টা → সন্ধ্যা ৬টা)";
+    yLabel = "ঘনমাত্রা (ppb)";
+    caption = "সকালে NO সর্বাধিক, দুপুরে UV প্রভাবে O₃ ও PAN শিখরে ওঠে";
+    metrics = [
+      { label: "সময়", val: `${Math.floor(hour)}:00`, color: "text-amber-400" },
+      { label: "NO মাত্রা", val: `${Math.round(noConc(hour) * 100)} ppb`, color: "text-cyan-400" },
+      { label: "O₃ + PAN", val: `${Math.round(o3Conc(hour) * 140)} ppb`, color: "text-rose-400" },
+    ];
+    extraPaths.push({
+      d: Array.from({ length: 30 }, (_, i) => {
+        const h = 6 + (i / 29) * 12;
+        return `${i === 0 ? "M" : "L"} ${sx(i / 29).toFixed(1)} ${sy(noConc(h)).toFixed(1)}`;
+      }).join(" "),
+      stroke: "#38bdf8",
+      dashed: true,
+    });
+    mainPath = Array.from({ length: 30 }, (_, i) => {
+      const h = 6 + (i / 29) * 12;
+      return `${i === 0 ? "M" : "L"} ${sx(i / 29).toFixed(1)} ${sy(o3Conc(h)).toFixed(1)}`;
+    }).join(" ");
+    dots = [{ cx: sx(g), cy: sy(o3Conc(hour)), color: "#f43f5e", tag: `${Math.floor(hour)}:00` }];
+  } else if (gasLawType === "bronsted") {
+    const pct = Math.round(g * 100);
+    xLabel = "বিক্রিয়ার অগ্রগতি (H⁺ স্থানান্তর)";
+    yLabel = "বিভব শক্তি (E)";
+    caption = "H₂O প্রোটন (H⁺) দান করে OH⁻ এবং NH₃ গ্রহণ করে NH₄⁺ হয়";
+    metrics = [
+      { label: "অম্ল (দাতা)", val: "H₂O", color: "text-cyan-400" },
+      { label: "ক্ষারক (গ্রহীতা)", val: "NH₃", color: "text-emerald-400" },
+      { label: "অগ্রগতি", val: `${pct}%`, color: "text-amber-400" },
+    ];
+    const energy = (t) => 0.25 + 0.58 * Math.sin(t * Math.PI) + 0.08 * t;
+    mainPath = Array.from({ length: 32 }, (_, i) => {
+      const t = i / 31;
+      return `${i === 0 ? "M" : "L"} ${sx(t).toFixed(1)} ${sy(energy(t)).toFixed(1)}`;
+    }).join(" ");
+    dots = [{ cx: sx(g), cy: sy(energy(g)), color: "#f59e0b", tag: `${pct}%` }];
+  } else if (gasLawType === "lewis") {
+    const angle = 120 - g * 10.5; // 120° -> 109.5°
+    xLabel = "সন্নিবেশ বন্ধন গঠন (N → B)";
+    yLabel = "∠F-B-F কোণ (°)";
+    caption = "BF₃-এর বোরন sp² (120°) থেকে sp³ (109.5°) চতুস্তলকীয় হয়";
+    metrics = [
+      { label: "∠F-B-F কোণ", val: `${angle.toFixed(1)}°`, color: "text-amber-400" },
+      { label: "B সংকরায়ণ", val: g > 0.55 ? "sp³" : "sp²", color: "text-emerald-400" },
+      { label: "N সংকরায়ণ", val: "sp³ (স্থির)", color: "text-cyan-400" },
+    ];
+    const normAng = (a) => (a - 105) / 20;
+    mainPath = Array.from({ length: 30 }, (_, i) => {
+      const t = i / 29;
+      const a = 120 - t * 10.5;
+      return `${i === 0 ? "M" : "L"} ${sx(t).toFixed(1)} ${sy(normAng(a)).toFixed(1)}`;
+    }).join(" ");
+    dots = [{ cx: sx(g), cy: sy(normAng(angle)), color: "#fbbf24", tag: `${angle.toFixed(1)}°` }];
+  } else if (gasLawType === "eutrophication") {
+    const doVal = Math.max(0.8, 8.8 - g * 7.6);
+    const bodVal = 1.5 + g * 18.5;
+    xLabel = "জৈব বর্জ্য ও সার লোড";
+    yLabel = "DO (mg/L)";
+    caption = "DO < 4 mg/L হলে জলজ প্রাণী ও মাছের অক্সিজেন সংকট হয়";
+    metrics = [
+      { label: "DO মাত্রা", val: `${doVal.toFixed(1)} mg/L`, color: doVal < 4 ? "text-rose-400" : "text-cyan-400" },
+      { label: "BOD মাত্রা", val: `${bodVal.toFixed(1)} ppm`, color: "text-amber-400" },
+      { label: "অবস্থা", val: doVal < 4 ? "হাইপোক্সিক" : "সুস্থ", color: doVal < 4 ? "text-rose-400" : "text-emerald-400" },
+    ];
+    // 4 mg/L survival threshold
+    extraPaths.push({
+      d: `M ${sx(0)} ${sy(4 / 10)} L ${sx(1)} ${sy(4 / 10)}`,
+      stroke: "#f43f5e",
+      dashed: true,
+    });
+    mainPath = Array.from({ length: 30 }, (_, i) => {
+      const t = i / 29;
+      const d = Math.max(0.8, 8.8 - t * 7.6);
+      return `${i === 0 ? "M" : "L"} ${sx(t).toFixed(1)} ${sy(d / 10).toFixed(1)}`;
+    }).join(" ");
+    dots = [{ cx: sx(g), cy: sy(doVal / 10), color: doVal < 4 ? "#f43f5e" : "#38bdf8", tag: `${doVal.toFixed(1)}` }];
+  } else {
+    // hardness (Permutit ion exchange)
+    const hardPpm = Math.max(8, 320 * Math.exp(-g * 3.2));
+    const naOut = Math.round(g * 140);
+    xLabel = "পারমুটিট কলাম গভীরতা";
+    yLabel = "খরতা (ppm CaCO₃)";
+    caption = "Ca²⁺/Mg²⁺ জিওলাইটে আটকে যায় এবং Na⁺ মুক্ত হয়ে পানি মৃদু করে";
+    metrics = [
+      { label: "খরতা (CaCO₃)", val: `${Math.round(hardPpm)} ppm`, color: hardPpm > 100 ? "text-orange-400" : "text-emerald-400" },
+      { label: "মুক্ত Na⁺", val: `${naOut} ppm`, color: "text-cyan-400" },
+      { label: "পানির ধরন", val: hardPpm < 60 ? "মৃদু পানি" : "খর পানি", color: hardPpm < 60 ? "text-emerald-400" : "text-amber-400" },
+    ];
+    mainPath = Array.from({ length: 30 }, (_, i) => {
+      const t = i / 29;
+      const h = Math.max(8, 320 * Math.exp(-t * 3.2));
+      return `${i === 0 ? "M" : "L"} ${sx(t).toFixed(1)} ${sy(h / 340).toFixed(1)}`;
+    }).join(" ");
+    dots = [{ cx: sx(g), cy: sy(hardPpm / 340), color: hardPpm < 60 ? "#10b981" : "#f97316", tag: `${Math.round(hardPpm)}ppm` }];
   }
 
   return (
