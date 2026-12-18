@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { db } from "../services/firebase";
 import { collection, query, where, getDocs } from "firebase/firestore";
 import Seo from "../components/common/Seo";
@@ -43,6 +43,10 @@ export default function StudyHub() {
   const [chapterTopics, setChapterTopics] = useState([]);
   const [subtopicsMap, setSubtopicsMap] = useState({});
   const [loadingLesson, setLoadingLesson] = useState(false);
+
+  // Request sequence refs to prevent stale async responses from overwriting newer paper/chapter state
+  const paperRequestIdRef = useRef(0);
+  const chapterRequestIdRef = useRef(0);
 
   // Active topic & subtopic controlled from sidebar or reader
   const [activeTopicIndex, setActiveTopicIndex] = useState(-1);
@@ -143,18 +147,27 @@ export default function StudyHub() {
     }
   };
 
-  const handleOpenChapter = async (chapter, targetTopicIndex = null) => {
+  const handleOpenChapter = async (chapter, targetTopicIndex = null, forceRefresh = false) => {
     if (!chapter) return;
+    const reqId = ++chapterRequestIdRef.current;
+
     setSelectedChapter(chapter);
     setLockedPromptTopic(null);
+    // Clear previous chapter/paper topics immediately so stale content never leaks across switches
+    setChapterTopics([]);
+    setSubtopicsMap({});
+    setActiveSubtopicIndex(0);
 
     const prog = readChapterProgress(chapter.id);
     setIntroCompleted(prog.introCompleted);
     setCompletedTopicIds(prog.completedTopicIds);
+    setActiveTopicIndex(targetTopicIndex !== null ? targetTopicIndex : -1);
 
     // 1. Instant Cache-First Display (24h TTL)
-    const cachedTopics = await cacheService.get(`chapter_topics_${chapter.id}`);
-    const cachedSubtopics = await cacheService.get(`chapter_subtopics_${chapter.id}`);
+    const cachedTopics = forceRefresh ? null : await cacheService.get(`chapter_topics_${chapter.id}`);
+    const cachedSubtopics = forceRefresh ? null : await cacheService.get(`chapter_subtopics_${chapter.id}`);
+    if (reqId !== chapterRequestIdRef.current) return;
+
     if (Array.isArray(cachedTopics) && cachedTopics.length > 0 && cachedSubtopics) {
       setChapterTopics(cachedTopics);
       setSubtopicsMap(cachedSubtopics);
@@ -176,21 +189,27 @@ export default function StudyHub() {
         where("chapterId", "==", chapter.id)
       );
       const topSnap = await getDocs(topQuery);
+      if (reqId !== chapterRequestIdRef.current) return;
+
       const topicsList = topSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
       topicsList.sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0));
 
       const map = {};
-      for (const t of topicsList) {
-        try {
-          const subQuery = query(collection(db, "subtopics"), where("topicId", "==", t.id));
-          const subSnap = await getDocs(subQuery);
-          const subList = subSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          subList.sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0));
-          map[t.id] = subList;
-        } catch {
-          map[t.id] = [];
-        }
-      }
+      await Promise.all(
+        topicsList.map(async (t) => {
+          try {
+            const subQuery = query(collection(db, "subtopics"), where("topicId", "==", t.id));
+            const subSnap = await getDocs(subQuery);
+            const subList = subSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            subList.sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0));
+            map[t.id] = subList;
+          } catch {
+            map[t.id] = [];
+          }
+        })
+      );
+
+      if (reqId !== chapterRequestIdRef.current) return;
 
       setChapterTopics(topicsList);
       setSubtopicsMap(map);
@@ -199,7 +218,7 @@ export default function StudyHub() {
 
       if (targetTopicIndex !== null) {
         setActiveTopicIndex(targetTopicIndex);
-      } else if (!cachedTopics) {
+      } else {
         setActiveTopicIndex(prog.introCompleted && topicsList.length > 0 ? 0 : -1);
       }
       setActiveSubtopicIndex(0);
@@ -211,7 +230,7 @@ export default function StudyHub() {
         const lastSession = {
           chapterId: chapter.id,
           chapterTitle: chapter.title || chapter.name,
-          paper: selectedPaper,
+          paper: Number(chapter.paper) || selectedPaper,
           topicTitle: currentTop?.title || currentTop?.name || "মূল কনসেপ্ট ও লেকচার নোট",
           topicIndex: topIdx,
           totalTopics: topicsList.length,
@@ -224,63 +243,87 @@ export default function StudyHub() {
       }
     } catch (err) {
       console.warn("Load chapter topics error:", err);
-      if (!cachedTopics) {
+      if (reqId !== chapterRequestIdRef.current) return;
+      setChapterTopics([]);
+      setSubtopicsMap({});
+      setActiveTopicIndex(-1);
+      setActiveSubtopicIndex(0);
+    } finally {
+      if (reqId === chapterRequestIdRef.current) {
+        setLoadingLesson(false);
+      }
+    }
+  };
+
+  const fetchChapters = async (forceRefresh = false) => {
+    const paperToFetch = selectedPaper;
+    const reqId = ++paperRequestIdRef.current;
+    // Cancel any in-flight topic load from the previous paper
+    chapterRequestIdRef.current++;
+
+    const prevSelectedForPaper =
+      selectedChapter && Number(selectedChapter.paper) === Number(paperToFetch)
+        ? selectedChapter
+        : null;
+
+    if (!prevSelectedForPaper) {
+      setChapters([]);
+      setSelectedChapter(null);
+      setChapterTopics([]);
+      setSubtopicsMap({});
+      setActiveTopicIndex(-1);
+      setActiveSubtopicIndex(0);
+      setLockedPromptTopic(null);
+    }
+
+    // 1. Instant Cache-First (0ms latency, eliminates loading spinner on revisit)
+    const cached = forceRefresh ? null : await cacheService.get(`chapters_paper_${paperToFetch}`);
+    if (reqId !== paperRequestIdRef.current) return;
+
+    if (Array.isArray(cached) && cached.length > 0) {
+      setChapters(cached);
+      setLoading(false);
+      const currentMatch = prevSelectedForPaper
+        ? cached.find((c) => c.id === prevSelectedForPaper.id)
+        : null;
+      handleOpenChapter(currentMatch || cached[0], null, false);
+      return; // Cache hit: 0 Firestore reads for chapters!
+    }
+
+    setLoading(true);
+
+    try {
+      const q = query(
+        collection(db, "chapters"),
+        where("paper", "in", [Number(paperToFetch), String(paperToFetch)])
+      );
+      const snap = await getDocs(q);
+      if (reqId !== paperRequestIdRef.current) return;
+
+      const remoteList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      remoteList.sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0));
+
+      setChapters(remoteList);
+      await cacheService.set(`chapters_paper_${paperToFetch}`, remoteList, 24 * 60 * 60 * 1000);
+
+      if (remoteList.length > 0) {
+        const currentMatch = prevSelectedForPaper
+          ? remoteList.find((c) => c.id === prevSelectedForPaper.id)
+          : null;
+        handleOpenChapter(currentMatch || remoteList[0], null, forceRefresh);
+      } else {
+        setSelectedChapter(null);
         setChapterTopics([]);
         setSubtopicsMap({});
         setActiveTopicIndex(-1);
         setActiveSubtopicIndex(0);
       }
-    } finally {
-      setLoadingLesson(false);
-    }
-  };
-
-  const fetchChapters = async () => {
-    // 1. Instant Cache-First (0ms latency, eliminates loading spinner on revisit)
-    const cached = await cacheService.get(`chapters_paper_${selectedPaper}`);
-    if (Array.isArray(cached) && cached.length > 0) {
-      setChapters(cached);
-      setLoading(false);
-      const currentMatch =
-        selectedChapter && Number(selectedChapter.paper) === Number(selectedPaper)
-          ? cached.find((c) => c.id === selectedChapter.id)
-          : null;
-      handleOpenChapter(currentMatch || cached[0]);
-      return; // Cache hit: 0 Firestore reads for chapters!
-    } else {
-      if (!selectedChapter || Number(selectedChapter.paper) !== Number(selectedPaper)) {
-        setSelectedChapter(null);
-      }
-      setLoading(true);
-    }
-
-    try {
-      const q = query(
-        collection(db, "chapters"),
-        where("paper", "in", [Number(selectedPaper), String(selectedPaper)])
-      );
-      const snap = await getDocs(q);
-      const remoteList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      remoteList.sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0));
-
-      setChapters(remoteList);
-      await cacheService.set(`chapters_paper_${selectedPaper}`, remoteList, 24 * 60 * 60 * 1000);
-
-      if (remoteList.length > 0) {
-        const currentMatch =
-          selectedChapter && Number(selectedChapter.paper) === Number(selectedPaper)
-            ? remoteList.find((c) => c.id === selectedChapter.id)
-            : null;
-        handleOpenChapter(currentMatch || remoteList[0]);
-      } else {
-        setSelectedChapter(null);
-        setChapterTopics([]);
-        setSubtopicsMap({});
-      }
     } catch (err) {
       console.warn("Fetch chapters error:", err);
     } finally {
-      setLoading(false);
+      if (reqId === paperRequestIdRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -351,7 +394,7 @@ export default function StudyHub() {
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={fetchChapters}
+              onClick={() => fetchChapters(true)}
               className="p-1 text-slate-500 hover:text-emerald-400 transition-colors"
               title="সিলেবাস রিফ্রেশ করুন"
             >
@@ -818,6 +861,7 @@ export default function StudyHub() {
             </div>
           ) : (
             <LessonReaderModal
+              key={selectedChapter.id}
               isInline={true}
               chapter={selectedChapter}
               topics={chapterTopics}
