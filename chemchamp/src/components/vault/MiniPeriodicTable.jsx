@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { AlertTriangle, Search, Atom, Sparkles } from "lucide-react";
+import { AlertTriangle, Search, Atom } from "lucide-react";
 import KaTeXMath from "../common/KaTeXMath";
 
-export default function MiniPeriodicTable({ elements = [] }) {
+export default function MiniPeriodicTable({ elements = [], hideControls = false }) {
   const [selectedElement, setSelectedElement] = useState(
     elements.find((e) => e.isException) || elements[0]
   );
@@ -11,13 +11,17 @@ export default function MiniPeriodicTable({ elements = [] }) {
 
   if (!elements || elements.length === 0) {
     return (
-      <div className="py-16 text-center rounded-2xl bg-slate-900/50 border border-slate-800 p-6 space-y-2">
+      <div className="py-14 text-center rounded-2xl bg-slate-900/45 border border-white/[0.06] p-6 space-y-2">
         <Atom className="w-8 h-8 text-teal-500/70 mx-auto animate-pulse" />
         <h4 className="text-sm font-bold text-white">শীঘ্রই আসছে...</h4>
-        <p className="text-xs text-slate-400">অ্যাডমিন স্টুডিও থেকে ব্যতিক্রমী মৌল যুক্ত করা হলে এখানে প্রদর্শিত হবে।</p>
+        <p className="text-xs text-slate-400">
+          অ্যাডমিন স্টুডিও থেকে ব্যতিক্রমী মৌল যুক্ত করা হলে এখানে প্রদর্শিত হবে।
+        </p>
       </div>
     );
   }
+
+  const exceptionCount = elements.filter((e) => e.isException).length;
 
   const filtered = elements.filter((el) => {
     if (onlyExceptions && !el.isException) return false;
@@ -31,44 +35,92 @@ export default function MiniPeriodicTable({ elements = [] }) {
 
   return (
     <div className="space-y-4">
-      {/* Top Filter Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="w-3.5 h-3.5 text-slate-500 absolute top-3 left-3" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="প্রতীক, নাম বা পারমাণবিক সংখ্যা খুঁজুন..."
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500"
-          />
-        </div>
-
+      {/* Single Clean Borderless Search + Exception Toggle Row */}
+      {!hideControls && (
         <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-500 absolute top-1/2 -translate-y-1/2 left-3 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="প্রতীক, নাম বা Z খুঁজুন..."
+              className="w-full h-10 bg-slate-900/75 rounded-xl pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-teal-500/60"
+            />
+          </div>
+
           <button
             type="button"
             onClick={() => setOnlyExceptions(!onlyExceptions)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1.5 ${
+            className={`h-10 px-3 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 active:scale-95 cursor-pointer ${
               onlyExceptions
-                ? "bg-amber-500 text-slate-950 border-amber-400 shadow-sm"
-                : "bg-slate-950 text-slate-400 border-slate-800 hover:text-white"
+                ? "bg-amber-500 text-slate-950 font-black shadow-sm"
+                : "bg-slate-900/75 text-amber-300 hover:bg-slate-900"
             }`}
           >
-            <AlertTriangle className="w-3.5 h-3.5" />
-            <span>শুধু ব্যতিক্রমী মৌল ({elements.filter((e) => e.isException).length})</span>
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            <span>ব্যতিক্রমী ({exceptionCount})</span>
           </button>
         </div>
-      </div>
+      )}
 
-      {/* Main Grid + Selected Element Inspector Side by Side on Desktop */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Elements Grid (2 Cols on lg) */}
-        <div className="lg:col-span-2 space-y-2">
-          <span className="text-xs text-slate-400 font-bold block px-1">
-            মৌল তালিকা ({filtered.length}টি মৌল) — ক্লিক করে বিস্তারিত দেখুন:
+      {/* Main Grid: Inspector on Top on Mobile (order-1), Side-by-Side on Desktop */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+        {/* Selected Element Spotlight (Visible immediately on mobile!) */}
+        <div className="lg:col-span-1 lg:order-2">
+          {selectedElement && (
+            <div
+              key={selectedElement.symbol}
+              className="p-4 sm:p-5 rounded-2xl bg-slate-900/55 border border-white/[0.07] space-y-3.5 sticky top-20 animate-in fade-in"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-14 h-14 rounded-2xl bg-slate-950/75 flex items-center justify-center font-mono font-black text-3xl text-teal-400 shrink-0">
+                    {selectedElement.symbol}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-black text-white truncate">
+                      {selectedElement.name}
+                    </h3>
+                    <span className="text-xs text-slate-400 font-mono">
+                      Z = {selectedElement.z} • পর্যায় {selectedElement.period} • গ্রুপ {selectedElement.group}
+                    </span>
+                  </div>
+                </div>
+
+                {selectedElement.isException && (
+                  <span className="text-[10px] font-bold text-amber-400 bg-amber-500/15 px-2 py-0.5 rounded-full shrink-0">
+                    ★ ব্যতিক্রমী
+                  </span>
+                )}
+              </div>
+
+              {/* ইলেকট্রন বিন্যাস */}
+              <div className="bg-slate-950/65 p-3 rounded-xl text-center overflow-x-auto scrollbar-none">
+                <span className="text-[10px] text-slate-400 uppercase tracking-wider block mb-1 font-mono font-bold">
+                  ইলেকট্রন বিন্যাস
+                </span>
+                <KaTeXMath math={selectedElement.config} block className="text-emerald-400 font-bold text-sm" />
+              </div>
+
+              {/* ব্যতিক্রমী নোট */}
+              {selectedElement.note && (
+                <div className="pl-3 py-2 pr-2 rounded-r-xl bg-amber-500/[0.07] border-l-2 border-amber-400/70 text-xs text-slate-200 leading-relaxed space-y-0.5">
+                  <strong className="text-amber-400 block text-[11px]">পরীক্ষার স্পেশাল নোট</strong>
+                  <span>{selectedElement.note}</span>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Elements Grid (Borderless Soft Tiles) */}
+        <div className="lg:col-span-2 lg:order-1 space-y-2">
+          <span className="text-[11px] text-slate-400 font-bold block px-0.5">
+            মৌল তালিকা ({filtered.length}টি) — ট্যাপ করে দেখুন
           </span>
 
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-[460px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2 max-h-[420px] overflow-y-auto scrollbar-none pr-0.5">
             {filtered.map((el) => {
               const isSelected = selectedElement?.symbol === el.symbol;
               return (
@@ -76,88 +128,30 @@ export default function MiniPeriodicTable({ elements = [] }) {
                   key={el.symbol}
                   type="button"
                   onClick={() => setSelectedElement(el)}
-                  className={`p-2.5 rounded-xl border text-center transition-all relative flex flex-col justify-between ${
+                  className={`p-2 rounded-xl text-center transition-all relative flex flex-col justify-between active:scale-95 cursor-pointer ${
                     isSelected
-                      ? "bg-teal-500/20 border-teal-400 shadow-md shadow-teal-500/10 scale-102"
+                      ? "bg-teal-500/20 ring-1 ring-teal-400 text-white"
                       : el.isException
-                      ? "bg-amber-500/10 border-amber-500/30 hover:border-amber-400 text-amber-300"
-                      : "bg-slate-900/80 border-slate-800 hover:border-slate-700 text-slate-300"
+                      ? "bg-amber-500/10 hover:bg-amber-500/15 text-amber-300"
+                      : "bg-slate-900/65 hover:bg-slate-900 text-slate-300"
                   }`}
                 >
-                  <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 mb-1">
+                  <div className="flex items-center justify-between text-[9.5px] font-mono text-slate-500">
                     <span>{el.z}</span>
                     {el.isException && <span className="text-amber-400 font-bold">★</span>}
                   </div>
                   <span
-                    className={`text-xl font-black block font-mono ${
+                    className={`text-lg font-black block font-mono leading-tight my-0.5 ${
                       el.isException ? "text-amber-400" : "text-white"
                     }`}
                   >
                     {el.symbol}
                   </span>
-                  <span className="text-[10px] text-slate-400 truncate block mt-0.5">{el.name}</span>
+                  <span className="text-[9.5px] text-slate-400 truncate block">{el.name}</span>
                 </button>
               );
             })}
           </div>
-        </div>
-
-        {/* Selected Element Detail Inspector (1 Col on lg) */}
-        <div className="lg:col-span-1">
-          {selectedElement && (
-            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl space-y-4 sticky top-20">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-14 h-14 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center font-mono font-black text-3xl text-teal-400 shadow-inner">
-                    {selectedElement.symbol}
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-white">{selectedElement.name}</h3>
-                    <span className="text-xs text-slate-400 font-mono">
-                      পারমাণবিক সংখ্যা: Z = {selectedElement.z}
-                    </span>
-                  </div>
-                </div>
-
-                {selectedElement.isException && (
-                  <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-md">
-                    ব্যতিক্রমী
-                  </span>
-                )}
-              </div>
-
-              {/* পর্যায় ও গ্রুপ ইনফো */}
-              <div className="grid grid-cols-2 gap-2 text-center text-xs">
-                <div className="p-2 rounded-xl bg-slate-950 border border-slate-800">
-                  <span className="text-[10px] text-slate-500 block">পর্যায় (Period)</span>
-                  <span className="font-mono font-bold text-slate-200">{selectedElement.period}</span>
-                </div>
-                <div className="p-2 rounded-xl bg-slate-950 border border-slate-800">
-                  <span className="text-[10px] text-slate-500 block">গ্রুপ (Group)</span>
-                  <span className="font-mono font-bold text-slate-200">{selectedElement.group}</span>
-                </div>
-              </div>
-
-              {/* ইলেকট্রন বিন্যাস */}
-              <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-center">
-                <span className="text-[10px] text-slate-400 uppercase tracking-wider block mb-1 font-mono font-bold">
-                  ইলেকট্রন বিন্যাস
-                </span>
-                <KaTeXMath math={selectedElement.config} block className="text-emerald-400 font-bold text-sm" />
-              </div>
-
-              {/* ব্যতিক্রমী নোট বা এডমিশন টিপস */}
-              {selectedElement.note && (
-                <div className="bg-amber-500/10 border border-amber-500/25 p-3 rounded-xl text-xs text-amber-200 leading-relaxed flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
-                  <div>
-                    <strong className="text-amber-400 block mb-0.5">পরীক্ষার স্পেশাল নোট:</strong>
-                    <span>{selectedElement.note}</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </div>
     </div>

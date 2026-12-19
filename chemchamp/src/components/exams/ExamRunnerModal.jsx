@@ -524,19 +524,17 @@ export default function ExamRunnerModal({ examData, onClose, onFinish }) {
                         ref={(el) => {
                           questionRefs.current[qIdx] = el;
                         }}
-                        className={`scroll-mt-24 p-3.5 sm:p-4 rounded-2xl border transition-colors space-y-3 ${
+                        className={`scroll-mt-24 p-3.5 sm:p-4 rounded-2xl transition-colors space-y-3 ${
                           isAnswered
-                            ? "bg-slate-950/90 border-emerald-500/35"
-                            : "bg-slate-950/75 border-slate-800/90"
+                            ? "bg-emerald-500/[0.06] ring-1 ring-emerald-500/25"
+                            : "bg-slate-950/55"
                         }`}
                       >
                         {/* Question Card Header */}
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className={`px-2 py-0.5 rounded-lg font-mono text-[11px] font-black shrink-0 ${
-                              isAnswered
-                                ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/35"
-                                : "bg-slate-900 text-slate-300 border border-slate-800"
+                            className={`text-[11px] font-mono font-black shrink-0 ${
+                              isAnswered ? "text-emerald-400" : "text-slate-400"
                             }`}
                           >
                             প্রশ্ন {qIdx + 1}
@@ -547,7 +545,7 @@ export default function ExamRunnerModal({ examData, onClose, onFinish }) {
                               type="button"
                               onClick={() => handleClearAnswer(qIdx)}
                               title="উত্তর ক্লিয়ার করুন"
-                              className="flex items-center gap-1 text-[10.5px] font-bold text-slate-400 hover:text-rose-400 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded-lg shrink-0 active:scale-95 transition-all cursor-pointer"
+                              className="flex items-center gap-1 text-[10.5px] font-bold text-slate-400 hover:text-rose-400 px-2 py-0.5 rounded-lg shrink-0 active:scale-95 transition-all cursor-pointer"
                             >
                               <RotateCcw className="w-3 h-3" />
                               <span>ক্লিয়ার</span>
@@ -556,7 +554,7 @@ export default function ExamRunnerModal({ examData, onClose, onFinish }) {
                         </div>
 
                         {/* Question Stem */}
-                        <div className="text-[13px] sm:text-sm font-bold text-white leading-relaxed">
+                        <div className="text-[13.5px] sm:text-sm font-bold text-white leading-relaxed">
                           <KaTeXMath math={q.stem} />
                         </div>
 
@@ -564,11 +562,11 @@ export default function ExamRunnerModal({ examData, onClose, onFinish }) {
                           <img
                             src={q.imageUrl}
                             alt={`প্রশ্ন ${qIdx + 1} উদ্দীপক`}
-                            className="max-h-36 rounded-xl mx-auto object-contain border border-slate-800"
+                            className="max-h-36 rounded-xl mx-auto object-contain bg-slate-900/60 p-1"
                           />
                         )}
 
-                        {/* 4 Options */}
+                        {/* 4 Borderless Soft Options */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {q.options.map((option, optIdx) => {
                             const isSelected = selectedOpt === optIdx;
@@ -577,10 +575,10 @@ export default function ExamRunnerModal({ examData, onClose, onFinish }) {
                                 key={optIdx}
                                 type="button"
                                 onClick={() => handleSelectOption(optIdx, qIdx)}
-                                className={`w-full p-2.5 sm:p-3 rounded-xl border text-left text-xs transition-all flex items-center justify-between gap-2 group active:scale-[0.98] cursor-pointer ${
+                                className={`w-full p-2.5 sm:p-3 rounded-xl text-left text-xs transition-all flex items-center justify-between gap-2 group active:scale-[0.98] cursor-pointer ${
                                   isSelected
-                                    ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold shadow-sm shadow-emerald-500/10"
-                                    : "bg-slate-900/70 border-slate-800/90 text-slate-300 hover:border-slate-700 hover:bg-slate-800/60"
+                                    ? "bg-emerald-500/20 ring-1 ring-emerald-500/60 text-emerald-300 font-bold"
+                                    : "bg-slate-900/75 text-slate-200 hover:bg-slate-800/80"
                                 }`}
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
@@ -588,7 +586,7 @@ export default function ExamRunnerModal({ examData, onClose, onFinish }) {
                                     className={`w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
                                       isSelected
                                         ? "bg-emerald-500 text-slate-950"
-                                        : "bg-slate-950 border border-slate-700 text-slate-400 group-hover:text-white"
+                                        : "bg-white/[0.06] text-slate-400 group-hover:text-white"
                                     }`}
                                   >
                                     {optionLetters[optIdx]}

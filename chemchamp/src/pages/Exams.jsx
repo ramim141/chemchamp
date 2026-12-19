@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import Seo from "../components/common/Seo";
@@ -28,6 +29,7 @@ import {
   Flame,
   Stethoscope,
   ChevronDown,
+  X,
 } from "lucide-react";
 import MockExamCard from "../components/exams/MockExamCard";
 import BossFightArena from "../components/exams/BossFightArena";
@@ -37,6 +39,7 @@ import CustomExamModal from "../components/exams/CustomExamModal";
 import ExamHistoryModal from "../components/exams/ExamHistoryModal";
 import GlobalAnnouncementBanner from "../components/common/GlobalAnnouncementBanner";
 import KaTeXMath from "../components/common/KaTeXMath";
+import ChemistryMarkdownViewer from "../components/common/ChemistryMarkdownViewer";
 import { mistakeService } from "../services/mistakeService";
 import { examHistoryService } from "../services/examHistoryService";
 import { cacheService } from "../services/cacheService";
@@ -48,7 +51,7 @@ import { collection, getDocs, limit, query } from "firebase/firestore";
 // অধ্যায়ের নামের সাথে মিলিয়ে ডাইনামিক বসের থিম ও মেটাডাটা
 function getDynamicBossMeta(chapterTitle = "") {
   const t = chapterTitle.toLowerCase();
-  if (t.includes("গুণগত")) {
+  if (t.includes("গুণগত") || t.includes("গুনগত")) {
     return {
       name: "কোয়ান্টাম টাইটান",
       title: "পরমাণুর মাইক্রো-ওয়ার্ল্ডের মহাশক্তি",
@@ -59,7 +62,7 @@ function getDynamicBossMeta(chapterTitle = "") {
       badgeColor: "bg-teal-500/15 text-teal-300 border-teal-500/30",
     };
   }
-  if (t.includes("পর্যায়বৃত্ত") || t.includes("বন্ধন")) {
+  if (t.includes("পর্যায়বৃত্ত") || t.includes("পর্যায়বৃত্ত") || t.includes("বন্ধন")) {
     return {
       name: "পিরিওডিক ড্রাগন",
       title: "মৌল ও রাসায়নিক বন্ধনের অগ্নিমূর্তি",
@@ -70,7 +73,7 @@ function getDynamicBossMeta(chapterTitle = "") {
       badgeColor: "bg-amber-500/15 text-amber-300 border-amber-500/30",
     };
   }
-  if (t.includes("রাসায়নিক পরিবর্তন") || t.includes("সাম্যাবস্থা")) {
+  if (t.includes("রাসায়নিক পরিবর্তন") || t.includes("রাসায়নিক পরিবর্তন") || t.includes("সাম্যাবস্থা")) {
     return {
       name: "ইকুইলিব্রিয়াম বেহিমোথ",
       title: "গতিশীল সাম্যাবস্থা ও বাফার রক্ষক",
@@ -103,7 +106,7 @@ function getDynamicBossMeta(chapterTitle = "") {
       badgeColor: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
     };
   }
-  if (t.includes("পরিমাণগত")) {
+  if (t.includes("পরিমাণগত") || t.includes("পরিমানগত")) {
     return {
       name: "মোল ম্যাট্রিক্স মাস্টার",
       title: "স্টয়কিওমিত্রি ও জারণ-বিজারণ টাইটান",
@@ -188,11 +191,13 @@ export default function Exams() {
   const [cqTagFilter, setCqTagFilter] = useState("all");
   const [cqSearchQuery, setCqSearchQuery] = useState("");
   const [revealedCqMap, setRevealedCqMap] = useState({});
+  const [cqFiltersOpen, setCqFiltersOpen] = useState(false);
 
   // Dynamic Boss Fight State
   const [selectedBossId, setSelectedBossId] = useState(null);
   const [bossHp, setBossHp] = useState(1000);
   const [bossShield, setBossShield] = useState(100);
+  const [bossProgressMap, setBossProgressMap] = useState({});
   const [defeatedBossIds, setDefeatedBossIds] = useState(() => {
     try {
       const saved = localStorage.getItem(`chemchamp_defeated_bosses_${user?.uid || "guest"}`);
@@ -455,11 +460,20 @@ export default function Exams() {
     });
   };
 
-  // Boss selection & start battle
+  // Boss selection & start battle (preserves per-boss HP & Shield progress)
   const handleSelectBoss = (boss) => {
     setSelectedBossId(boss.id);
-    setBossHp(boss.maxHp);
-    setBossShield(100);
+    const saved = bossProgressMap[boss.id];
+    if (saved) {
+      setBossHp(saved.hp);
+      setBossShield(saved.shield);
+    } else if (defeatedBossIds.includes(boss.id)) {
+      setBossHp(0);
+      setBossShield(100);
+    } else {
+      setBossHp(boss.maxHp);
+      setBossShield(100);
+    }
   };
 
   const handleStartBossFight = (boss) => {
@@ -468,47 +482,83 @@ export default function Exams() {
       return;
     }
 
-    // Shuffle up to 5 questions from database for boss battle
-    const shuffled = [...boss.questions].sort(() => Math.random() - 0.5).slice(0, 5);
+    // Rematch on an already defeated boss resets HP & Shield cleanly
+    if (bossHp === 0 || defeatedBossIds.includes(boss.id)) {
+      setBossHp(boss.maxHp);
+      setBossShield(100);
+      setBossProgressMap((prev) => ({
+        ...prev,
+        [boss.id]: { hp: boss.maxHp, shield: 100 },
+      }));
+    }
+
+    // Shuffle up to 8 questions from database for a fast, high-stakes boss battle
+    const battleQuestionCount = Math.min(8, boss.questions.length);
+    const shuffled = [...boss.questions]
+      .sort(() => Math.random() - 0.5)
+      .slice(0, battleQuestionCount);
 
     setActiveExam({
       id: `boss_${boss.id}`,
-      title: `বস ফাইট: ${boss.name} (${boss.chapterName})`,
+      title: `বস ফাইট: ${boss.name}`,
       chapter: boss.chapterName,
       paper: boss.paper,
       tag: "Boss Arena",
-      durationMinutes: 10,
-      negativeMarking: 0.5,
+      durationMinutes: Math.max(5, battleQuestionCount),
+      negativeMarking: 0.25,
       questions: shuffled,
       isBossBattle: true,
       bossData: boss,
     });
   };
 
-  // Exam Finish Callback
+  // Exam Finish Callback (80%+ accuracy defeats boss in 1 round; wrong answers drain shield & trigger boss heal)
   const handleExamFinish = async (results) => {
     if (activeExam?.isBossBattle && activeExam?.bossData) {
       const currentBoss = activeExam.bossData;
-      const totalQ = results.totalQuestions || 4;
-      const damagePerCorrect = Math.ceil(currentBoss.maxHp / totalQ);
-      const totalDamage = results.correctCount * damagePerCorrect;
-      const newHp = Math.max(0, bossHp - totalDamage);
-      const shieldLoss = results.wrongCount * 35;
-      const newShield = Math.max(0, bossShield - shieldLoss);
+      const totalQ = Math.max(1, results.totalQuestions || 5);
+      const currentSaved = bossProgressMap[currentBoss.id] || {
+        hp: defeatedBossIds.includes(currentBoss.id) ? currentBoss.maxHp : bossHp,
+        shield: bossShield,
+      };
+
+      // 80%+ correct deals full maxHp damage; partial correct deals proportional damage
+      const targetForKill = Math.max(1, Math.ceil(totalQ * 0.8));
+      const damagePerCorrect = Math.ceil(currentBoss.maxHp / targetForKill);
+      const totalDamage = (results.correctCount || 0) * damagePerCorrect;
+
+      // Each wrong answer drains 25% shield; if shield breaks (0%), boss counter-heals 15% HP
+      const shieldLoss = (results.wrongCount || 0) * 25;
+      const newShield = Math.max(0, currentSaved.shield - shieldLoss);
+      const bossHeal = newShield === 0 && totalDamage < currentSaved.hp
+        ? Math.round(currentBoss.maxHp * 0.15)
+        : 0;
+
+      const newHp = Math.min(
+        currentBoss.maxHp,
+        Math.max(0, currentSaved.hp - totalDamage + bossHeal)
+      );
 
       setBossHp(newHp);
       setBossShield(newShield);
+      setBossProgressMap((prev) => ({
+        ...prev,
+        [currentBoss.id]: { hp: newHp, shield: newShield },
+      }));
 
-      if (newHp === 0 && !defeatedBossIds.includes(currentBoss.id)) {
-        const nextDefeated = [...defeatedBossIds, currentBoss.id];
-        setDefeatedBossIds(nextDefeated);
-        try {
-          localStorage.setItem(
-            `chemchamp_defeated_bosses_${user?.uid || "guest"}`,
-            JSON.stringify(nextDefeated)
-          );
-        } catch {
-          // ignore
+      if (newHp === 0) {
+        const isFirstDefeat = !defeatedBossIds.includes(currentBoss.id);
+        if (isFirstDefeat) {
+          const nextDefeated = [...defeatedBossIds, currentBoss.id];
+          setDefeatedBossIds(nextDefeated);
+          try {
+            localStorage.setItem(
+              `chemchamp_defeated_bosses_${user?.uid || "guest"}`,
+              JSON.stringify(nextDefeated)
+            );
+          } catch {
+            // ignore
+          }
         }
       }
     }
@@ -533,12 +583,42 @@ export default function Exams() {
     });
   };
 
+  const toBnDigits = (val) =>
+    String(val).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]);
+
+  const formatCqAnswer = (raw = "") => {
+    const text = String(raw || "").trim();
+    if (!text) return "";
+    // If already structured with line breaks or markdown lists, render as-is
+    if (text.includes("\n")) return text;
+    // For single-paragraph board solutions, split cleanly into readable paragraphs
+    if (text.length > 130) {
+      return text
+        .replace(/।\s+(?=(সুতরাং|অতএব|ফলে|অন্যদিকে|আবার|কিন্তু|এক্ষেত্রে|বিক্রিয়া|পানির সাথে|সমীকরণ))/g, "।\n\n")
+        .replace(/।\s+(?=[^।]{45,})/g, "।\n\n");
+    }
+    return text;
+  };
+
   const toggleCqSolution = (key) => {
     setRevealedCqMap((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const toggleAllCqSolutions = (cqKey, subCount) => {
+    setRevealedCqMap((prev) => {
+      const allOpen = Array.from({ length: subCount }).every(
+        (_, i) => !!prev[`${cqKey}_${i}`]
+      );
+      const next = { ...prev };
+      for (let i = 0; i < subCount; i++) {
+        next[`${cqKey}_${i}`] = !allOpen;
+      }
+      return next;
+    });
+  };
+
   return (
-    <div className="text-slate-100 pb-28 md:pb-12 pt-2.5 sm:pt-5 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full space-y-3.5 sm:space-y-5">
+    <div className="text-slate-100 pb-3 md:pb-10 pt-2.5 sm:pt-5 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full space-y-3.5 sm:space-y-5">
       <Seo title="এক্সাম রুম" noindex />
       {/* গ্লোবাল ব্রডকাস্ট নোটিশ ব্যানার */}
       <GlobalAnnouncementBanner />
@@ -883,78 +963,275 @@ export default function Exams() {
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
           className="space-y-4"
         >
-          {/* CQ ফিল্টার ও সার্চ কন্ট্রোল বার */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div>
-                <h3 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
-                  <FileText className="w-4 h-4 text-teal-400" />
-                  <span>বোর্ড স্ট্যান্ডার্ড সৃজনশীল (CQ) ব্যাংক</span>
-                </h3>
-                <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 line-clamp-1 sm:line-clamp-none">
-                  অ্যাডমিন কর্তৃক আপলোডকৃত CQ প্রশ্ন, উদ্দীপক ও ক, খ, গ, ঘ আদর্শ সমাধান
-                </p>
+          {/* Smart Borderless CQ Search & Filter Bar */}
+          {(() => {
+            const activeExtraFilters =
+              (cqPaperFilter !== "all" ? 1 : 0) +
+              (cqChapterFilter !== "all" ? 1 : 0) +
+              (cqTagFilter !== "all" ? 1 : 0);
+            const hasAnyFilter = activeExtraFilters > 0 || Boolean(cqSearchQuery.trim());
+
+            return (
+              <div className="space-y-2.5">
+                {/* 1. Compact Header Row */}
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FileText className="w-4 h-4 text-teal-400 shrink-0" />
+                    <h3 className="text-sm font-black text-white tracking-tight truncate">
+                      সৃজনশীল (CQ) ব্যাংক
+                    </h3>
+                    <span className="text-[11px] font-bold text-teal-400 bg-teal-500/10 px-2 py-0.5 rounded-full shrink-0">
+                      {toBnDigits(cqList.length)}টি
+                    </span>
+                  </div>
+
+                  {hasAnyFilter && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCqPaperFilter("all");
+                        setCqChapterFilter("all");
+                        setCqTagFilter("all");
+                        setCqSearchQuery("");
+                      }}
+                      className="text-[11px] font-bold text-slate-400 hover:text-rose-400 transition-colors cursor-pointer shrink-0"
+                    >
+                      রিসেট ↺
+                    </button>
+                  )}
+                </div>
+
+                {/* 2. Unified Search Input + Smart Filter Toggle */}
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-slate-500 absolute top-1/2 -translate-y-1/2 left-3 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={cqSearchQuery}
+                      onChange={(e) => setCqSearchQuery(e.target.value)}
+                      placeholder="উদ্দীপক বা টপিক খুঁজুন..."
+                      className="w-full h-10 bg-slate-900/75 rounded-xl pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-teal-500/60 transition-all"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setCqFiltersOpen((o) => !o)}
+                    aria-label="অধ্যায় ও বোর্ড ফিল্টার"
+                    className={`h-10 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 shrink-0 cursor-pointer ${
+                      cqFiltersOpen || activeExtraFilters > 0
+                        ? "bg-teal-500/15 text-teal-300 ring-1 ring-teal-500/40"
+                        : "bg-slate-900/75 text-slate-300 hover:text-white"
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span>ফিল্টার</span>
+                    {activeExtraFilters > 0 && (
+                      <span className="w-4 h-4 rounded-full bg-teal-400 text-slate-950 text-[10px] font-black flex items-center justify-center">
+                        {toBnDigits(activeExtraFilters)}
+                      </span>
+                    )}
+                  </button>
+                </div>
+
+                {/* 3. Active Filter Chips (Only shown when a filter is active) */}
+                {activeExtraFilters > 0 && (
+                  <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
+                    {cqPaperFilter !== "all" && (
+                      <button
+                        type="button"
+                        onClick={() => setCqPaperFilter("all")}
+                        className="px-2.5 py-1 rounded-full bg-teal-500/15 text-teal-300 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                      >
+                        <span>{cqPaperFilter === "1" ? "১ম পত্র" : "২য় পত্র"}</span>
+                        <span>×</span>
+                      </button>
+                    )}
+
+                    {cqChapterFilter !== "all" && (
+                      <button
+                        type="button"
+                        onClick={() => setCqChapterFilter("all")}
+                        className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                      >
+                        <span className="max-w-[140px] truncate">{cqChapterFilter}</span>
+                        <span>×</span>
+                      </button>
+                    )}
+
+                    {cqTagFilter !== "all" && (
+                      <button
+                        type="button"
+                        onClick={() => setCqTagFilter("all")}
+                        className="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                      >
+                        <span>{cqTagFilter}</span>
+                        <span>×</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* 4. Native Mobile Bottom-Sheet / Desktop Filter Popup */}
+                {cqFiltersOpen &&
+                  createPortal(
+                    <div
+                      className="fixed inset-0 z-[110] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
+                      onClick={() => setCqFiltersOpen(false)}
+                    >
+                      <div
+                        className="w-full sm:max-w-md bg-slate-900 border-t sm:border border-white/10 rounded-t-3xl sm:rounded-2xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:p-5 shadow-2xl space-y-5 animate-sheet-up sm:animate-none max-h-[85dvh] flex flex-col"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {/* Mobile Drag Handle */}
+                        <div className="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto shrink-0" />
+
+                        {/* Popup Header */}
+                        <div className="flex items-center justify-between gap-2 shrink-0">
+                          <div>
+                            <h4 className="text-sm font-black text-white">সৃজনশীল (CQ) ফিল্টার</h4>
+                            <p className="text-[11px] text-slate-400">পত্র, অধ্যায় ও বোর্ড অনুযায়ী বাছাই করুন</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setCqFiltersOpen(false)}
+                            aria-label="বন্ধ করুন"
+                            className="w-8 h-8 rounded-xl bg-slate-950 text-slate-400 hover:text-white flex items-center justify-center active:scale-90 cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        {/* Scrollable Filter Sections */}
+                        <div className="flex-1 overflow-y-auto scrollbar-none space-y-5 pr-0.5">
+                          {/* Section 1: Paper */}
+                          <div className="space-y-2">
+                            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                              পত্র নির্বাচন
+                            </span>
+                            <div className="grid grid-cols-3 gap-1.5 bg-slate-950/80 p-1 rounded-xl">
+                              {[
+                                { id: "all", label: "সব পত্র" },
+                                { id: "1", label: "১ম পত্র" },
+                                { id: "2", label: "২য় পত্র" },
+                              ].map((p) => (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  onClick={() => setCqPaperFilter(p.id)}
+                                  className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                    cqPaperFilter === p.id
+                                      ? "bg-teal-500 text-slate-950 font-black shadow-sm"
+                                      : "text-slate-400 hover:text-white"
+                                  }`}
+                                >
+                                  {p.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Section 2: Chapters */}
+                          <div className="space-y-2">
+                            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                              অধ্যায়
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setCqChapterFilter("all")}
+                                className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                                  cqChapterFilter === "all"
+                                    ? "bg-emerald-500 text-slate-950 font-black"
+                                    : "bg-slate-950/80 text-slate-300 hover:text-white"
+                                }`}
+                              >
+                                সকল অধ্যায়
+                              </button>
+                              {chapters
+                                .filter((ch) => cqPaperFilter === "all" || String(ch.paper) === cqPaperFilter)
+                                .map((ch) => (
+                                  <button
+                                    key={ch.id}
+                                    type="button"
+                                    onClick={() => setCqChapterFilter(ch.title)}
+                                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                                      cqChapterFilter === ch.title
+                                        ? "bg-emerald-500 text-slate-950 font-black"
+                                        : "bg-slate-950/80 text-slate-300 hover:text-white"
+                                    }`}
+                                  >
+                                    {ch.title}
+                                  </button>
+                                ))}
+                            </div>
+                          </div>
+
+                          {/* Section 3: Boards & Years */}
+                          {availableCqTags.length > 0 && (
+                            <div className="space-y-2">
+                              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                                বোর্ড ও সাল
+                              </span>
+                              <div className="flex flex-wrap gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setCqTagFilter("all")}
+                                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                                    cqTagFilter === "all"
+                                      ? "bg-sky-400 text-slate-950 font-black"
+                                      : "bg-slate-950/80 text-slate-300 hover:text-white"
+                                  }`}
+                                >
+                                  সকল বোর্ড
+                                </button>
+                                {availableCqTags.map((tag) => (
+                                  <button
+                                    key={tag}
+                                    type="button"
+                                    onClick={() => setCqTagFilter(tag)}
+                                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                                      cqTagFilter === tag
+                                        ? "bg-sky-400 text-slate-950 font-black"
+                                        : "bg-slate-950/80 text-slate-300 hover:text-white"
+                                    }`}
+                                  >
+                                    {tag}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Popup Footer Actions */}
+                        <div className="pt-3 border-t border-white/[0.08] flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCqPaperFilter("all");
+                              setCqChapterFilter("all");
+                              setCqTagFilter("all");
+                            }}
+                            className="px-4 py-2.5 rounded-xl bg-slate-950 text-slate-300 hover:text-white text-xs font-bold active:scale-95 transition-all cursor-pointer"
+                          >
+                            রিসেট
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCqFiltersOpen(false)}
+                            className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 text-xs font-black active:scale-[0.98] transition-all shadow-md shadow-emerald-500/20 cursor-pointer"
+                          >
+                            ফলাফল দেখুন ({toBnDigits(cqList.length)}টি)
+                          </button>
+                        </div>
+                      </div>
+                    </div>,
+                    document.body
+                  )}
               </div>
-
-              <span className="text-[11px] font-mono font-bold text-teal-400 bg-teal-500/10 border border-teal-500/20 px-2.5 py-1 rounded-lg shrink-0 self-start sm:self-auto">
-                {cqList.length}টি সৃজনশীল প্রশ্ন দৃশ্যমান
-              </span>
-            </div>
-
-            {/* ফিল্টার ও সার্চ গ্রিড */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1 text-xs">
-              {/* ১. সার্চ ইনপুট */}
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-500 absolute top-3 left-3" />
-                <input
-                  type="text"
-                  value={cqSearchQuery}
-                  onChange={(e) => setCqSearchQuery(e.target.value)}
-                  placeholder="উদ্দীপক বা কীওয়ার্ড খুঁজুন..."
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-teal-500"
-                />
-              </div>
-
-              {/* ২. পত্র ড্রপডাউন */}
-              <select
-                value={cqPaperFilter}
-                onChange={(e) => setCqPaperFilter(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-slate-200 focus:outline-none focus:border-teal-500 font-medium"
-              >
-                <option value="all">📚 সকল পত্র</option>
-                <option value="1">রসায়ন ১ম পত্র</option>
-                <option value="2">রসায়ন ২য় পত্র</option>
-              </select>
-
-              {/* ৩. অধ্যায় ড্রপডাউন (Chapters from Firestore) */}
-              <select
-                value={cqChapterFilter}
-                onChange={(e) => setCqChapterFilter(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-slate-200 focus:outline-none focus:border-teal-500 font-medium"
-              >
-                <option value="all">📖 সকল অধ্যায়</option>
-                {chapters.map((ch) => (
-                  <option key={ch.id} value={ch.title}>
-                    {ch.paper === 2 ? "[২য়]" : "[১ম]"} {ch.title}
-                  </option>
-                ))}
-              </select>
-
-              {/* ৪. ট্যাগ/সাল ড্রপডাউন (Tags from Firestore) */}
-              <select
-                value={cqTagFilter}
-                onChange={(e) => setCqTagFilter(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-slate-200 focus:outline-none focus:border-teal-500 font-medium"
-              >
-                <option value="all">🎯 সকল বোর্ড ও সাল</option>
-                {availableCqTags.map((tag) => (
-                  <option key={tag} value={tag}>
-                    {tag}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* CQ লিস্ট ডিসপ্লে */}
           {cqList.length === 0 ? (
@@ -980,102 +1257,152 @@ export default function Exams() {
               )}
             </div>
           ) : (
-            <div className="space-y-4">
-              {cqList.map((cq, idx) => (
-                <div
-                  key={cq.id || idx}
-                  className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3.5 shadow-lg"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-md bg-teal-500/15 text-teal-300 border border-teal-500/30 text-xs font-bold">
-                        সৃজনশীল প্রশ্ন #{idx + 1}
-                      </span>
-                      <span className="text-xs text-slate-300 font-medium">
-                        📚 {cq.chapterTitle || "সাধারণ রসায়ন"}
-                      </span>
+            <div className="space-y-5">
+              {cqList.map((cq, idx) => {
+                const cqKey = cq.id || idx;
+                const subQuestions = cq.subQuestions || cq.cqData?.subQuestions || [];
+                const allRevealed =
+                  subQuestions.length > 0 &&
+                  subQuestions.every((_, sIdx) => !!revealedCqMap[`${cqKey}_${sIdx}`]);
+
+                return (
+                  <article
+                    key={cqKey}
+                    className="rounded-2xl bg-slate-900/55 border border-white/[0.07] p-4 sm:p-5 space-y-4"
+                  >
+                    {/* 1. Minimal Borderless Header */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 flex items-center gap-1.5 text-xs">
+                        <span className="font-black text-emerald-400 shrink-0">
+                          সৃজনশীল #{toBnDigits(idx + 1)}
+                        </span>
+                        <span className="text-slate-600">•</span>
+                        <span className="text-slate-400 font-medium truncate">
+                          {cq.chapterTitle || "সাধারণ রসায়ন"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-white/[0.05] text-sky-300 whitespace-nowrap">
+                          {cq.tag || "বোর্ড সৃজনশীল"}
+                        </span>
+                        {subQuestions.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => toggleAllCqSolutions(cqKey, subQuestions.length)}
+                            className={`text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                              allRevealed
+                                ? "text-emerald-400"
+                                : "text-amber-400 hover:text-amber-300"
+                            }`}
+                          >
+                            {allRevealed ? (
+                              <>
+                                <EyeOff className="w-3.5 h-3.5" />
+                                <span className="hidden sm:inline">লুকান</span>
+                              </>
+                            ) : (
+                              <>
+                                <Eye className="w-3.5 h-3.5" />
+                                <span className="hidden sm:inline">সব সমাধান</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <span
-                      className={`text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-md border ${getExamBadgeStyle(
-                        cq.tag || "বোর্ড সৃজনশীল"
-                      )}`}
-                    >
-                      [{cq.tag || "বোর্ড সৃজনশীল"}]
-                    </span>
-                  </div>
 
-                  {/* Stimulus (উদ্দীপক) */}
-                  <div className="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 text-xs sm:text-sm text-white leading-relaxed">
-                    <KaTeXMath math={cq.stem} />
-                  </div>
+                    {/* 2. Clean Editorial উদ্দীপক (No Nested Box) */}
+                    <div className="pl-3.5 border-l-2 border-emerald-500/70 space-y-1.5">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-400/90">
+                        উদ্দীপক
+                      </span>
+                      <div className="text-[13.5px] sm:text-[15px] text-slate-100 leading-relaxed overflow-x-auto scrollbar-none">
+                        <KaTeXMath math={cq.stem} />
+                      </div>
 
-                  {/* Stimulus Image if exists */}
-                  {(cq.imageUrl || cq.cqData?.stimulusImage) && (
-                    <div className="text-center my-2">
-                      <img
-                        src={cq.imageUrl || cq.cqData?.stimulusImage}
-                        alt="সৃজনশীল উদ্দীপক চিত্র"
-                        className="max-h-52 rounded-xl object-contain mx-auto border border-slate-800 p-1 bg-slate-950"
-                      />
+                      {(cq.imageUrl || cq.cqData?.stimulusImage) && (
+                        <div className="pt-2">
+                          <img
+                            src={cq.imageUrl || cq.cqData?.stimulusImage}
+                            alt="সৃজনশীল উদ্দীপক চিত্র"
+                            className="max-h-52 rounded-xl object-contain bg-slate-950/60 p-1.5"
+                          />
+                        </div>
+                      )}
                     </div>
-                  )}
 
-                  {/* SubQuestions (ক, খ, গ, ঘ) */}
-                  <div className="space-y-2.5 pt-1">
-                    {(cq.subQuestions || cq.cqData?.subQuestions || []).map((sub, sIdx) => {
-                      const toggleKey = `${cq.id || idx}_${sIdx}`;
-                      const isOpen = !!revealedCqMap[toggleKey];
-                      return (
-                        <div
-                          key={sIdx}
-                          className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/90 text-xs"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="font-bold text-slate-100 flex items-center gap-2 min-w-0">
-                              <span className="w-5 h-5 rounded bg-teal-500/20 text-teal-300 flex items-center justify-center font-bold shrink-0">
-                                {sub.part}
-                              </span>
-                              <span className="leading-snug">
-                                <KaTeXMath math={sub.question} />
-                              </span>
-                              <span className="text-[10px] font-mono text-slate-500 shrink-0">
-                                ({sub.marks || sIdx + 1} নম্বর)
-                              </span>
-                            </div>
+                    {/* 3. Borderless Paper-Style Question List (ক, খ, গ, ঘ) */}
+                    <div className="divide-y divide-white/[0.06] pt-1">
+                      {subQuestions.map((sub, sIdx) => {
+                        const toggleKey = `${cqKey}_${sIdx}`;
+                        const isOpen = !!revealedCqMap[toggleKey];
+                        const marks = sub.marks || sIdx + 1;
 
+                        return (
+                          <div key={sIdx}>
                             <button
                               type="button"
                               onClick={() => toggleCqSolution(toggleKey)}
-                              className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-bold text-amber-400 flex items-center gap-1 transition-all shrink-0"
+                              className="w-full text-left py-3 px-1.5 -mx-1.5 rounded-xl flex items-start gap-2.5 hover:bg-white/[0.03] active:bg-white/[0.05] transition-colors cursor-pointer"
                             >
-                              {isOpen ? (
-                                <>
-                                  <EyeOff className="w-3 h-3" />
-                                  <span>সমাধান লুকান</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Eye className="w-3 h-3" />
-                                  <span>আদর্শ সমাধান দেখুন</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
+                              {/* Clean Typography Part Letter (ক. / খ. / গ. / ঘ.) */}
+                              <span
+                                className={`w-5 text-[13.5px] sm:text-sm font-black shrink-0 pt-[1px] transition-colors ${
+                                  isOpen ? "text-emerald-400" : "text-teal-400"
+                                }`}
+                              >
+                                {sub.part}.
+                              </span>
 
-                          {isOpen && (
-                            <div className="mt-2.5 p-3 rounded-lg bg-emerald-950/20 border border-emerald-500/30 text-slate-200 leading-relaxed animate-in fade-in">
-                              <strong className="text-emerald-400 block mb-1">
-                                ✓ বোর্ড আদর্শ সমাধান ({sub.part}):
-                              </strong>
-                              <KaTeXMath math={sub.answer} />
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
+                              {/* Question Text */}
+                              <div className="flex-1 min-w-0 text-[13.5px] sm:text-sm font-medium text-slate-100 leading-relaxed">
+                                <KaTeXMath math={sub.question} />
+                              </div>
+
+                              {/* Right: Minimal Marks + Chevron */}
+                              <div className="shrink-0 flex items-center gap-1.5 pt-0.5">
+                                <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+                                  {toBnDigits(marks)}
+                                </span>
+                                <ChevronDown
+                                  className={`w-4 h-4 transition-transform duration-200 ${
+                                    isOpen ? "rotate-180 text-emerald-400" : "text-slate-500"
+                                  }`}
+                                />
+                              </div>
+                            </button>
+
+                            {/* Full-Width Editorial Model Solution */}
+                            {isOpen && (
+                              <div className="pb-3.5 pt-1 animate-in fade-in duration-150">
+                                <div className="pl-3.5 py-2.5 pr-2 border-l-2 border-emerald-500/70 bg-emerald-500/[0.04] rounded-r-xl space-y-2 overflow-x-auto scrollbar-none">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[11px] font-extrabold text-emerald-400 tracking-wide">
+                                      ✓ বোর্ড আদর্শ সমাধান ({sub.part})
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleCqSolution(toggleKey)}
+                                      className="text-[10.5px] font-bold text-slate-500 hover:text-slate-300 cursor-pointer"
+                                    >
+                                      লুকান
+                                    </button>
+                                  </div>
+                                  <ChemistryMarkdownViewer
+                                    content={formatCqAnswer(sub.answer)}
+                                    className="!text-[13.5px] sm:!text-[14.5px] !leading-[1.85] !text-slate-200 [&>p]:mb-2 [&>p:last-child]:mb-0"
+                                  />
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </motion.section>

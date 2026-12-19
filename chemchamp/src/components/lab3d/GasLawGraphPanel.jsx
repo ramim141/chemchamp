@@ -513,7 +513,7 @@ export default function GasLawGraphPanel({ gasLawType = "boyle", gasParam = 0.35
   }
 
   return (
-    <div className="p-3 rounded-xl bg-slate-950/85 border border-slate-800/90 space-y-2.5">
+    <div className="p-3 rounded-2xl bg-slate-900/50 space-y-2.5">
       {/* Header & Graph Mode Switcher */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <span className="text-[11px] font-bold text-emerald-400 flex items-center gap-1.5">
@@ -522,7 +522,7 @@ export default function GasLawGraphPanel({ gasLawType = "boyle", gasParam = 0.35
         </span>
 
         {modes.length > 1 && (
-          <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-900 border border-slate-800">
+          <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-950/70">
             {modes.map((m) => (
               <button
                 key={m.id}
@@ -546,7 +546,7 @@ export default function GasLawGraphPanel({ gasLawType = "boyle", gasParam = 0.35
         {metrics.map((m) => (
           <div
             key={m.label}
-            className="px-2 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800/80 text-center"
+            className="px-2 py-1.5 rounded-xl bg-slate-950/60 text-center"
           >
             <span className="text-[9.5px] text-slate-400 block truncate">{m.label}</span>
             <span className={`text-[11px] font-mono font-black tabular-nums ${m.color}`}>
@@ -557,7 +557,7 @@ export default function GasLawGraphPanel({ gasLawType = "boyle", gasParam = 0.35
       </div>
 
       {/* Interactive SVG Graph */}
-      <div className="rounded-xl bg-slate-900/80 border border-slate-800/80 p-2">
+      <div className="rounded-xl bg-slate-950/50 p-2">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block select-none overflow-visible">
           <defs>
             <linearGradient id={`cc-graph-fill-${gasLawType}-${mode}`} x1="0" y1="0" x2="0" y2="1">

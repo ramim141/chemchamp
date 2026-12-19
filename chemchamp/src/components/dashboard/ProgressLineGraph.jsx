@@ -72,10 +72,10 @@ export default function ProgressLineGraph({
   const areaD = `${pathD} L ${points[points.length - 1].x} ${height} L ${points[0].x} ${height} Z`;
 
   return (
-    <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5 shadow-md">
+    <div className="bg-slate-900/55 border border-white/[0.07] rounded-2xl p-4">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-center">
         {/* Left: Interactive Line Graph */}
-        <div className="lg:col-span-7 space-y-1.5">
+        <div className="lg:col-span-7 space-y-2">
           <div className="flex flex-wrap items-center justify-between text-xs gap-1">
             <div className="flex items-center gap-1.5">
               <span className="text-slate-300 font-semibold">
@@ -83,7 +83,7 @@ export default function ProgressLineGraph({
                 <strong className="text-white">{currentRank.title}</strong> ➔{" "}
                 <strong className="text-emerald-400">{currentRank.nextTitle}</strong>
               </span>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/12 text-emerald-400">
                 +{levelProgressPercent}%
               </span>
             </div>
@@ -92,8 +92,8 @@ export default function ProgressLineGraph({
             </span>
           </div>
 
-          {/* SVG Line Chart Container */}
-          <div className="relative bg-slate-950/70 border border-slate-800/80 rounded-xl px-2 py-1 overflow-hidden">
+          {/* SVG Line Chart Container (Borderless) */}
+          <div className="relative bg-slate-950/55 rounded-xl px-2 py-1 overflow-hidden">
             <svg
               viewBox={`0 0 ${width} ${height}`}
               className="w-full h-16 sm:h-20 overflow-visible"
@@ -188,9 +188,9 @@ export default function ProgressLineGraph({
           </div>
         </div>
 
-        {/* Right: 3 Quick Stats Pills (as in the screenshot) */}
-        <div className="lg:col-span-5 grid grid-cols-3 gap-2 text-center lg:border-l lg:border-slate-800/80 pt-2 lg:pt-0 lg:pl-3">
-          <div className="bg-slate-950/70 rounded-xl py-2 px-2 border border-slate-800/70 hover:border-emerald-500/30 transition-all flex flex-col justify-center">
+        {/* Right: 3 Clean Borderless Quick Stats */}
+        <div className="lg:col-span-5 grid grid-cols-3 gap-2 text-center lg:border-l lg:border-white/[0.06] pt-2 lg:pt-0 lg:pl-3">
+          <div className="bg-slate-950/55 rounded-xl py-2.5 px-2 transition-colors flex flex-col justify-center">
             <span className="text-[10px] text-slate-400 block mb-0.5">সমাধানকৃত MCQ</span>
             <span className="text-xs font-black text-emerald-400 font-mono flex items-center justify-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -198,7 +198,7 @@ export default function ProgressLineGraph({
             </span>
           </div>
 
-          <div className="bg-slate-950/70 rounded-xl py-2 px-2 border border-slate-800/70 hover:border-teal-500/30 transition-all flex flex-col justify-center">
+          <div className="bg-slate-950/55 rounded-xl py-2.5 px-2 transition-colors flex flex-col justify-center">
             <span className="text-[10px] text-slate-400 block mb-0.5">গড় এক্যুরেসি</span>
             <span className="text-xs font-black text-teal-400 font-mono flex items-center justify-center gap-1">
               <Target className="w-3.5 h-3.5" />
@@ -208,8 +208,8 @@ export default function ProgressLineGraph({
 
           <div
             onClick={onOpenPomodoro}
-            className={`bg-slate-950/70 rounded-xl py-2 px-2 border border-slate-800/70 hover:border-amber-500/50 transition-all flex flex-col justify-center ${
-              onOpenPomodoro ? "cursor-pointer group hover:bg-amber-950/20" : ""
+            className={`bg-slate-950/55 rounded-xl py-2.5 px-2 transition-colors flex flex-col justify-center ${
+              onOpenPomodoro ? "cursor-pointer group hover:bg-amber-500/10" : ""
             }`}
             title="পোমোডোরো ফোকাস স্টাডি সেশন চালু করুন"
           >

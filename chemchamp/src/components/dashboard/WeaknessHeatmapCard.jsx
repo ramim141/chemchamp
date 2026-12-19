@@ -110,18 +110,18 @@ export default function WeaknessHeatmapCard() {
   };
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+    <div className="bg-slate-900/55 border border-white/[0.07] rounded-2xl p-4 sm:p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="p-2.5 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20">
-            <BarChart3 className="w-5 h-5" />
+          <div className="p-2 rounded-xl bg-rose-500/12 text-rose-400 shrink-0">
+            <BarChart3 className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-1.5">
+            <h3 className="text-sm font-black text-white flex items-center gap-1.5">
               <span>ব্যক্তিগত উইকনেস হিটম্যাপ</span>
               {mistakes.length > 0 && (
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                  {mistakes.length}টি ভুল চিহ্নিত
+                <span className="text-[10.5px] font-mono px-2 py-0.5 rounded-full bg-rose-500/12 text-rose-400">
+                  {mistakes.length}টি ভুল
                 </span>
               )}
             </h3>
@@ -133,7 +133,7 @@ export default function WeaknessHeatmapCard() {
 
         {/* Filter Pills (only show if we have topics) */}
         {dynamicTopics.length > 0 && (
-          <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px] font-bold self-start sm:self-auto">
+          <div className="flex items-center gap-1 bg-slate-950/70 p-1 rounded-xl text-[11px] font-bold self-start sm:self-auto">
             <button
               type="button"
               onClick={() => setFilter("all")}

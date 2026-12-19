@@ -185,61 +185,58 @@ export default function MorningCapsuleCard() {
   const isCorrect = selectedOption === question.answerIndex;
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-md">
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-teal-500/10 text-teal-400 border border-teal-500/20 flex items-center justify-center shrink-0">
-            <Zap className="w-4 h-4 fill-teal-400" />
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-sm font-black text-white truncate">
-              মর্নিং কেমিস্ট্রি ক্যাপসুল
-            </h3>
-            <p className="text-[11px] text-slate-400 truncate mt-0.5">
-              প্রতিদিন ৩টি বিগত বছরের স্পেশাল প্রশ্ন
-            </p>
-          </div>
+    <div className="bg-slate-900/55 border border-white/[0.07] rounded-2xl p-4 space-y-3.5">
+      {/* Minimal Borderless Header */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Zap className="w-4 h-4 text-teal-400 fill-teal-400 shrink-0" />
+          <h3 className="text-sm font-black text-white truncate">
+            মর্নিং কেমিস্ট্রি ক্যাপসুল
+          </h3>
         </div>
 
-        <span className="text-[10.5px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-full font-bold whitespace-nowrap shrink-0">
-          প্রশ্ন {currentIndex + 1}/{questions.length}
+        <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/12 px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
+          {currentIndex + 1}/{questions.length}
         </span>
       </div>
 
-      <div className="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5 mb-3">
-        <div className="flex items-center justify-between gap-2 mb-1.5">
-          <span className="text-[10.5px] font-bold text-teal-400 uppercase tracking-wider truncate">
+      {/* Direct Question Area (No Nested Box!) */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2 text-[11px]">
+          <span className="font-bold text-teal-400 truncate">
             {question.topic}
           </span>
           {question.tag && (
-            <span className="text-[10px] bg-amber-500/10 border border-amber-500/25 text-amber-300 px-2 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
+            <span className="text-[10.5px] bg-amber-500/12 text-amber-300 px-2 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
               {question.tag}
             </span>
           )}
         </div>
-        <div className="text-xs font-medium text-slate-100 leading-relaxed">
+
+        <div className="text-[13.5px] sm:text-sm font-semibold text-white leading-relaxed">
           <KaTeXMath math={question.stem} />
         </div>
 
         {question.mathStem && (
-          <div className="mt-2 text-center py-1.5 px-3 bg-slate-900 rounded-md border border-slate-800">
+          <div className="text-center py-2 px-3 bg-slate-950/60 rounded-xl overflow-x-auto scrollbar-none">
             <KaTeXMath math={question.mathStem} block />
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-2 mt-3">
+        {/* Soft Borderless Options */}
+        <div className="grid grid-cols-1 gap-2">
           {question.options.map((opt, idx) => {
             let optionStyles =
-              "bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-slate-850";
+              "bg-slate-950/55 text-slate-200 hover:bg-slate-950/90";
 
             if (isAnswered) {
               if (idx === question.answerIndex) {
                 optionStyles =
-                  "bg-emerald-950/40 border-emerald-500 text-emerald-300 font-semibold";
+                  "bg-emerald-500/15 ring-1 ring-emerald-500/60 text-emerald-300 font-bold";
               } else if (idx === selectedOption) {
-                optionStyles = "bg-rose-950/40 border-rose-500 text-rose-300";
+                optionStyles = "bg-rose-500/15 ring-1 ring-rose-500/60 text-rose-300";
               } else {
-                optionStyles = "bg-slate-900/50 border-slate-850 text-slate-500 opacity-60";
+                optionStyles = "bg-slate-950/30 text-slate-500 opacity-55";
               }
             }
 
@@ -249,14 +246,22 @@ export default function MorningCapsuleCard() {
                 type="button"
                 onClick={() => handleSelect(idx)}
                 disabled={isAnswered}
-                className={`w-full flex items-center justify-between p-2.5 rounded-lg border text-xs text-left transition-all ${optionStyles}`}
+                className={`w-full flex items-center justify-between p-2.5 sm:p-3 rounded-xl text-xs sm:text-[13px] text-left transition-all active:scale-[0.98] cursor-pointer ${optionStyles}`}
               >
-                <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-md bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-[10px] font-bold text-slate-300 shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={`w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-black shrink-0 ${
+                      isAnswered && idx === question.answerIndex
+                        ? "bg-emerald-500 text-slate-950"
+                        : isAnswered && idx === selectedOption
+                        ? "bg-rose-500 text-white"
+                        : "bg-white/[0.06] text-slate-300"
+                    }`}
+                  >
                     {String.fromCharCode(65 + idx)}
                   </span>
-                  <span>
-                    {opt.isMath ? <KaTeXMath math={opt.text} /> : <KaTeXMath math={opt.text} />}
+                  <span className="leading-snug">
+                    <KaTeXMath math={opt.text} />
                   </span>
                 </div>
 
@@ -273,41 +278,41 @@ export default function MorningCapsuleCard() {
       </div>
 
       {showExplanation && (
-        <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 mb-3 space-y-2.5 animate-in fade-in duration-300">
-          <div className="flex items-center justify-between">
+        <div className="pl-3 py-2.5 pr-2.5 rounded-r-xl bg-emerald-500/[0.06] border-l-2 border-emerald-400/70 space-y-2 animate-in fade-in">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-400">
               <HelpCircle className="w-3.5 h-3.5" />
-              <span>স্মার্ট ব্যাখ্যা:</span>
+              <span>স্মার্ট ব্যাখ্যা</span>
             </div>
 
             {isCorrect ? (
-              <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> +15 XP অর্জিত!
+              <span className="text-[10.5px] font-bold text-amber-400 flex items-center gap-1">
+                <Sparkles className="w-3 h-3" /> +15 XP!
               </span>
             ) : (
               <button
                 type="button"
                 onClick={() => handleSaveToMistakeBox(selectedErrorType)}
                 disabled={savedToMistakes}
-                className={`text-[10px] flex items-center gap-1 px-2 py-0.5 rounded-md border transition-all font-semibold ${
+                className={`text-[10.5px] flex items-center gap-1 px-2 py-0.5 rounded-full transition-all font-bold cursor-pointer ${
                   savedToMistakes
-                    ? "bg-emerald-500/20 border-emerald-500/30 text-emerald-400"
-                    : "bg-rose-500/15 border-rose-500/30 text-rose-300 hover:bg-rose-500/25"
+                    ? "bg-emerald-500/20 text-emerald-400"
+                    : "bg-rose-500/15 text-rose-300 hover:bg-rose-500/25"
                 }`}
               >
                 <BookmarkPlus className="w-3 h-3" />
-                {savedToMistakes ? "মিস্টেক বক্সে যুক্ত ✓" : "মিস্টেক বক্সে রাখুন"}
+                {savedToMistakes ? "মিস্টেক খাতায় যুক্ত ✓" : "মিস্টেক খাতায় রাখুন"}
               </button>
             )}
           </div>
 
-          <div className="text-[11px] text-slate-300 leading-relaxed">
+          <div className="text-xs text-slate-200 leading-relaxed">
             <KaTeXMath math={question.explanation} />
           </div>
 
           {/* PRD Module 5: Error Categorization when wrong */}
           {!isCorrect && (
-            <div className="pt-2 border-t border-slate-800/80">
+            <div className="pt-2 border-t border-white/[0.06]">
               <span className="text-[10px] text-slate-400 block mb-1.5">
                 ভুলের কারণ চিহ্নিত করুন (Error Categorization):
               </span>

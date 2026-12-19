@@ -685,7 +685,7 @@ export default function StudyHub() {
 
   return (
     <div
-      className={`text-slate-100 pb-24 md:pb-8 w-full transition-colors duration-300 min-h-[calc(100vh-4rem)] ${
+      className={`text-slate-100 pb-3 md:pb-8 w-full transition-colors duration-300 min-h-[calc(100vh-4rem)] ${
         isReadMode
           ? readingTheme === "sepia"
             ? "bg-[#1c1814] text-[#f5ead8]"

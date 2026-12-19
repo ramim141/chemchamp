@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import {
   Rotate3d,
   ChevronLeft,
@@ -12,15 +13,18 @@ import {
   Layers,
   Sparkles,
   RotateCcw,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import KaTeXMath from "../common/KaTeXMath";
 
-export default function ReactionFlipCard({ cards = [] }) {
+export default function ReactionFlipCard({ cards = [], hideControls = false }) {
   const [currentIdx, setCurrentIdx] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [viewMode, setViewMode] = useState("focus"); // focus | grid
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [masteredIds, setMasteredIds] = useState(() => {
     try {
       const saved = localStorage.getItem("chemchamp_mastered_flashcards");
@@ -139,87 +143,167 @@ export default function ReactionFlipCard({ cards = [] }) {
 
   return (
     <div className="space-y-4">
-      {/* ১. শীর্ষ কন্ট্রোল বার (সার্চ, ক্যাটাগরি ও ভিউ মোড টগল) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800">
-        {/* সার্চ বার */}
-        <div className="relative flex-1 max-w-sm">
-          <Search className="w-3.5 h-3.5 text-slate-500 absolute top-3 left-3" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="বিক্রিয়ার নাম বা বিকারক খুঁজুন..."
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
-          />
-        </div>
+      {/* ১. ক্লিন বর্ডারলেস সার্চ + ভিউ টগল + ফিল্টার পপআপ ট্রিগার */}
+      {!hideControls && (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-500 absolute top-1/2 -translate-y-1/2 left-3 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="বিক্রিয়ার নাম বা বিকারক খুঁজুন..."
+                className="w-full h-10 bg-slate-900/75 rounded-xl pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500/60"
+              />
+            </div>
 
-        {/* ভিউ মোড ও মাস্টার্ড কাউন্টার */}
-        <div className="flex items-center gap-2 self-end sm:self-auto">
-          <span className="text-[11px] font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-lg">
-            ✓ {masteredIds.length}টি আয়ত্ত
-          </span>
+            <div className="flex items-center p-0.5 bg-slate-900/75 rounded-xl text-xs shrink-0">
+              <button
+                type="button"
+                onClick={() => setViewMode("focus")}
+                className={`w-9 h-9 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
+                  viewMode === "focus"
+                    ? "bg-amber-500 text-slate-950 font-bold shadow-sm"
+                    : "text-slate-400 hover:text-white"
+                }`}
+                title="ফোকাস কার্ড ভিউ"
+                aria-label="ফোকাস ভিউ"
+              >
+                <Layers className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                className={`w-9 h-9 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
+                  viewMode === "grid"
+                    ? "bg-amber-500 text-slate-950 font-bold shadow-sm"
+                    : "text-slate-400 hover:text-white"
+                }`}
+                title="সব কার্ড গ্রিড"
+                aria-label="গ্রিড ভিউ"
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+            </div>
 
-          <div className="flex items-center p-0.5 bg-slate-950 rounded-xl border border-slate-800 text-xs">
-            <button
-              type="button"
-              onClick={() => setViewMode("focus")}
-              className={`p-1.5 rounded-lg flex items-center gap-1 transition-all ${
-                viewMode === "focus"
-                  ? "bg-amber-500 text-slate-950 font-bold shadow-sm"
-                  : "text-slate-400 hover:text-white"
-              }`}
-              title="ফোকাস কার্ড ভিউ"
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline">ফোকাস</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("grid")}
-              className={`p-1.5 rounded-lg flex items-center gap-1 transition-all ${
-                viewMode === "grid"
-                  ? "bg-amber-500 text-slate-950 font-bold shadow-sm"
-                  : "text-slate-400 hover:text-white"
-              }`}
-              title="গ্রিড ভিউ"
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline">সব কার্ড</span>
-            </button>
+            {categories.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setFilterOpen(true)}
+                aria-label="বিক্রিয়া ফিল্টার"
+                className={`h-10 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 shrink-0 cursor-pointer ${
+                  selectedCategory !== "all"
+                    ? "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40"
+                    : "bg-slate-900/75 text-slate-300 hover:text-white"
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">ফিল্টার</span>
+                {selectedCategory !== "all" && (
+                  <span className="w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black flex items-center justify-center">
+                    ১
+                  </span>
+                )}
+              </button>
+            )}
+          </div>
+
+          {/* অ্যাক্টিভ ক্যাটাগরি চিপ + আয়ত্ত কাউন্টার */}
+          <div className="flex items-center justify-between gap-2 px-0.5 text-[11px]">
+            <span className="text-amber-400 font-bold">
+              ✓ {masteredIds.length}টি বিক্রিয়া আয়ত্ত হয়েছে
+            </span>
+            {selectedCategory !== "all" && (
+              <button
+                type="button"
+                onClick={() => setSelectedCategory("all")}
+                className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-bold flex items-center gap-1 cursor-pointer"
+              >
+                <span>{selectedCategory}</span>
+                <span>×</span>
+              </button>
+            )}
           </div>
         </div>
-      </div>
-
-      {/* ২. ক্যাটাগরি ফিল্টার পিলস */}
-      {categories.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">
-          <button
-            type="button"
-            onClick={() => setSelectedCategory("all")}
-            className={`px-3 py-1 rounded-lg font-bold whitespace-nowrap transition-all ${
-              selectedCategory === "all"
-                ? "bg-amber-500 text-slate-950 shadow-sm"
-                : "bg-slate-900 text-slate-400 border border-slate-800 hover:text-white"
-            }`}
-          >
-            সব বিক্রিয়া ({cards.length})
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1 rounded-lg font-semibold whitespace-nowrap transition-all ${
-                selectedCategory === cat
-                  ? "bg-amber-500 text-slate-950 font-bold shadow-sm"
-                  : "bg-slate-900 text-slate-400 border border-slate-800 hover:text-white"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
       )}
+
+      {/* ক্যাটাগরি ফিল্টার বটম-শিট পপআপ */}
+      {filterOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[110] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in"
+            onClick={() => setFilterOpen(false)}
+          >
+            <div
+              className="w-full sm:max-w-md bg-slate-900 border-t sm:border border-white/10 rounded-t-3xl sm:rounded-2xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:p-5 shadow-2xl space-y-5 animate-sheet-up sm:animate-none max-h-[80dvh] flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto shrink-0" />
+
+              <div className="flex items-center justify-between gap-2 shrink-0">
+                <div>
+                  <h4 className="text-sm font-black text-white">ফ্লিপকার্ড ফিল্টার</h4>
+                  <p className="text-[11px] text-slate-400">টপিক অনুযায়ী বিক্রিয়া বাছাই করুন</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFilterOpen(false)}
+                  aria-label="বন্ধ করুন"
+                  className="w-8 h-8 rounded-xl bg-slate-950 text-slate-400 hover:text-white flex items-center justify-center active:scale-90 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto scrollbar-none flex flex-wrap gap-1.5 content-start">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory("all")}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                    selectedCategory === "all"
+                      ? "bg-amber-500 text-slate-950 font-black"
+                      : "bg-slate-950/80 text-slate-300 hover:text-white"
+                  }`}
+                >
+                  সব বিক্রিয়া ({cards.length})
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                      selectedCategory === cat
+                        ? "bg-amber-500 text-slate-950 font-black"
+                        : "bg-slate-950/80 text-slate-300 hover:text-white"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              <div className="pt-3 border-t border-white/[0.08] flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory("all")}
+                  className="px-4 py-2.5 rounded-xl bg-slate-950 text-slate-300 hover:text-white text-xs font-bold active:scale-95 cursor-pointer"
+                >
+                  রিসেট
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterOpen(false)}
+                  className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-400 text-slate-950 text-xs font-black active:scale-[0.98] cursor-pointer"
+                >
+                  কার্ড দেখুন ({filteredCards.length}টি)
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {filteredCards.length === 0 ? (
         <div className="py-16 text-center rounded-2xl bg-slate-900/50 border border-slate-800 p-6 space-y-2">

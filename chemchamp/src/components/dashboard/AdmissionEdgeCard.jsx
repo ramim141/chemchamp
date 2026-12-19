@@ -58,63 +58,47 @@ export default function AdmissionEdgeCard({ totalSolved = 0, accuracy = 88 }) {
   // Fallback: If no content published by admin yet, show Coming Soon
   if (!loading && !hasPublishedContent) {
     return (
-      <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-md relative overflow-hidden">
-        <div className="absolute -top-12 -right-12 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
-              <TrendingUp className="w-5 h-5" />
+      <div className="bg-slate-900/55 border border-white/[0.07] rounded-2xl p-4 sm:p-5 relative overflow-hidden space-y-3.5">
+        <div className="flex items-center gap-2.5">
+          <div className="p-2 rounded-xl bg-amber-500/12 text-amber-400 shrink-0">
+            <TrendingUp className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-sm font-black text-white">
+                অ্যাডমিশন স্পেশাল এজ
+              </h3>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                শীঘ্রই আসছে
+              </span>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm sm:text-base font-bold text-white">
-                  অ্যাডমিশন স্পেশাল এজ (Admission Edge)
-                </h3>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
-                  শীঘ্রই আসছে
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                ২০ বছরের প্রশ্ন ট্রেন্ড ম্যাট্রিক্স, নন-ক্যালকুলেটর হ্যাকস ও -০.২৫ নেগেটিভ মার্কিং ট্র্যাকার
-              </p>
-            </div>
+            <p className="text-xs text-slate-400 mt-0.5">
+              ২০ বছরের প্রশ্ন ট্রেন্ড ও নন-ক্যালকুলেটর হ্যাকস
+            </p>
           </div>
         </div>
 
-        <div className="p-5 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-4">
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-amber-400 shrink-0">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div className="space-y-1">
-              <h4 className="text-xs sm:text-sm font-bold text-white">
-                এডমিন দ্বারা কিউরেটেড অ্যাডমিশন কনটেন্ট শীঘ্রই উন্মুক্ত হচ্ছে
-              </h4>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                বুয়েট, ঢাবি ও মেডিকেল ভর্তি পরীক্ষার বিশ্লেষিত ট্রেন্ড এবং নন-ক্যালকুলেটর ম্যাথ হ্যাকস এডমিন প্যানেল থেকে কিউরেট করা হচ্ছে। খুব শীঘ্রই এটি লাইভ হবে!
-              </p>
-            </div>
-          </div>
+        <div className="pl-3 py-2 border-l-2 border-amber-400/60 bg-amber-500/[0.05] rounded-r-xl text-xs text-slate-300 leading-relaxed">
+          বুয়েট, ঢাবি ও মেডিকেল ভর্তি পরীক্ষার বিশ্লেষিত ট্রেন্ড এবং নন-ক্যালকুলেটর ম্যাথ হ্যাকস খুব শীঘ্রই উন্মুক্ত হবে।
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-md">
+    <div className="bg-slate-900/55 border border-white/[0.07] rounded-2xl p-4 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-3.5">
         <div className="flex items-center gap-2.5">
-          <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
-            <TrendingUp className="w-5 h-5" />
+          <div className="p-2 rounded-xl bg-amber-500/12 text-amber-400 shrink-0">
+            <TrendingUp className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-sm sm:text-base font-bold text-white">
-                অ্যাডমিশন স্পেশাল এজ (Admission Edge)
+              <h3 className="text-sm font-black text-white">
+                অ্যাডমিশন স্পেশাল এজ
               </h3>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center gap-1">
                 <Sparkles className="w-3 h-3" />
                 লাইভ ট্রেন্ডস
               </span>
