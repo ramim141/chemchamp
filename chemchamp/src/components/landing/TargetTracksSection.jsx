@@ -36,7 +36,7 @@ export default function TargetTracksSection({ tracks = DEFAULT_TRACKS }) {
   return (
     <section id="tracks" className="py-16 sm:py-24 px-4 sm:px-6 max-w-6xl mx-auto relative">
       {/* Background glow accent */}
-      <div className="absolute top-1/3 right-1/4 w-[440px] h-[300px] bg-cyan-500/5 blur-[110px] pointer-events-none -z-10" />
+      <div className="absolute top-1/3 right-1/4 w-full max-w-[440px] h-[300px] bg-cyan-500/5 blur-[110px] pointer-events-none -z-10" />
 
       <div className="text-center mb-10 sm:mb-14">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-3.5 py-1 rounded-full">

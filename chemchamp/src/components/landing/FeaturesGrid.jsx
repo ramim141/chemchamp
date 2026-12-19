@@ -46,7 +46,7 @@ export default function FeaturesGrid({ features = DEFAULT_FEATURES }) {
   return (
     <section id="features" className="py-16 sm:py-24 px-4 sm:px-6 max-w-6xl mx-auto relative">
       {/* Subtle Ambient Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[320px] bg-emerald-500/5 blur-[120px] pointer-events-none -z-10" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[560px] h-[320px] bg-emerald-500/5 blur-[120px] pointer-events-none -z-10" />
 
       <div className="text-center mb-12 sm:mb-16">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3.5 py-1 rounded-full">

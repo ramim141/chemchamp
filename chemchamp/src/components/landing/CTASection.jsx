@@ -26,7 +26,7 @@ export default function CTASection({ onStartClick, user }) {
             WebkitMaskImage: "radial-gradient(ellipse 75% 75% at 50% 50%, #000 30%, transparent 100%)",
           }}
         />
-        <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-[480px] h-[280px] bg-gradient-to-b from-emerald-500/20 via-teal-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-full max-w-[480px] h-[280px] bg-gradient-to-b from-emerald-500/20 via-teal-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-16 -right-16 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 max-w-3xl mx-auto space-y-6">

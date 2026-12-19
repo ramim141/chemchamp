@@ -41,7 +41,7 @@ export default function PublicChemistryIndex() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-emerald-500/30 selection:text-emerald-300">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-emerald-500/30 selection:text-emerald-300 pb-24 md:pb-0 overflow-x-clip">
       <Seo
         title="HSC কেমিস্ট্রি অধ্যায়ভিত্তিক পাঠ ও সিলেবাস"
         description="HSC রসায়ন ১ম ও ২য় পত্রের সম্পূর্ণ অধ্যায়ভিত্তিক সিলেবাস নোট, গুরুত্বপূর্ণ সূত্র এবং বিগত বছরের বোর্ড ও এডমিশন স্ট্যান্ডার্ড প্রশ্নব্যাংক।"
@@ -199,7 +199,7 @@ export default function PublicChemistryIndex() {
             <span>HSC ও এডমিশন কেমিস্ট্রি প্রস্তুতি নির্দেশিকা</span>
           </h2>
           <p>
-            এইচএসসি রসায়ন প্রথম ও দ্বিতীয় পত্রে ভালো ফলাফল অর্জন এবং প্রকৌশল ও মেডিকেল ভর্তি পরীক্ষায় সফল হওয়ার জন্য মূল বইয়ের প্রতিটি ধারণার ওপর সুস্পষ্ট দখল থাকা প্রয়োজন। প্রথম পত্রের ক্ষেত্রে পর্যায়বৃত্ত ধর্ম, কোয়ান্টাম সংখ্যা এবং রাসায়নিক পরিবর্তনের সাম্যবস্থা ($K_p$ ও $K_c$) সংক্রান্ত গাণিতিক সমস্যাগুলো সর্বাধিক গুরুত্ব বহন করে। অন্যদিকে দ্বিতীয় পত্রের জৈব রসায়ন অংশে নামীয় বিক্রিয়া ও সমাণুতা এবং পরিমাণগত রসায়ন অংশে টাইট্রেশন ও জারণ-বিজারণ সমতাকরণ অপরিহার্য।
+            এইচএসসি রসায়ন প্রথম ও দ্বিতীয় পত্রে ভালো ফলাফল অর্জন এবং প্রকৌশল ও মেডিকেল ভর্তি পরীক্ষায় সফল হওয়ার জন্য মূল বইয়ের প্রতিটি ধারণার ওপর সুস্পষ্ট দখল থাকা প্রয়োজন। প্রথম পত্রের ক্ষেত্রে পর্যায়বৃত্ত ধর্ম, কোয়ান্টাম সংখ্যা এবং রাসায়নিক পরিবর্তনের সাম্যবস্থা (K<sub>p</sub> ও K<sub>c</sub>) সংক্রান্ত গাণিতিক সমস্যাগুলো সর্বাধিক গুরুত্ব বহন করে। অন্যদিকে দ্বিতীয় পত্রের জৈব রসায়ন অংশে নামীয় বিক্রিয়া ও সমাণুতা এবং পরিমাণগত রসায়ন অংশে টাইট্রেশন ও জারণ-বিজারণ সমতাকরণ অপরিহার্য।
           </p>
           <p>
             ChemChamp প্ল্যাটফর্মের মাধ্যমে শিক্ষার্থীরা কেবল তাত্ত্বিক ধারণাই নয়, বরং রিয়েল ওএমআর শিটে টাইমারযুক্ত মক টেস্ট এবং ভুল প্রশ্নের খাতা (Mistake Box) ব্যবহারের মাধ্যমে তাদের প্রস্তুতিকে শতভাগ নিখুঁত করতে পারে।
@@ -211,6 +211,52 @@ export default function PublicChemistryIndex() {
       <footer className="border-t border-slate-900 py-6 text-center text-xs text-slate-500">
         <p>© 2026 ChemChamp. সর্বস্বত্ব সংরক্ষিত।</p>
       </footer>
+
+      {/* Mobile App Floating Bottom Dock */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] pt-1 pointer-events-none">
+        <div className="max-w-md mx-auto pointer-events-auto bg-slate-900/95 backdrop-blur-2xl border border-white/10 rounded-3xl p-2 shadow-[0_-10px_35px_rgba(0,0,0,0.7),0_8px_24px_rgba(0,0,0,0.5)] ring-1 ring-white/5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1 pl-0.5">
+            <Link
+              to="/"
+              aria-label="হোম"
+              className="p-2.5 rounded-xl text-slate-400 hover:text-emerald-400 active:bg-slate-800/80 transition-all"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setSelectedPaper("1")}
+              className={`px-2.5 py-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                selectedPaper === "1"
+                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/35"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              ১ম পত্র
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedPaper("2")}
+              className={`px-2.5 py-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                selectedPaper === "2"
+                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/35"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              ২য় পত্র
+            </button>
+          </div>
+
+          <Link
+            to="/login"
+            className="flex-1 py-2.5 px-3.5 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500 active:scale-[0.98] text-slate-950 font-black text-xs rounded-2xl shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-1.5 transition-all"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>অ্যাপে প্র্যাকটিস</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

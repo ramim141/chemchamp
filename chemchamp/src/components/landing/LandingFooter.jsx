@@ -15,7 +15,7 @@ export default function LandingFooter() {
   return (
     <footer className="border-t border-slate-800/80 bg-slate-950 text-slate-400 pt-16 pb-12 px-4 sm:px-6 relative overflow-hidden">
       {/* Subtle Ambient Bottom Glow */}
-      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[640px] h-32 bg-emerald-500/5 blur-3xl pointer-events-none -z-10" />
+      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[640px] h-32 bg-emerald-500/5 blur-3xl pointer-events-none -z-10" />
 
       <div className="max-w-6xl mx-auto">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 mb-12">

@@ -52,7 +52,7 @@ export default function Landing() {
   const toggles = landingConfig.sectionToggles || {};
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-emerald-500/30 selection:text-emerald-300 pb-20 md:pb-0 relative">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-emerald-500/30 selection:text-emerald-300 pb-24 md:pb-0 relative overflow-x-clip">
       <Seo
         path="/"
         title="ChemChamp | HSC ও মেডিকেল-ইঞ্জিনিয়ারিং কেমিস্ট্রি লার্নিং প্ল্যাটফর্ম"
@@ -134,8 +134,8 @@ export default function Landing() {
       </Suspense>
 
       {/* Mobile App Floating Bottom Action Dock */}
-      <div className="md:hidden fixed bottom-3 left-3 right-3 z-50 pointer-events-none">
-        <div className="pointer-events-auto bg-slate-900/95 backdrop-blur-xl border border-slate-800/90 rounded-2xl p-2 shadow-2xl shadow-black/70 flex items-center justify-between gap-2">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] pt-1 pointer-events-none">
+        <div className="max-w-md mx-auto pointer-events-auto bg-slate-900/95 backdrop-blur-2xl border border-white/10 rounded-3xl p-2 shadow-[0_-10px_35px_rgba(0,0,0,0.7),0_8px_24px_rgba(0,0,0,0.5)] ring-1 ring-white/5 flex items-center justify-between gap-2">
           {/* Quick Anchor Jumps */}
           <div className="flex items-center gap-1 pl-0.5">
             {toggles.showFeatures !== false && (

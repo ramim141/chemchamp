@@ -464,6 +464,7 @@ html[data-theme="light"] .landing-card:hover {
 
   /* Hide vertical scrollbar track on mobile for native app cleanliness */
   html {
+    overflow-y: auto;
     scrollbar-gutter: auto;
   }
   ::-webkit-scrollbar {

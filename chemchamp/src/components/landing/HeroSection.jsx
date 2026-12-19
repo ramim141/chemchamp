@@ -155,7 +155,7 @@ export default function HeroSection() {
       />
 
       {/* Layered Ambient Spotlights */}
-      <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[420px] sm:w-[760px] md:w-[1040px] h-[420px] bg-gradient-to-b from-emerald-500/18 via-teal-500/10 to-transparent blur-3xl pointer-events-none -z-10" />
+      <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-full max-w-[420px] sm:max-w-[760px] md:max-w-[1040px] h-[420px] bg-gradient-to-b from-emerald-500/18 via-teal-500/10 to-transparent blur-3xl pointer-events-none -z-10" />
       <div className="absolute top-32 -right-24 w-72 h-72 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none -z-10 hidden lg:block" />
 
       <div className="max-w-6xl mx-auto">
@@ -344,7 +344,7 @@ export default function HeroSection() {
                         </div>
 
                         {!heroFlipped ? (
-                          <div className="py-3.5 px-2 rounded-xl bg-slate-900/70 border border-slate-800/70 text-center">
+                          <div className="py-3.5 px-2 rounded-xl bg-slate-900/70 border border-slate-800/70 text-center overflow-x-auto scrollbar-none">
                             <span className="text-[10px] text-slate-400 block mb-1.5">
                               বিক্রিয়ক ও শর্ত ({currentRx.exam})
                             </span>
@@ -355,7 +355,7 @@ export default function HeroSection() {
                             />
                           </div>
                         ) : (
-                          <div className="py-3 px-2 rounded-xl bg-emerald-950/30 border border-emerald-500/35 text-center animate-in fade-in duration-200">
+                          <div className="py-3 px-2 rounded-xl bg-emerald-950/30 border border-emerald-500/35 text-center animate-in fade-in duration-200 overflow-x-auto scrollbar-none">
                             <span className="text-[10px] text-emerald-400 font-bold block mb-1.5">
                               ✓ {currentRx.productLabel}
                             </span>
@@ -564,16 +564,16 @@ export default function HeroSection() {
             return (
               <div
                 key={item.value}
-                className="landing-card p-4 rounded-2xl bg-slate-900/75 border border-slate-800/80 hover:border-emerald-500/35 flex items-center gap-3.5"
+                className="landing-card p-3.5 sm:p-4 rounded-2xl bg-slate-900/75 border border-slate-800/80 hover:border-emerald-500/35 flex flex-col sm:flex-row items-start sm:items-center gap-2.5 sm:gap-3.5"
               >
-                <div className="w-10 h-10 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0">
                   <Icon className={`w-4 h-4 sm:w-5 sm:h-5 ${item.color}`} />
                 </div>
-                <div className="min-w-0">
-                  <div className="text-sm sm:text-base font-black text-white leading-tight truncate">
+                <div className="min-w-0 w-full">
+                  <div className="text-[13px] sm:text-base font-black text-white leading-tight">
                     {item.value}
                   </div>
-                  <div className="text-[11px] text-slate-400 leading-snug mt-0.5 truncate">
+                  <div className="text-[11px] text-slate-400 leading-snug mt-0.5 line-clamp-2">
                     {item.label}
                   </div>
                 </div>

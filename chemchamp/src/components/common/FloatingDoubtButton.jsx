@@ -220,7 +220,9 @@ export default function FloatingDoubtButton() {
       ) : (
         <div
           className={`floating-doubt-container fixed ${
-            navVisible ? "bottom-20" : "bottom-5"
+            navVisible
+              ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))]"
+              : "bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))]"
           } md:bottom-7 right-4 sm:right-6 z-40 group transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`}
         >
           <div className="relative flex items-center">

@@ -95,7 +95,7 @@ export default function PublicChapterDetail() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-emerald-500/30 selection:text-emerald-300">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-emerald-500/30 selection:text-emerald-300 pb-24 md:pb-0 overflow-x-clip">
       <Seo
         title={chapter.metaTitle}
         description={chapter.metaDescription}
@@ -106,33 +106,34 @@ export default function PublicChapterDetail() {
 
       {/* Header / Navbar */}
       <header className="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition">
-              <Sparkles className="w-5 h-5" />
+        <div className="max-w-5xl mx-auto px-3 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-2">
+          <Link to="/" className="flex items-center gap-2 sm:gap-2.5 group min-w-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition shrink-0">
+              <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <span className="font-black text-lg text-slate-100 tracking-tight">ChemChamp</span>
-              <span className="text-[10px] text-emerald-400 font-semibold ml-1.5 uppercase px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
+            <div className="min-w-0 flex items-center">
+              <span className="font-black text-base sm:text-lg text-slate-100 tracking-tight truncate">ChemChamp</span>
+              <span className="hidden sm:inline-block text-[10px] text-emerald-400 font-semibold ml-1.5 uppercase px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 shrink-0">
                 SEO Library
               </span>
             </div>
           </Link>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <ThemeToggle />
             <Link
               to="/chemistry"
-              className="text-xs sm:text-sm text-slate-300 hover:text-emerald-400 transition flex items-center gap-1.5 font-medium"
+              className="text-xs sm:text-sm text-slate-300 hover:text-emerald-400 transition flex items-center gap-1 font-medium px-2 py-1.5 rounded-lg bg-slate-900/70 sm:bg-transparent border border-slate-800 sm:border-transparent"
             >
-              <ArrowLeft className="w-4 h-4" />
-              <span>সকল অধ্যায়</span>
+              <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="hidden min-[380px]:inline">সকল অধ্যায়</span>
             </Link>
             <Link
               to="/login"
-              className="px-3.5 py-1.5 text-xs sm:text-sm rounded-lg bg-emerald-500 text-slate-950 font-bold hover:bg-emerald-400 transition"
+              className="px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm rounded-xl bg-emerald-500 text-slate-950 font-bold hover:bg-emerald-400 transition whitespace-nowrap"
             >
-              লগইন / প্র্যাকটিস
+              <span className="sm:hidden">লগইন</span>
+              <span className="hidden sm:inline">লগইন / প্র্যাকটিস</span>
             </Link>
           </div>
         </div>
@@ -498,6 +499,49 @@ export default function PublicChapterDetail() {
           </div>
         </div>
       </footer>
+
+      {/* Mobile App Floating Chapter Dock */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] pt-1 pointer-events-none">
+        <div className="max-w-md mx-auto pointer-events-auto bg-slate-900/95 backdrop-blur-2xl border border-white/10 rounded-3xl p-2 shadow-[0_-10px_35px_rgba(0,0,0,0.7),0_8px_24px_rgba(0,0,0,0.5)] ring-1 ring-white/5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1">
+            {prevChapter ? (
+              <Link
+                to={`/chemistry/${prevChapter.slug}`}
+                aria-label="পূর্ববর্তী অধ্যায়"
+                className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-slate-300 hover:text-emerald-400 active:scale-95 transition-all"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </Link>
+            ) : (
+              <Link
+                to="/chemistry"
+                aria-label="সকল অধ্যায়"
+                className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-slate-300 hover:text-emerald-400 active:scale-95 transition-all"
+              >
+                <BookOpen className="w-4 h-4" />
+              </Link>
+            )}
+            {nextChapter && (
+              <Link
+                to={`/chemistry/${nextChapter.slug}`}
+                aria-label="পরবর্তী অধ্যায়"
+                className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-slate-300 hover:text-emerald-400 active:scale-95 transition-all"
+              >
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            )}
+          </div>
+
+          <Link
+            to="/login"
+            className="flex-1 py-2.5 px-3.5 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500 active:scale-[0.98] text-slate-950 font-black text-xs rounded-2xl shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-1.5 transition-all"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>অ্যাপে প্র্যাকটিস করুন</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

@@ -107,12 +107,12 @@ const AppLayout = () => {
   const isMainTab = STUDENT_MAIN_TABS.some((tab) => tab.path === currentPath);
 
   return (
-    <div className="relative min-h-screen bg-slate-950 flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+    <div className="relative min-h-screen bg-slate-950 flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200 overflow-x-clip">
       {/* Premium Ambient Atmospheric Glow Background */}
       <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_50%_at_50%_-10%,rgba(16,185,129,0.08),transparent_70%),radial-gradient(ellipse_60%_50%_at_100%_100%,rgba(99,102,241,0.05),transparent_60%)] z-0" />
       <div className="relative z-10 flex flex-col min-h-screen">
         <DesktopNavbar />
-        <main className="flex-1 flex flex-col">
+        <main className="flex-1 flex flex-col pb-24 md:pb-0">
           {STUDENT_MAIN_TABS.map(({ path, Component }) => {
             if (!visitedTabs.has(path)) return null;
             const isActive = currentPath === path;

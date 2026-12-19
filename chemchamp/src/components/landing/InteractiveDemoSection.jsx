@@ -415,7 +415,7 @@ export default function InteractiveDemoSection({ demoConfig = DEFAULT_DEMO_CONFI
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: "easeOut" }}
-              className="max-w-3xl mx-auto p-6 sm:p-8 rounded-3xl bg-slate-950/90 border border-slate-800 shadow-2xl space-y-6"
+              className="max-w-3xl mx-auto p-4 sm:p-8 rounded-3xl bg-slate-950/90 border border-slate-800 shadow-2xl space-y-5 sm:space-y-6"
             >
               {/* Header Badge */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
@@ -486,38 +486,38 @@ export default function InteractiveDemoSection({ demoConfig = DEFAULT_DEMO_CONFI
                 <span className="text-xs font-bold text-slate-300 block">
                   🧪 বাহ্যিক এসিড বা ক্ষার যোগ করে বাফার ক্ষমতা পরীক্ষা করুন:
                 </span>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="flex overflow-x-auto scrollbar-none gap-2 pb-1 -mx-1 px-1 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3">
                   <button
                     type="button"
                     onClick={() => setAddedStress("acid")}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    className={`py-2.5 px-3.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shrink-0 whitespace-nowrap sm:whitespace-normal active:scale-95 ${
                       addedStress === "acid"
                         ? "bg-rose-500/20 border-rose-500 text-rose-300 font-black shadow-md"
                         : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
                     }`}
                   >
-                    + ০.০২ M HCl (তীব্র এসিড)
+                    + ০.০২ M HCl (এসিড)
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setAddedStress("base")}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    className={`py-2.5 px-3.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shrink-0 whitespace-nowrap sm:whitespace-normal active:scale-95 ${
                       addedStress === "base"
                         ? "bg-teal-500/20 border-teal-500 text-teal-300 font-black shadow-md"
                         : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
                     }`}
                   >
-                    + ০.০২ M NaOH (তীব্র ক্ষার)
+                    + ০.০২ M NaOH (ক্ষার)
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setAddedStress(null)}
-                    className="py-2 px-3 rounded-xl text-xs font-bold bg-slate-900 border border-slate-800 text-slate-400 hover:text-white flex items-center justify-center gap-1 cursor-pointer"
+                    className="py-2.5 px-3.5 rounded-xl text-xs font-bold bg-slate-900 border border-slate-800 text-slate-400 hover:text-white flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap active:scale-95"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>রিসেট বাফার</span>
+                    <span>রিসেট</span>
                   </button>
                 </div>
               </div>
@@ -576,13 +576,15 @@ export default function InteractiveDemoSection({ demoConfig = DEFAULT_DEMO_CONFI
               </div>
 
               {/* KaTeX Step Breakdown */}
-              <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 text-center text-xs">
+              <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 text-center text-xs overflow-x-auto scrollbar-none">
                 <span className="text-[10px] text-slate-400 block mb-1">প্রযুক্ত সমীকরণ:</span>
-                <KaTeXMath
-                  math={`\\text{pH} = \\text{pK}_a + \\log_{10}\\left(\\frac{[\\text{CH}_3\\text{COONa}]}{[\\text{CH}_3\\text{COOH}]}\\right) = 4.74 + \\log_{10}\\left(\\frac{${bufferSaltConc}}{${bufferAcidConc}}\\right) = ${initialBufferPH}`}
-                  block
-                  className="text-xs sm:text-sm text-emerald-300 font-bold"
-                />
+                <div className="inline-block min-w-full">
+                  <KaTeXMath
+                    math={`\\text{pH} = \\text{pK}_a + \\log_{10}\\left(\\frac{[\\text{CH}_3\\text{COONa}]}{[\\text{CH}_3\\text{COOH}]}\\right) = 4.74 + \\log_{10}\\left(\\frac{${bufferSaltConc}}{${bufferAcidConc}}\\right) = ${initialBufferPH}`}
+                    block
+                    className="text-[11px] sm:text-sm text-emerald-300 font-bold"
+                  />
+                </div>
               </div>
             </motion.div>
           )}
@@ -597,7 +599,7 @@ export default function InteractiveDemoSection({ demoConfig = DEFAULT_DEMO_CONFI
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: "easeOut" }}
-              className="max-w-3xl mx-auto p-6 sm:p-8 rounded-3xl bg-slate-950/90 border border-slate-800 shadow-2xl space-y-6"
+              className="max-w-3xl mx-auto p-4 sm:p-8 rounded-3xl bg-slate-950/90 border border-slate-800 shadow-2xl space-y-5 sm:space-y-6"
             >
               {/* Header */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
@@ -720,12 +722,14 @@ export default function InteractiveDemoSection({ demoConfig = DEFAULT_DEMO_CONFI
               </div>
 
               {/* Formula & Calculation Box */}
-              <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 text-center text-xs">
-                <KaTeXMath
-                  math={`E_{\\text{cell}} = E^\\circ - \\frac{0.0591}{${currentCell.n}} \\log_{10}\\left(\\frac{${anodeConc}}{${cathodeConc}}\\right) = ${currentCell.e0} - \\left(\\frac{0.0591}{${currentCell.n}}\\right)(${nernstData.logQ}) = ${nernstData.eCell} \\text{ V}`}
-                  block
-                  className="text-xs sm:text-sm text-cyan-300 font-bold"
-                />
+              <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 text-center text-xs overflow-x-auto scrollbar-none">
+                <div className="inline-block min-w-full">
+                  <KaTeXMath
+                    math={`E_{\\text{cell}} = E^\\circ - \\frac{0.0591}{${currentCell.n}} \\log_{10}\\left(\\frac{${anodeConc}}{${cathodeConc}}\\right) = ${currentCell.e0} - \\left(\\frac{0.0591}{${currentCell.n}}\\right)(${nernstData.logQ}) = ${nernstData.eCell} \\text{ V}`}
+                    block
+                    className="text-[11px] sm:text-sm text-cyan-300 font-bold"
+                  />
+                </div>
               </div>
             </motion.div>
           )}
@@ -740,7 +744,7 @@ export default function InteractiveDemoSection({ demoConfig = DEFAULT_DEMO_CONFI
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: "easeOut" }}
-              className="max-w-3xl mx-auto p-6 sm:p-8 rounded-3xl bg-slate-950/90 border border-slate-800 shadow-2xl space-y-6"
+              className="max-w-3xl mx-auto p-4 sm:p-8 rounded-3xl bg-slate-950/90 border border-slate-800 shadow-2xl space-y-5 sm:space-y-6"
             >
               {/* Header */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
@@ -916,7 +920,7 @@ export default function InteractiveDemoSection({ demoConfig = DEFAULT_DEMO_CONFI
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: "easeOut" }}
-              className="max-w-3xl mx-auto p-6 sm:p-8 rounded-3xl bg-slate-950/90 border border-slate-800 shadow-2xl space-y-6"
+              className="max-w-3xl mx-auto p-4 sm:p-8 rounded-3xl bg-slate-950/90 border border-slate-800 shadow-2xl space-y-5 sm:space-y-6"
             >
               {/* Header */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
@@ -994,13 +998,15 @@ export default function InteractiveDemoSection({ demoConfig = DEFAULT_DEMO_CONFI
                 </div>
 
                 {/* Equation Box */}
-                <div className="py-4 px-3 bg-slate-950 rounded-xl border border-slate-800/80 text-center">
+                <div className="py-4 px-3 bg-slate-950 rounded-xl border border-slate-800/80 text-center overflow-x-auto scrollbar-none">
                   <span className="text-[10px] text-slate-500 block mb-1">বিক্রিয়া সমীকরণ:</span>
-                  <KaTeXMath
-                    math={`${currentStepData.reactant} \\xrightarrow{${currentStepData.reagent}} ${currentStepData.product}`}
-                    block
-                    className="text-xs sm:text-sm text-purple-300 font-bold"
-                  />
+                  <div className="inline-block min-w-full">
+                    <KaTeXMath
+                      math={`${currentStepData.reactant} \\xrightarrow{${currentStepData.reagent}} ${currentStepData.product}`}
+                      block
+                      className="text-[11px] sm:text-sm text-purple-300 font-bold"
+                    />
+                  </div>
                 </div>
 
                 {/* Conditions & Mechanism Notes */}
