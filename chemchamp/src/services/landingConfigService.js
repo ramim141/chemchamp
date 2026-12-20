@@ -72,7 +72,7 @@ export const DEFAULT_TRACKS = [
   {
     id: "engineering",
     title: "ইঞ্জিনিয়ারিং রসায়ন",
-    subtitle: "BUET, CKREUT, MIST ও আইআইটি স্ট্যান্ডার্ড",
+    subtitle: "BUET, CKRUET, MIST ও আইআইটি স্ট্যান্ডার্ড",
     badge: "কনসেপচুয়াল ও রিটেন",
     accentColor: "from-amber-500 to-orange-400",
     borderGlow: "border-amber-500/30 hover:border-amber-500/60",

@@ -37,7 +37,7 @@ export default function LandingNavbar({ toggles = {} }) {
     { name: "কেমিস্ট্রি পাঠ", href: "/chemistry", isRouterLink: true },
     toggles.showFeatures !== false && { name: "ফিচারসমূহ", href: "#features" },
     toggles.showTracks !== false && { name: "টার্গেট ট্র্যাক", href: "#tracks" },
-    toggles.showDemo !== false && { name: "লাইভ ডেমো", href: "#demo" },
+    { name: "লাইভ প্রিভিউ", href: "#product-showcase" },
     toggles.showSyllabus !== false && { name: "সিলেবাস", href: "#syllabus" },
     Boolean(toggles.showTestimonials) && { name: "সাফল্যের গল্প", href: "#testimonials" },
     toggles.showFAQ !== false && { name: "প্রশ্নোত্তর", href: "#faq" },
@@ -46,23 +46,23 @@ export default function LandingNavbar({ toggles = {} }) {
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 transition-all duration-300 pt-2.5 sm:pt-3.5 px-3 sm:px-6">
       <div
-        className={`max-w-6xl mx-auto rounded-2xl px-3.5 sm:px-5 h-14 sm:h-16 flex items-center justify-between transition-all duration-300 backdrop-blur-xl border ${
+        className={`max-w-6xl mx-auto rounded-xl px-3.5 sm:px-5 h-14 sm:h-15 flex items-center justify-between transition-all duration-300 backdrop-blur-xl border ${
           scrolled
-            ? "bg-slate-950/90 border-slate-800/90 shadow-2xl shadow-black/50"
-            : "bg-slate-950/70 border-slate-800/60 shadow-lg shadow-black/20"
+            ? "bg-slate-950/92 border-slate-800 shadow-lg shadow-black/25"
+            : "bg-slate-950/75 border-slate-800/70 shadow-sm"
         }`}
       >
         {/* Brand Logo */}
         <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-          <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-emerald-500 via-teal-400 to-cyan-400 flex items-center justify-center text-slate-950 shadow-md shadow-emerald-500/25 group-hover:scale-105 transition-transform">
-            <FlaskConical className="w-4 h-4 sm:w-[18px] sm:h-[18px] stroke-[2.5]" />
+          <div className="relative w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-slate-950 transition-transform group-hover:scale-105">
+            <FlaskConical className="w-4 h-4 stroke-[2.5]" />
           </div>
           <div className="leading-tight">
             <div className="flex items-center gap-1.5">
-              <span className="text-sm sm:text-base font-black tracking-tight text-white group-hover:text-emerald-400 transition-colors">
+              <span className="text-sm sm:text-[15px] font-black tracking-tight text-white group-hover:text-emerald-400 transition-colors">
                 ChemChamp
               </span>
-              <span className="text-[9px] uppercase font-extrabold tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.5 rounded-md">
+              <span className="text-[9px] uppercase font-extrabold tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded">
                 PRO
               </span>
             </div>
@@ -73,7 +73,7 @@ export default function LandingNavbar({ toggles = {} }) {
         </Link>
 
         {/* Desktop Links */}
-        <div className="hidden lg:flex items-center gap-0.5 bg-slate-900/70 p-1 rounded-xl border border-slate-800/70">
+        <div className="hidden lg:flex items-center gap-0.5">
           {navLinks.map((link) =>
             link.isRouterLink ? (
               <Link
@@ -87,7 +87,7 @@ export default function LandingNavbar({ toggles = {} }) {
               <a
                 key={link.name}
                 href={link.href}
-                className="text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/70 px-3 py-1.5 rounded-lg transition-all"
+                className="text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 px-3 py-1.5 rounded-lg transition-all"
               >
                 {link.name}
               </a>
@@ -100,7 +100,7 @@ export default function LandingNavbar({ toggles = {} }) {
           <ThemeToggle />
           <button
             onClick={handleAction}
-            className="flex items-center gap-1.5 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500 hover:from-emerald-400 hover:to-teal-300 text-slate-950 text-xs font-black py-2.5 px-4 rounded-xl shadow-md shadow-emerald-500/20 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+            className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black py-2 px-4 rounded-lg transition-colors active:scale-[0.98] cursor-pointer"
           >
             {user ? (
               <>
@@ -116,20 +116,22 @@ export default function LandingNavbar({ toggles = {} }) {
           </button>
         </div>
 
-        {/* Mobile quick action + drawer toggle */}
-        <div className="flex md:hidden items-center gap-1.5">
-          <ThemeToggle className="!w-8 !h-8 !rounded-lg" />
+        {/* Mobile quick action + drawer toggle (Zero overflow on narrow screens) */}
+        <div className="flex md:hidden items-center gap-2 shrink-0">
+          <ThemeToggle className="!w-8 !h-8 !rounded-xl" />
           <button
+            type="button"
             onClick={handleAction}
-            className="text-[11px] font-black bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 px-3 py-1.5 rounded-lg shadow-sm shadow-emerald-500/20 flex items-center gap-1 active:scale-95 cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-xs font-black bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-3 py-1.5 rounded-xl shadow-sm active:scale-95 cursor-pointer"
           >
             <span>{user ? "ড্যাশবোর্ড" : "শুরু করুন"}</span>
-            <ChevronRight className="w-3 h-3" />
+            <ChevronRight className="w-3.5 h-3.5" />
           </button>
 
           <button
+            type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-1.5 text-slate-300 hover:text-white rounded-lg bg-slate-900 border border-slate-800 active:scale-95 cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center text-slate-300 hover:text-white rounded-xl bg-slate-900 border border-slate-800 active:scale-95 cursor-pointer shrink-0"
             aria-label="মেনু"
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}

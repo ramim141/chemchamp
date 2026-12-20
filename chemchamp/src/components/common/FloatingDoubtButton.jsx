@@ -18,12 +18,14 @@ import { db } from "../../services/firebase";
 import { useAuth } from "../../context/AuthContext";
 import { uploadToImgBB } from "../../utils/imgbb";
 import { soundService } from "../../services/soundService";
+import { cacheService } from "../../services/cacheService";
 
 const CHAPTER_OPTIONS = [
   "গুণগত রসায়ন (১ম পত্র)",
   "মৌলের পর্যায়বৃত্ত ধর্ম ও রাসায়নিক বন্ধন (১ম পত্র)",
   "রাসায়নিক পরিবর্তন ও বাফার (১ম পত্র)",
-  "পরিবেশ রসায়ন ও গ্যাস সূত্র (১ম পত্র)",
+  "কর্মমুখী রসায়ন (১ম পত্র)",
+  "পরিবেশ রসায়ন ও গ্যাস সূত্র (২য় পত্র)",
   "জৈব রসায়ন ও নামীয় বিক্রিয়া (২য় পত্র)",
   "পরিমাণগত রসায়ন ও টাইট্রেশন (২য় পত্র)",
   "তড়িৎ রসায়ন ও নের্নস্ট সূত্র (২য় পত্র)",
@@ -180,6 +182,11 @@ export default function FloatingDoubtButton() {
 
       await addDoc(collection(db, "doubtBox"), doubtPayload);
 
+      // Clear cached doubt list so Profile Doubt Box shows the new submission immediately
+      if (user?.uid) {
+        cacheService.remove?.(`user_doubts_${user.uid}`).catch(() => {});
+      }
+
       soundService.playCorrect();
       setSubmittedSuccess(true);
       setDoubtText("");
@@ -259,34 +266,35 @@ export default function FloatingDoubtButton() {
       {/* Popup Form Modal (Native Bottom Sheet on Mobile, Centered Modal on Desktop) */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+          className="fixed inset-0 z-[100] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
           onClick={handleClose}
         >
           <div
-            className="bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-lg shadow-2xl relative sm:my-6 overflow-hidden flex flex-col max-h-[92dvh] animate-sheet-up sm:animate-none"
+            className="bg-slate-900 border-t sm:border border-slate-800 rounded-t-[28px] sm:rounded-[24px] w-full max-w-md shadow-2xl relative overflow-hidden flex flex-col max-h-[90dvh] animate-sheet-up sm:animate-none"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Mobile Drag Handle */}
-            <div className="sm:hidden pt-2.5 pb-1 bg-slate-950/60 flex justify-center">
-              <div className="w-10 h-1 rounded-full bg-slate-700" />
+            <div className="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0">
+              <div className="w-10 h-1 rounded-full bg-slate-700/70" />
             </div>
-            {/* Header */}
-            <div className="p-4 sm:p-5 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+
+            {/* Clean Non-Cramped Header */}
+            <div className="px-4 sm:px-5 pt-2.5 sm:pt-4 pb-3.5 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
                   <Camera className="w-5 h-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm sm:text-base font-bold text-white">
-                      স্যারের কাছে ওয়ান-ক্লিক ডাউট বক্স
+                    <h3 className="text-sm sm:text-base font-black text-slate-50 truncate">
+                      স্যারের ডাউট বক্স
                     </h3>
-                    <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 whitespace-nowrap shrink-0">
                       ২৪ ঘণ্টা সাপোর্ট
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    খাতার ম্যাথ বা বিক্রিয়ার ছবি তুলে সরাসরি আপলোড করুন
+                  <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                    খাতার ম্যাথ বা বিক্রিয়ার ছবি তুলে সরাসরি পাঠান
                   </p>
                 </div>
               </div>
@@ -295,7 +303,8 @@ export default function FloatingDoubtButton() {
                 type="button"
                 onClick={handleClose}
                 disabled={isSubmitting}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                aria-label="বন্ধ করুন"
+                className="w-8 h-8 rounded-full bg-slate-950 border border-slate-800 text-slate-400 hover:text-slate-100 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -304,147 +313,158 @@ export default function FloatingDoubtButton() {
             {/* Success State */}
             {submittedSuccess ? (
               <div className="p-8 text-center space-y-3 animate-in zoom-in-95">
-                <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto shadow-inner">
-                  <CheckCircle2 className="w-8 h-8 fill-emerald-500/20" />
+                <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-8 h-8" />
                 </div>
-                <h4 className="text-base font-bold text-white">
-                  আপনার ডাউট সফলভাবে জমা হয়েছে! 🎉
+                <h4 className="text-base font-black text-slate-50">
+                  ডাউট সফলভাবে জমা হয়েছে! 🎉
                 </h4>
-                <p className="text-xs text-slate-300 max-w-sm mx-auto leading-relaxed">
-                  স্যার প্রশ্নটি রিভিউ করে প্রোফাইলের ডাউট সেকশনে সমাধান বা ভয়েস নোট পাঠিয়ে দেবেন।
+                <p className="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">
+                  স্যার প্রশ্নটি রিভিউ করে প্রোফাইলের ডাউট বক্সে লিখিত বা ভয়েস সমাধান পাঠিয়ে দেবেন।
                 </p>
               </div>
             ) : (
-              /* Form */
-              <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4 text-xs">
-                {errorMessage && (
-                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
-                    <span>{errorMessage}</span>
-                  </div>
-                )}
-
-                {/* Chapter Selection */}
-                <div>
-                  <label className="text-[11px] font-bold text-slate-300 uppercase block mb-1.5">
-                    টপিক বা অধ্যায় নির্বাচন করুন *
-                  </label>
-                  <select
-                    value={chapter}
-                    onChange={(e) => setChapter(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 transition-colors"
-                  >
-                    {CHAPTER_OPTIONS.map((ch, idx) => (
-                      <option key={idx} value={ch}>
-                        {ch}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Question Description */}
-                <div>
-                  <label className="text-[11px] font-bold text-slate-300 uppercase block mb-1.5">
-                    প্রশ্নের বিবরণ ও কনফিউশন *
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={doubtText}
-                    onChange={(e) => setDoubtText(e.target.value)}
-                    placeholder="যেমন: এই বিক্রিয়ায় মেকানিজম বা বাফার দ্রবণের এই ম্যাথে কোন সূত্রে মান বসালে উত্তর মিলবে? বিস্তারিত লিখুন..."
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 transition-colors resize-none leading-relaxed"
-                  />
-                </div>
-
-                {/* Photo Upload with Camera / File selector */}
-                <div>
-                  <label className="text-[11px] font-bold text-slate-300 uppercase block mb-1.5">
-                    খাতার ছবি বা স্ক্রিনশট (ঐচ্ছিক কিন্তু বাঞ্ছনীয়)
-                  </label>
-
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    accept="image/*"
-                    onChange={handleFileChange}
-                    className="hidden"
-                  />
-
-                  {previewUrl ? (
-                    <div className="relative rounded-xl overflow-hidden border border-emerald-500/40 bg-slate-950 p-2 group">
-                      <img
-                        src={previewUrl}
-                        alt="Preview"
-                        className="max-h-48 w-full object-contain rounded-lg bg-black/40"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleClearFile}
-                        className="absolute top-3 right-3 p-1.5 rounded-lg bg-rose-500/90 text-white hover:bg-rose-600 transition-colors shadow-md"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                      <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1.5 px-1">
-                        <span className="truncate">{selectedFile?.name}</span>
-                        <span className="text-emerald-400 font-bold">ছবি সংযুক্ত হয়েছে ✓</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div
-                      onClick={() => fileInputRef.current?.click()}
-                      className="border-2 border-dashed border-slate-800 hover:border-emerald-500/50 bg-slate-950/60 rounded-xl p-4 text-center cursor-pointer transition-all hover:bg-slate-950 group"
-                    >
-                      <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 group-hover:text-emerald-400 flex items-center justify-center mx-auto mb-2 transition-colors">
-                        <Upload className="w-4 h-4" />
-                      </div>
-                      <p className="text-xs font-semibold text-slate-200 group-hover:text-emerald-300 transition-colors">
-                        খাতার ছবি তুলুন অথবা গ্যালারি থেকে সিলেক্ট করুন
-                      </p>
-                      <p className="text-[10px] text-slate-500 mt-1">
-                        PNG, JPG, WebP (সর্বোচ্চ ৫ MB)
-                      </p>
+              /* Scrollable Form Body + Sticky Submit Footer */
+              <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
+                <div className="p-4 sm:p-5 space-y-4 text-xs overflow-y-auto flex-1">
+                  {errorMessage && (
+                    <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 font-semibold flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{errorMessage}</span>
                     </div>
                   )}
-                </div>
 
-                {/* Urgency Selector */}
-                <div className="flex items-center justify-between pt-1">
-                  <span className="text-[11px] font-semibold text-slate-400">
-                    প্রায়োরিটি:
-                  </span>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setUrgency("normal")}
-                      className={`px-3 py-1 rounded-lg text-[11px] font-bold border transition-all ${
-                        urgency === "normal"
-                          ? "bg-slate-800 text-white border-slate-700"
-                          : "bg-slate-950 text-slate-400 border-slate-850"
-                      }`}
+                  {/* Chapter Selection */}
+                  <div>
+                    <label className="text-xs font-bold text-slate-300 block mb-1.5">
+                      অধ্যায় নির্বাচন করুন <span className="text-rose-400">*</span>
+                    </label>
+                    <select
+                      value={chapter}
+                      onChange={(e) => setChapter(e.target.value)}
+                      className="w-full h-11 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 text-sm text-slate-100 focus:outline-none transition-colors"
                     >
-                      সাধারণ
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setUrgency("urgent")}
-                      className={`px-3 py-1 rounded-lg text-[11px] font-bold border flex items-center gap-1 transition-all ${
-                        urgency === "urgent"
-                          ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
-                          : "bg-slate-950 text-slate-400 border-slate-850"
-                      }`}
-                    >
-                      <Flame className="w-3 h-3 text-rose-400 fill-rose-400" />
-                      <span>জরুরি (পরীক্ষা আসন্ন)</span>
-                    </button>
+                      {CHAPTER_OPTIONS.map((ch, idx) => (
+                        <option key={idx} value={ch}>
+                          {ch}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Question Description */}
+                  <div>
+                    <label className="text-xs font-bold text-slate-300 block mb-1.5">
+                      প্রশ্নের বিবরণ ও কনফিউশন <span className="text-rose-400">*</span>
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={doubtText}
+                      onChange={(e) => setDoubtText(e.target.value)}
+                      placeholder="যেমন: এই বিক্রিয়ার মেকানিজম বা বাফার দ্রবণের অঙ্কে কোন সূত্রে মান বসালে উত্তর মিলবে?"
+                      className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl p-3.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none transition-colors resize-none leading-relaxed"
+                    />
+                  </div>
+
+                  {/* Photo Upload */}
+                  <div>
+                    <label className="text-xs font-bold text-slate-300 block mb-1.5">
+                      খাতার ছবি বা স্ক্রিনশট{" "}
+                      <span className="text-slate-400 font-normal">(ঐচ্ছিক)</span>
+                    </label>
+
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      accept="image/*"
+                      onChange={handleFileChange}
+                      className="hidden"
+                    />
+
+                    {previewUrl ? (
+                      <div className="relative rounded-2xl overflow-hidden border border-emerald-500/40 bg-slate-950 p-2">
+                        <img
+                          src={previewUrl}
+                          alt="Preview"
+                          className="max-h-40 w-full object-contain rounded-xl bg-black/20"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleClearFile}
+                          aria-label="ছবি মুছুন"
+                          className="absolute top-3 right-3 w-7 h-7 rounded-full bg-rose-500 text-white hover:bg-rose-600 flex items-center justify-center shadow-md cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                        <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1.5 px-1">
+                          <span className="truncate max-w-[65%]">{selectedFile?.name}</span>
+                          <span className="text-emerald-400 font-bold shrink-0">সংযুক্ত ✓</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="w-full border-2 border-dashed border-slate-800 hover:border-emerald-500/50 bg-slate-950/60 hover:bg-slate-950 rounded-2xl p-4 text-center cursor-pointer transition-all group"
+                      >
+                        <div className="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 group-hover:text-emerald-400 flex items-center justify-center mx-auto mb-2 transition-colors">
+                          <Upload className="w-4 h-4" />
+                        </div>
+                        <p className="text-xs font-bold text-slate-200 group-hover:text-emerald-400 transition-colors">
+                          খাতার ছবি তুলুন বা গ্যালারি থেকে দিন
+                        </p>
+                        <p className="text-[10.5px] text-slate-400 mt-0.5">
+                          PNG, JPG, WebP (সর্বোচ্চ ৫ MB)
+                        </p>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Clean Segmented Priority Control */}
+                  <div>
+                    <label className="text-xs font-bold text-slate-300 block mb-1.5">
+                      প্রায়োরিটি
+                    </label>
+                    <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          setUrgency("normal");
+                        }}
+                        className={`h-9 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          urgency === "normal"
+                            ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
+                            : "text-slate-400 hover:text-slate-100"
+                        }`}
+                      >
+                        সাধারণ
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          setUrgency("urgent");
+                        }}
+                        className={`h-9 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                          urgency === "urgent"
+                            ? "bg-rose-500 text-white font-black shadow-sm"
+                            : "text-slate-400 hover:text-slate-100"
+                        }`}
+                      >
+                        <Flame className={`w-3.5 h-3.5 ${urgency === "urgent" ? "fill-white" : "text-rose-400"}`} />
+                        <span>জরুরি (পরীক্ষা)</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                {/* Submit button */}
-                <div className="pt-2">
+                {/* Sticky Submit Footer with Mobile Safe Area */}
+                <div className="px-4 sm:px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-slate-800 bg-slate-900 shrink-0">
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50"
+                    className="w-full h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-emerald-500/15 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
                   >
                     {isSubmitting ? (
                       <>
@@ -454,7 +474,7 @@ export default function FloatingDoubtButton() {
                     ) : (
                       <>
                         <Send className="w-4 h-4" />
-                        <span>ডাউট পাঠান 🚀</span>
+                        <span>ডাউট পাঠান</span>
                       </>
                     )}
                   </button>

@@ -48,24 +48,23 @@ export default function FeaturesGrid({ features = DEFAULT_FEATURES }) {
       {/* Subtle Ambient Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[560px] h-[320px] bg-emerald-500/5 blur-[120px] pointer-events-none -z-10" />
 
-      <div className="text-center mb-12 sm:mb-16">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3.5 py-1 rounded-full">
-          <Sparkles className="w-3 h-3" />
-          কোর ফিচার ও পাওয়ার টুলস
-        </span>
-        <h2 className="text-2xl sm:text-4xl md:text-[2.75rem] font-black text-white tracking-tight mt-4 leading-tight">
-          রসায়নের জটিল পড়াগুলোকে করো{" "}
-          <span className="bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
-            পানির মতো সহজ
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
+        <div>
+          <span className="inline-block text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-400">
+            কোর ফিচার ও পাওয়ার টুলস
           </span>
-        </h2>
-        <p className="text-xs sm:text-sm md:text-base text-slate-400 mt-3 max-w-2xl mx-auto leading-relaxed">
-          গতানুগতিক গাইড মুখস্থের বাইরে সাইকোলজিক্যাল রিটেনশন, স্মার্ট ফ্লিপকার্ড ও ডাটা-ড্রাইভেন প্র্যাকটিসের আধুনিক কম্বিনেশন।
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-50 tracking-tight mt-2 leading-tight">
+            পড়ার গতি বাড়ানোর{" "}
+            <span className="text-emerald-400">প্রয়োজনীয় সব টুলস</span>
+          </h2>
+        </div>
+        <p className="text-xs sm:text-sm text-slate-400 max-w-md leading-relaxed">
+          গতানুগতিক গাইড মুখস্থের বদলে স্পেসড রিপিটেশন, ফ্লিপকার্ড ও ডাটা-ড্রাইভেন প্র্যাকটিসের সমন্বয়।
         </p>
       </div>
 
-      {/* Elevated Dynamic Bento Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      {/* Unified Architectural Hairline Grid (Crisp 12px Corners) */}
+      <div className="rounded-xl border border-slate-800 bg-slate-800/70 overflow-hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px">
         {activeFeatures.map((feat) => {
           const IconComponent = ICON_MAP[feat.icon] || Sparkles;
           const isLarge = Boolean(feat.isLarge);
@@ -73,36 +72,20 @@ export default function FeaturesGrid({ features = DEFAULT_FEATURES }) {
           return (
             <div
               key={feat.id}
-              className={`landing-card overflow-hidden ${
-                isLarge
-                  ? "lg:col-span-2 bg-gradient-to-br from-slate-900/95 via-slate-900/85 to-slate-950/90"
-                  : "bg-slate-900/75"
-              } p-5 sm:p-6 rounded-3xl border border-slate-800/90 hover:border-emerald-500/45 shadow-lg group flex flex-col justify-between`}
+              className={`${
+                isLarge ? "lg:col-span-2" : ""
+              } bg-slate-900 hover:bg-slate-900/80 p-5 sm:p-6 group flex flex-col justify-between transition-colors`}
             >
-              {/* Top Specular Edge */}
-              <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-
               <div>
-                <div className="flex items-start justify-between gap-3 mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-emerald-500/15 transition-all">
-                      <IconComponent className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm sm:text-base font-extrabold text-white group-hover:text-emerald-300 transition-colors">
-                        {feat.title}
-                      </h3>
-                      {isLarge && (
-                        <span className="text-[10px] text-teal-400 font-mono">
-                          Page Visibility API Driven
-                        </span>
-                      )}
-                    </div>
+                {/* Row 1: Icon + Crisp Tag */}
+                <div className="flex items-center justify-between gap-2 mb-3.5">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-500/12 text-emerald-400 flex items-center justify-center shrink-0">
+                    <IconComponent className="w-4 h-4" />
                   </div>
                   {feat.badge && (
                     <span
-                      className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border shrink-0 ${
-                        feat.badgeBg || "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 ${
+                        feat.badgeBg || "bg-emerald-500/10 text-emerald-400"
                       }`}
                     >
                       {feat.badge}
@@ -110,29 +93,41 @@ export default function FeaturesGrid({ features = DEFAULT_FEATURES }) {
                   )}
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-5">
+                {/* Row 2: Full-Width Crisp Title */}
+                <div className="mb-2">
+                  <h3 className="text-base sm:text-[17px] font-black text-slate-50 group-hover:text-emerald-400 transition-colors leading-snug">
+                    {feat.title}
+                  </h3>
+                  {isLarge && (
+                    <span className="text-[10.5px] text-teal-400 font-semibold block mt-0.5">
+                      Page Visibility API Driven
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-xs sm:text-[13.5px] text-slate-400 leading-relaxed mb-5">
                   {feat.description}
                 </p>
               </div>
 
-              {/* Dynamic Feature Mini-Widget Preview */}
+              {/* Clean Borderless Mini-Widget Preview */}
               {feat.id === "focus_hub" ? (
-                <div className="bg-slate-950/90 p-3.5 rounded-2xl border border-slate-800/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                <div className="bg-slate-950/65 px-3.5 py-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
                     <ShieldCheck className="w-4 h-4 text-teal-400" />
                     <span className="text-slate-200 font-semibold">স্মার্ট প্রটেকশন সক্রিয়</span>
                   </div>
                   <div className="flex items-center gap-2.5">
-                    <div className="w-28 bg-slate-800 h-2 rounded-full overflow-hidden">
-                      <div className="bg-gradient-to-r from-emerald-400 to-teal-400 h-full w-3/4 rounded-full" />
+                    <div className="w-28 bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                      <div className="bg-emerald-500 h-full w-3/4 rounded-full" />
                     </div>
-                    <span className="text-teal-300 font-mono font-bold tabular-nums">১৫:০০ / ২০:০০</span>
+                    <span className="text-teal-400 font-bold tabular-nums">১৫:০০ / ২০:০০</span>
                   </div>
                 </div>
               ) : feat.id === "organic_flipcards" ? (
-                <div className="p-3 bg-slate-950/90 rounded-2xl border border-slate-800/90 text-center">
-                  <span className="text-[10px] font-bold text-amber-400 block mb-1">
+                <div className="px-3.5 py-3 bg-slate-950/65 rounded-xl text-center">
+                  <span className="text-[10.5px] font-bold text-amber-400 block mb-1">
                     উর্টজ-ফিটিগ বিক্রিয়া
                   </span>
                   <KaTeXMath
@@ -142,13 +137,13 @@ export default function FeaturesGrid({ features = DEFAULT_FEATURES }) {
                   />
                 </div>
               ) : feat.id === "leitner_repetition" ? (
-                <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 bg-slate-950/90 p-3 rounded-2xl border border-slate-800/90">
-                  <span>রিভিশন লুপ</span>
-                  <div className="flex items-center gap-1">
+                <div className="flex items-center justify-between text-[11px] text-slate-400 bg-slate-950/65 px-3.5 py-3 rounded-xl">
+                  <span className="font-semibold">রিভিশন লুপ</span>
+                  <div className="flex items-center gap-1.5">
                     {["1d", "3d", "7d", "21d"].map((d) => (
                       <span
                         key={d}
-                        className="px-1.5 py-0.5 rounded-md bg-rose-500/10 border border-rose-500/25 text-rose-400 font-bold text-[10px]"
+                        className="px-2 py-0.5 rounded-md bg-rose-500/12 text-rose-400 font-bold text-[10.5px]"
                       >
                         {d}
                       </span>
@@ -156,27 +151,27 @@ export default function FeaturesGrid({ features = DEFAULT_FEATURES }) {
                   </div>
                 </div>
               ) : feat.id === "textbook_highlights" ? (
-                <div className="p-3 bg-slate-950/90 rounded-2xl border border-slate-800/90 text-[11px] flex items-center justify-between gap-2">
+                <div className="px-3.5 py-3 bg-slate-950/65 rounded-xl text-[11.5px] flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-amber-400 font-bold">
                     <BookOpen className="w-3.5 h-3.5 shrink-0" />
                     হাজারী ও নাগ স্যার
                   </span>
-                  <span className="text-[10px] font-mono text-slate-400">পৃষ্ঠা ও বোর্ড ট্যাগসহ</span>
+                  <span className="text-[10.5px] text-slate-400">পৃষ্ঠা ও বোর্ড ট্যাগসহ</span>
                 </div>
               ) : feat.id === "non_calc_math" ? (
-                <div className="p-3 bg-slate-950/90 rounded-2xl border border-slate-800/90 flex items-center justify-between text-[11px] font-mono text-emerald-400">
+                <div className="px-3.5 py-3 bg-slate-950/65 rounded-xl flex items-center justify-between text-[11.5px] text-emerald-400">
                   <KaTeXMath math="\text{pH} = -\log[\text{H}^+]" />
-                  <span className="text-[10px] text-slate-400 bg-slate-900 px-2 py-0.5 rounded-md border border-slate-800">
+                  <span className="text-[10.5px] font-semibold text-slate-400">
                     ৫ সেকেন্ডে সলভ
                   </span>
                 </div>
               ) : (
-                <div className="p-3 bg-slate-950/90 rounded-2xl border border-slate-800/90 flex items-center justify-between text-[11px] text-slate-400">
+                <div className="px-3.5 py-3 bg-slate-950/65 rounded-xl flex items-center justify-between text-[11.5px] text-slate-400">
                   <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>প্রস্তুতি বুস্টার</span>
                   </span>
-                  <span className="text-[10px] font-mono">ChemChamp Pro</span>
+                  <span className="text-[10.5px]">ChemChamp Pro</span>
                 </div>
               )}
             </div>

@@ -1,5 +1,18 @@
 import { useState, useEffect } from "react";
 import { TrendingUp } from "lucide-react";
+import {
+  getBohrTransitionInfo,
+  getEmBandInfo,
+  ORBITAL_ORIENTATION_INFO,
+  getAufbauState,
+  getKspState,
+  getCommonIonState,
+  getFlameTestState,
+  getWetTestState,
+  getDeBroglieState,
+  getGlauberState,
+  getNuclideState,
+} from "./qualChemRenderers";
 
 const GRAPH_MODES = {
   boyle: [
@@ -35,6 +48,18 @@ const GRAPH_MODES = {
   lewis: [{ id: "angle_b", label: "∠F-B-F পরিবর্তন" }],
   eutrophication: [{ id: "do_bod", label: "DO বনাম BOD" }],
   hardness: [{ id: "col_ppm", label: "খরতা বনাম গভীরতা" }],
+  rutherford: [{ id: "theta_b", label: "বিচ্ছুরণ কোণ (θ) vs b" }],
+  bohr_spectrum: [{ id: "en_n", label: "শক্তিস্তর (Eₙ) ও বর্ণালী" }],
+  em_spectrum: [{ id: "e_lambda", label: "শক্তি (E) vs তরঙ্গদৈর্ঘ্য (λ)" }],
+  orbital_orientation: [{ id: "ang_prob", label: "কৌণিক ঘনত্ব |ψ(θ)|²" }],
+  aufbau_hund: [{ id: "n_plus_l", label: "আউফবাউ (n + l) ক্রম" }],
+  ksp_precip: [{ id: "kip_ksp", label: "K_ip বনাম K_sp সীমা" }],
+  common_ion: [{ id: "sol_ci", label: "দ্রাব্যতা (S) vs [Cl⁻]" }],
+  flame_test: [{ id: "flame_spec", label: "শিখা নিঃসরণ বর্ণালী (λ)" }],
+  ion_wet_test: [{ id: "ppt_yield", label: "অধঃক্ষেপ (%) vs বিকারক" }],
+  debroglie: [{ id: "db_coh", label: "স্থির তরঙ্গ স্থিতিশীলতা vs n" }],
+  glauber_curve: [{ id: "sol_temp", label: "দ্রাব্যতা (S) vs তাপমাত্রা (T)" }],
+  nuclides: [{ id: "n_vs_z", label: "নিউট্রন (N) vs প্রোটন (Z)" }],
 };
 
 // SVG Chart Viewport Dimensions
@@ -50,7 +75,7 @@ const PH = H - PAD_T - PAD_B;
 const sx = (normX) => PAD_L + Math.max(0, Math.min(1, normX)) * PW;
 const sy = (normY) => PAD_T + (1 - Math.max(0, Math.min(1, normY))) * PH;
 
-export default function GasLawGraphPanel({ gasLawType = "boyle", gasParam = 0.35 }) {
+export default function GasLawGraphPanel({ gasLawType = "boyle", gasParam = 0.35, activeVariant = null }) {
   const modes = GRAPH_MODES[gasLawType] || GRAPH_MODES.boyle;
   const [mode, setMode] = useState(modes[0].id);
 
@@ -492,6 +517,352 @@ export default function GasLawGraphPanel({ gasLawType = "boyle", gasParam = 0.35
       return `${i === 0 ? "M" : "L"} ${sx(t).toFixed(1)} ${sy(d / 10).toFixed(1)}`;
     }).join(" ");
     dots = [{ cx: sx(g), cy: sy(doVal / 10), color: doVal < 4 ? "#f43f5e" : "#38bdf8", tag: `${doVal.toFixed(1)}` }];
+  } else if (gasLawType === "rutherford") {
+    const bNorm = Math.max(0.02, 1 - g * 0.98);
+    const thetaDeg = (2 * Math.atan(0.14 / bNorm) * 180) / Math.PI;
+    const bFm = (bNorm * 120).toFixed(1);
+    const obs = thetaDeg > 130 ? "১৮০° ফিরে আসে!" : thetaDeg > 35 ? "কোণে বিচ্যুত" : "সোজা ভেদ করে";
+    xLabel = "ইমপ্যাক্ট প্যারামিটার b (দূরত্ব)";
+    yLabel = "বিচ্ছুরণ কোণ θ (°)";
+    caption = "নিউক্লিয়াসের যত কাছে (b → 0), কুলম্ব বিকর্ষণে বিচ্ছুরণ কোণ (θ) তত বেশি";
+    metrics = [
+      { label: "দূরত্ব (b)", val: `${bFm} fm`, color: "text-cyan-400" },
+      { label: "কোণ (θ)", val: `${Math.round(thetaDeg)}°`, color: thetaDeg > 130 ? "text-rose-400" : thetaDeg > 35 ? "text-amber-400" : "text-emerald-400" },
+      { label: "ফলাফল", val: obs, color: thetaDeg > 130 ? "text-rose-400" : "text-emerald-400" },
+    ];
+    mainPath = Array.from({ length: 36 }, (_, i) => {
+      const bVal = 0.02 + (i / 35) * 0.98;
+      const deg = (2 * Math.atan(0.14 / bVal) * 180) / Math.PI;
+      return `${i === 0 ? "M" : "L"} ${sx(bVal).toFixed(1)} ${sy(deg / 180).toFixed(1)}`;
+    }).join(" ");
+    dots = [
+      {
+        cx: sx(bNorm),
+        cy: sy(thetaDeg / 180),
+        color: thetaDeg > 130 ? "#f43f5e" : thetaDeg > 35 ? "#fbbf24" : "#10b981",
+        tag: `${Math.round(thetaDeg)}°`,
+      },
+    ];
+  } else if (gasLawType === "bohr_spectrum") {
+    const info = getBohrTransitionInfo(activeVariant, g);
+    xLabel = "কক্ষপথ সংখ্যা (n = 1 → 6)";
+    yLabel = "শক্তি Eₙ = −13.6/n² (eV)";
+    caption = `${info.seriesName} (${info.region}): n = ${info.n2} → n = ${info.n1} লাফে ${info.nm.toFixed(1)} nm ফোটন নির্গত`;
+    metrics = [
+      { label: "ট্রানজিশন", val: `n=${info.n2} → ${info.n1}`, color: "text-amber-400" },
+      { label: "তরঙ্গদৈর্ঘ্য (λ)", val: `${info.nm.toFixed(1)} nm`, color: "text-cyan-400" },
+      { label: "শক্তি (ΔE)", val: `${info.deltaE.toFixed(2)} eV`, color: "text-emerald-400" },
+    ];
+    // Energy curve E(n) = -13.6 / n^2 normalized from -14 eV (0) to 0 eV (1)
+    const eNorm = (n) => (14 - 13.6 / (n * n)) / 14;
+    const xN = (n) => (n - 1) / 6;
+    mainPath = Array.from({ length: 36 }, (_, i) => {
+      const nVal = 1 + (i / 35) * 6;
+      return `${i === 0 ? "M" : "L"} ${sx(xN(nVal)).toFixed(1)} ${sy(eNorm(nVal)).toFixed(1)}`;
+    }).join(" ");
+    extraPaths = [
+      {
+        d: `M ${sx(xN(info.n2)).toFixed(1)} ${sy(eNorm(info.n2)).toFixed(1)} L ${sx(xN(info.n1)).toFixed(1)} ${sy(eNorm(info.n1)).toFixed(1)}`,
+        color: info.color,
+        dashed: false,
+      },
+    ];
+    dots = [
+      { cx: sx(xN(info.n2)), cy: sy(eNorm(info.n2)), color: "#f59e0b", tag: `n₂=${info.n2}` },
+      { cx: sx(xN(info.n1)), cy: sy(eNorm(info.n1)), color: info.color, tag: `n₁=${info.n1}` },
+    ];
+  } else if (gasLawType === "em_spectrum") {
+    const band = getEmBandInfo(g);
+    xLabel = "কম্পাঙ্ক (ν ↑) / তরঙ্গদৈর্ঘ্য (λ ↓)";
+    yLabel = "ফোটন শক্তি (E = hν)";
+    caption = `ব্যবহার: ${band.app} • তরঙ্গদৈর্ঘ্য কমলে শক্তি (E = hc/λ) বাড়ে`;
+    metrics = [
+      { label: "অঞ্চল", val: band.name, color: "text-purple-400" },
+      { label: "তরঙ্গদৈর্ঘ্য (λ)", val: band.lambdaText, color: "text-cyan-400" },
+      { label: "ব্যবহার", val: band.app.split(" ও ")[0], color: "text-emerald-400" },
+    ];
+    mainPath = Array.from({ length: 30 }, (_, i) => {
+      const t = i / 29;
+      const y = 0.06 + Math.pow(t, 1.35) * 0.88;
+      return `${i === 0 ? "M" : "L"} ${sx(t).toFixed(1)} ${sy(y).toFixed(1)}`;
+    }).join(" ");
+    dots = [
+      {
+        cx: sx(g),
+        cy: sy(0.06 + Math.pow(g, 1.35) * 0.88),
+        color: band.color,
+        tag: band.lambdaText.slice(0, 8),
+      },
+    ];
+  } else if (gasLawType === "orbital_orientation") {
+    const orbKey = ORBITAL_ORIENTATION_INFO[activeVariant] ? activeVariant : "dxy";
+    const info = ORBITAL_ORIENTATION_INFO[orbKey];
+    xLabel = "কোণ θ (0° → 360°)";
+    yLabel = "ইলেকট্রন ঘনত্ব |ψ(θ)|²";
+    caption = info.caption;
+    metrics = [
+      { label: "কোয়ান্টাম মান", val: info.quantum, color: "text-cyan-400" },
+      { label: "সেট / ধরন", val: info.set, color: "text-emerald-400" },
+      { label: "নোডাল তল", val: info.nodes.split(" ")[0], color: "text-amber-400" },
+    ];
+    const evalProb = (deg) => {
+      const rad = (deg * Math.PI) / 180;
+      if (orbKey === "dxy" || orbKey === "dyz" || orbKey === "dzx") {
+        return Math.pow(Math.sin(2 * rad), 2);
+      }
+      if (orbKey === "dx2y2") {
+        return Math.pow(Math.cos(2 * rad), 2);
+      }
+      if (orbKey === "dz2") {
+        const v = (3 * Math.cos(rad) * Math.cos(rad) - 1) / 2;
+        return Math.min(1, v * v);
+      }
+      // p_all: cos²θ peaks along axes
+      return Math.pow(Math.cos(rad), 2);
+    };
+    mainPath = Array.from({ length: 73 }, (_, i) => {
+      const deg = (i / 72) * 360;
+      const pVal = evalProb(deg);
+      return `${i === 0 ? "M" : "L"} ${sx(deg / 360).toFixed(1)} ${sy(0.06 + pVal * 0.86).toFixed(1)}`;
+    }).join(" ");
+    const curDeg = g * 360;
+    const curProb = evalProb(curDeg);
+    dots = [
+      {
+        cx: sx(g),
+        cy: sy(0.06 + curProb * 0.86),
+        color: curProb < 0.08 ? "#fbbf24" : "#10b981",
+        tag: curProb < 0.08 ? "নোড (0)" : `${Math.round(curDeg)}°`,
+      },
+    ];
+  } else if (gasLawType === "aufbau_hund") {
+    const st = getAufbauState(activeVariant, g);
+    xLabel = "অরবিটাল ক্রম (1s → 2s → 2p → 3s → 3p → 4s → 3d)";
+    yLabel = "শক্তি মান (n + l)";
+    caption = st.caption;
+    metrics = [
+      { label: "সর্বশেষ অরবিটাল", val: `${st.lastOrbital} (n+l=${st.lastNPlusL})`, color: "text-cyan-400" },
+      { label: "স্পিন (s)", val: st.lastSpin, color: st.lastSpin.includes("+") ? "text-emerald-400" : "text-rose-400" },
+      { label: "অযুগ্ম ইলেকট্রন", val: `${st.unpaired}টি`, color: "text-amber-400" },
+    ];
+    // Aufbau (n+l) ladder: 1s(1), 2s(2), 2p(3), 3s(3), 3p(4), 4s(4), 3d(5)
+    const ladder = [
+      { id: "1s", v: 1.0 },
+      { id: "2s", v: 2.0 },
+      { id: "2p", v: 3.0 },
+      { id: "3s", v: 3.25 },
+      { id: "3p", v: 4.0 },
+      { id: "4s", v: 4.25 },
+      { id: "3d", v: 5.0 },
+    ];
+    mainPath = ladder
+      .map((item, i) => `${i === 0 ? "M" : "L"} ${sx(i / (ladder.length - 1)).toFixed(1)} ${sy(item.v / 5.5).toFixed(1)}`)
+      .join(" ");
+    const activeIdx = Math.max(0, ladder.findIndex((item) => item.id === st.lastOrbital));
+    const activeItem = ladder[activeIdx];
+    dots = [
+      {
+        cx: sx(activeIdx / (ladder.length - 1)),
+        cy: sy(activeItem.v / 5.5),
+        color: st.isExceptionActive ? "#fbbf24" : "#10b981",
+        tag: st.lastOrbital,
+      },
+    ];
+  } else if (gasLawType === "ksp_precip") {
+    const st = getKspState(activeVariant, g);
+    xLabel = "আয়ন ঘনমাত্রা বৃদ্ধি →";
+    yLabel = "আয়ন গুণফল (K_ip / K_sp)";
+    caption = st.isPrecip
+      ? `K_ip > K_sp হওয়ায় ${st.name}-এর সাদা অধঃক্ষেপ বিকারের তলায় জমছে`
+      : st.isSat
+      ? `K_ip = K_sp: ঠিক সম্পৃক্ত সাম্যাবস্থা (দ্রবীভবন = অধঃক্ষেপণ)`
+      : `K_ip < K_sp: অসম্পৃক্ত দ্রবণ, তাই কোনো অধঃক্ষেপ পড়বে না`;
+    metrics = [
+      { label: "সূত্র", val: st.formula, color: "text-cyan-400" },
+      { label: "K_ip / K_sp", val: `${st.ratio.toFixed(2)}×`, color: st.isPrecip ? "text-amber-400" : "text-emerald-400" },
+      { label: "অধঃক্ষেপ", val: st.isPrecip ? `${Math.round(st.precipAmount * 100)}% ↓` : "০% (নেই)", color: st.isPrecip ? "text-rose-400" : "text-slate-300" },
+    ];
+    mainPath = Array.from({ length: 30 }, (_, i) => {
+      const t = i / 29;
+      const r = 0.15 + t * 2.35;
+      return `${i === 0 ? "M" : "L"} ${sx(t).toFixed(1)} ${sy(r / 2.65).toFixed(1)}`;
+    }).join(" ");
+    // Horizontal saturation line at K_ip / K_sp = 1.0
+    extraPaths = [
+      {
+        d: `M ${sx(0)} ${sy(1 / 2.65).toFixed(1)} L ${sx(1)} ${sy(1 / 2.65).toFixed(1)}`,
+        color: "#f59e0b",
+        dashed: true,
+      },
+    ];
+    dots = [
+      {
+        cx: sx(g),
+        cy: sy(st.ratio / 2.65),
+        color: st.isPrecip ? "#f59e0b" : "#10b981",
+        tag: `${st.ratio.toFixed(1)}×`,
+      },
+    ];
+  } else if (gasLawType === "common_ion") {
+    const st = getCommonIonState(g);
+    xLabel = "যোগকৃত সম-আয়ন [Cl⁻] (M)";
+    yLabel = "NaCl-এর আপেক্ষিক দ্রাব্যতা (S)";
+    caption = "HCl গ্যাস যোগ করলে সম-আয়ন Cl⁻ বাড়ে এবং NaCl-এর দ্রাব্যতা কমে বিশুদ্ধ কেলাস নিচে পড়ে";
+    metrics = [
+      { label: "যোগকৃত [Cl⁻]", val: `+${st.addedCl.toFixed(2)} M`, color: "text-emerald-400" },
+      { label: "দ্রাব্যতা (S)", val: `${Math.round(st.relSol * 100)}%`, color: "text-cyan-400" },
+      { label: "বিশুদ্ধ NaCl↓", val: `${st.precipPct}%`, color: "text-amber-400" },
+    ];
+    mainPath = Array.from({ length: 32 }, (_, i) => {
+      const t = i / 31;
+      const c = t * 2.0;
+      const s = (-c + Math.sqrt(c * c + 4)) / 2;
+      return `${i === 0 ? "M" : "L"} ${sx(t).toFixed(1)} ${sy(s).toFixed(1)}`;
+    }).join(" ");
+    dots = [
+      {
+        cx: sx(g),
+        cy: sy(st.relSol),
+        color: st.precipPct > 15 ? "#f59e0b" : "#38bdf8",
+        tag: `S=${Math.round(st.relSol * 100)}%`,
+      },
+    ];
+  } else if (gasLawType === "flame_test") {
+    const st = getFlameTestState(activeVariant, g);
+    xLabel = "তরঙ্গদৈর্ঘ্য λ (400 nm → 780 nm)";
+    yLabel = "নিঃসরণ তীব্রতা (I)";
+    caption = st.cobaltOn
+      ? `কোবাল্ট ব্লু গ্লাস ভেদ করে ${st.ion}-এর রঙ: ${st.cobaltName}`
+      : `খালি চোখে ${st.ion} (${st.salt})-এর শিখা বর্ণ: ${st.nakedName} (${st.nm} nm)`;
+    metrics = [
+      { label: "আয়ন / লবণ", val: `${st.ion} (${st.salt})`, color: "text-cyan-400" },
+      { label: "তরঙ্গদৈর্ঘ্য", val: `${st.nm} nm`, color: "text-amber-400" },
+      { label: st.cobaltOn ? "কোবাল্ট গ্লাস" : "খালি চোখে", val: st.activeColorName.split(" ")[0], color: "text-emerald-400" },
+    ];
+    const peakNorm = Math.max(0.05, Math.min(0.95, (st.nm - 380) / 410));
+    const peakHeight = st.cobaltOn && !st.cobaltVisible ? 0.14 : 0.90;
+    mainPath = Array.from({ length: 48 }, (_, i) => {
+      const t = i / 47;
+      const dist = (t - peakNorm) / 0.055;
+      const y = 0.04 + peakHeight * Math.exp(-dist * dist);
+      return `${i === 0 ? "M" : "L"} ${sx(t).toFixed(1)} ${sy(y).toFixed(1)}`;
+    }).join(" ");
+    dots = [
+      {
+        cx: sx(peakNorm),
+        cy: sy(0.04 + peakHeight),
+        color: st.cobaltOn && !st.cobaltVisible ? "#64748b" : st.activeHex,
+        tag: `${st.nm}nm`,
+      },
+    ];
+  } else if (gasLawType === "ion_wet_test") {
+    const st = getWetTestState(activeVariant, g);
+    xLabel = `যোগকৃত ${st.reagent} (স্বল্প → অতিরিক্ত)`;
+    yLabel = "অধঃক্ষেপের পরিমাণ (%)";
+    caption = `${st.formula} • ${st.stage}`;
+    metrics = [
+      { label: "আয়ন", val: st.ion, color: "text-cyan-400" },
+      { label: "বিকারক", val: st.reagent.split(" ")[0], color: "text-emerald-400" },
+      { label: "অধঃক্ষেপ", val: `${Math.round(st.precipAmt * 100)}%`, color: st.isExcess && st.excessDissolves ? "text-amber-400" : "text-rose-400" },
+    ];
+    mainPath = Array.from({ length: 36 }, (_, i) => {
+      const t = i / 35;
+      const y = getWetTestState(activeVariant, t).precipAmt;
+      return `${i === 0 ? "M" : "L"} ${sx(t).toFixed(1)} ${sy(0.05 + y * 0.88).toFixed(1)}`;
+    }).join(" ");
+    dots = [
+      {
+        cx: sx(g),
+        cy: sy(0.05 + st.precipAmt * 0.88),
+        color: st.isExcess && st.excessDissolves ? "#38bdf8" : "#10b981",
+        tag: `${Math.round(st.precipAmt * 100)}%`,
+      },
+    ];
+  } else if (gasLawType === "debroglie") {
+    const st = getDeBroglieState(g);
+    xLabel = "তরঙ্গ সংখ্যা n = 2πr / λ (2 → 6)";
+    yLabel = "তরঙ্গ স্থিতিশীলতা";
+    caption = st.isAllowed
+      ? `n = ${st.nearest} পূর্ণসংখ্যা হওয়ায় গঠনমূলক স্থির তরঙ্গ তৈরি হয়েছে (mvr = ${st.nearest}h/2π)`
+      : `n = ${st.nDisplay} ভগ্নাংশ হওয়ায় তরঙ্গের প্রান্ত মিলছে না (ধ্বংসাত্মক ব্যতিচার!)`;
+    metrics = [
+      { label: "তরঙ্গ সংখ্যা (n)", val: `${st.nDisplay}`, color: st.isAllowed ? "text-emerald-400" : "text-rose-400" },
+      { label: "কৌণিক ভরবেগ", val: `${st.nDisplay}h/2π`, color: "text-cyan-400" },
+      { label: "কক্ষপথ", val: st.isAllowed ? "অনুমোদিত ✓" : "অস্থিতিশীল ✕", color: st.isAllowed ? "text-emerald-400" : "text-rose-400" },
+    ];
+    mainPath = Array.from({ length: 65 }, (_, i) => {
+      const t = i / 64;
+      const c = getDeBroglieState(t).coherence;
+      return `${i === 0 ? "M" : "L"} ${sx(t).toFixed(1)} ${sy(0.06 + c * 0.86).toFixed(1)}`;
+    }).join(" ");
+    dots = [
+      {
+        cx: sx(g),
+        cy: sy(0.06 + st.coherence * 0.86),
+        color: st.isAllowed ? "#10b981" : "#f43f5e",
+        tag: `n=${st.nDisplay}`,
+      },
+    ];
+  } else if (gasLawType === "glauber_curve") {
+    const st = getGlauberState(activeVariant, g);
+    const maxY = st.key === "kno3" ? 170 : st.key === "ce2so43" ? 24 : 58;
+    xLabel = "তাপমাত্রা T (0°C → 80°C)";
+    yLabel = "দ্রাব্যতা (g / 100g পানি)";
+    caption =
+      st.key === "glauber"
+        ? "32.4°C সন্ধি তাপমাত্রার পর Na₂SO₄·10H₂O ১০ অণু পানি হারিয়ে অনার্দ্র Na₂SO₄ হয়ে দ্রাব্যতা কমে!"
+        : `${st.name}: ${st.thermalType}`;
+    metrics = [
+      { label: "তাপমাত্রা (T)", val: `${st.T.toFixed(1)} °C`, color: "text-amber-400" },
+      { label: "দ্রাব্যতা (S)", val: `${st.sol.toFixed(1)} g`, color: "text-cyan-400" },
+      { label: "ধরন", val: st.isAnhydrous ? "অনার্দ্র ↓" : st.key === "ce2so43" ? "তাপোৎপাদী ↓" : "তাপহারী ↑", color: st.isAnhydrous ? "text-rose-400" : "text-emerald-400" },
+    ];
+    mainPath = Array.from({ length: 45 }, (_, i) => {
+      const t = i / 44;
+      const s = getGlauberState(activeVariant, t).sol;
+      return `${i === 0 ? "M" : "L"} ${sx(t).toFixed(1)} ${sy(s / maxY).toFixed(1)}`;
+    }).join(" ");
+    if (st.key === "glauber") {
+      const xTrans = 32.4 / 80;
+      extraPaths = [
+        {
+          d: `M ${sx(xTrans).toFixed(1)} ${sy(0)} L ${sx(xTrans).toFixed(1)} ${sy(1)}`,
+          color: "#f59e0b",
+          dashed: true,
+        },
+      ];
+    }
+    dots = [
+      {
+        cx: sx(g),
+        cy: sy(st.sol / maxY),
+        color: st.isAnhydrous ? "#f59e0b" : "#10b981",
+        tag: `${st.T.toFixed(0)}°C`,
+      },
+    ];
+  } else if (gasLawType === "nuclides") {
+    const st = getNuclideState(activeVariant, g);
+    xLabel = "প্রোটন সংখ্যা (Z)";
+    yLabel = "নিউট্রন সংখ্যা (N)";
+    caption = `${st.familyName} • ${st.rule}`;
+    metrics = [
+      { label: "প্রোটন (Z)", val: `${st.cur.z}`, color: "text-rose-400" },
+      { label: "নিউট্রন (N)", val: `${st.cur.n}`, color: "text-slate-300" },
+      { label: "ভরসংখ্যা (A)", val: `${st.cur.a}`, color: "text-emerald-400" },
+    ];
+    const maxZ = Math.max(4, ...st.members.map((m) => m.z)) + 2;
+    const maxN = Math.max(4, ...st.members.map((m) => m.n)) + 2;
+    mainPath = st.members
+      .map((m, i) => `${i === 0 ? "M" : "L"} ${sx(m.z / maxZ).toFixed(1)} ${sy(m.n / maxN).toFixed(1)}`)
+      .join(" ");
+    dots = [
+      {
+        cx: sx(st.cur.z / maxZ),
+        cy: sy(st.cur.n / maxN),
+        color: "#10b981",
+        tag: st.cur.sym,
+      },
+    ];
   } else {
     // hardness (Permutit ion exchange)
     const hardPpm = Math.max(8, 320 * Math.exp(-g * 3.2));
@@ -701,7 +1072,7 @@ export default function GasLawGraphPanel({ gasLawType = "boyle", gasParam = 0.35
                       fill={d.color}
                       fontSize="8.5"
                       fontWeight="800"
-                      fontFamily="Outfit, monospace"
+                      fontFamily="Outfit, 'Hind Siliguri', sans-serif"
                     >
                       {d.tag}
                     </text>
@@ -735,6 +1106,75 @@ export default function GasLawGraphPanel({ gasLawType = "boyle", gasParam = 0.35
           </text>
         </svg>
       </div>
+
+      {/* Bonus Visual Strip for Atomic & EM Spectra */}
+      {gasLawType === "bohr_spectrum" && (() => {
+        const info = getBohrTransitionInfo(activeVariant, g);
+        return (
+          <div className="rounded-xl bg-slate-950 p-2 space-y-1.5 border border-white/[0.06]">
+            <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
+              <span>রেখা-বর্ণালী ({info.seriesName})</span>
+              <span style={{ color: info.color }}>{info.lineLabel}</span>
+            </div>
+            <div className="relative h-6 rounded-md bg-black overflow-hidden border border-slate-800 flex items-center">
+              {info.transitions.map((tr, i) => {
+                const isActive = tr.n2 === info.n2;
+                const posPct = 16 + i * 22;
+                return (
+                  <div
+                    key={tr.n2}
+                    style={{
+                      left: `${posPct}%`,
+                      backgroundColor: tr.color,
+                      boxShadow: isActive ? `0 0 10px 2px ${tr.color}` : "none",
+                      opacity: isActive ? 1 : 0.32,
+                      width: isActive ? "4px" : "2px",
+                    }}
+                    className="absolute top-0 bottom-0 transition-all duration-200"
+                    title={`${tr.label}: ${tr.nm} nm`}
+                  />
+                );
+              })}
+            </div>
+            <div className="flex justify-between text-[9px] font-mono text-slate-500 px-1">
+              {info.transitions.map((tr) => (
+                <span
+                  key={tr.n2}
+                  style={{ color: tr.n2 === info.n2 ? tr.color : undefined }}
+                  className={tr.n2 === info.n2 ? "font-black" : ""}
+                >
+                  {Math.round(tr.nm)}nm
+                </span>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
+
+      {gasLawType === "em_spectrum" && (
+        <div className="rounded-xl bg-slate-950/70 p-2 space-y-1 border border-white/[0.06]">
+          <div
+            className="relative h-3.5 rounded-full overflow-hidden"
+            style={{
+              background:
+                "linear-gradient(90deg, #9a3412 0%, #f59e0b 20%, #ef4444 42%, #eab308 50%, #22c55e 56%, #3b82f6 62%, #8b5cf6 70%, #a855f7 80%, #06b6d4 90%, #e879f9 100%)",
+            }}
+          >
+            <div
+              style={{ left: `${Math.max(2, Math.min(98, g * 100))}%` }}
+              className="absolute top-0 bottom-0 w-1.5 -translate-x-1/2 bg-white shadow-[0_0_8px_#fff] rounded-full"
+            />
+          </div>
+          <div className="flex justify-between text-[8.5px] font-bold text-slate-400">
+            <span>Radio</span>
+            <span>IR</span>
+            <span>Visible</span>
+            <span>UV</span>
+            <span>X</span>
+            <span>γ</span>
+          </div>
+        </div>
+      )}
 
       {/* Graph Explanation Caption */}
       <p className="text-[11px] text-slate-300 text-center font-medium leading-snug">

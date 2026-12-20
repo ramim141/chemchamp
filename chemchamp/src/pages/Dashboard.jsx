@@ -897,119 +897,194 @@ export default function Dashboard() {
                 initial={{ opacity: 0, y: 40 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 40 }}
-                transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
-                className="bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-2xl p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-5 max-w-md w-full shadow-2xl relative max-h-[90dvh] overflow-y-auto"
+                transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                className="bg-slate-900 border-t sm:border border-slate-800 rounded-t-[28px] sm:rounded-[24px] max-w-md w-full shadow-2xl relative overflow-hidden flex flex-col max-h-[90dvh]"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="sm:hidden w-10 h-1 rounded-full bg-slate-700 mx-auto mb-4" />
-                <button
-                  type="button"
-                  onClick={() => setShowPlanModal(false)}
-                  className="absolute top-4 right-4 text-slate-400 hover:text-white"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                {/* Mobile Drag Handle */}
+                <div className="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0">
+                  <div className="w-10 h-1 rounded-full bg-slate-700/70" />
+                </div>
 
-                <h3 className="text-base font-bold text-white mb-1">স্টাডি প্ল্যান কাস্টমাইজ করুন</h3>
-                <p className="text-xs text-slate-400 mb-4">
-                  আপনার লক্ষ্য, পেপার ফোকাস ও সিলেবাস শেষের সময়সীমা নির্ধারণ করুন
-                </p>
-
-                <form onSubmit={handleSavePlan} className="space-y-3.5 text-xs">
-                  <div>
-                    <label className="block font-semibold text-slate-300 uppercase mb-1.5">
-                      টার্গেট নির্বাচন
-                    </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {[
-                        { id: "HSC_26", label: "HSC 26" },
-                        { id: "HSC_27", label: "HSC 27" },
-                        { id: "Admission", label: "Admission" },
-                      ].map((item) => (
-                        <button
-                          type="button"
-                          key={item.id}
-                          onClick={() => setPlanForm({ ...planForm, target: item.id })}
-                          className={`py-2 px-3 font-bold rounded-lg border transition-all ${
-                            planForm.target === item.id
-                              ? "border-emerald-500 bg-emerald-500/20 text-emerald-400"
-                              : "border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700"
-                          }`}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
+                {/* Clean Header */}
+                <div className="px-5 pt-2.5 sm:pt-4 pb-3.5 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                      <Target className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm sm:text-base font-black text-slate-50 truncate">
+                        স্টাডি প্ল্যান কাস্টমাইজ
+                      </h3>
+                      <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                        লক্ষ্য, পেপার ফোকাস ও পড়ার সময়সীমা ঠিক করুন
+                      </p>
                     </div>
                   </div>
-
-                  <div>
-                    <label className="block font-semibold text-slate-300 uppercase mb-1.5">
-                      পেপার ফোকাস
-                    </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {[
-                        { id: "paper1", label: "১ম পত্র" },
-                        { id: "paper2", label: "২য় পত্র" },
-                        { id: "both", label: "উভয় পত্র" },
-                      ].map((p) => (
-                        <button
-                          type="button"
-                          key={p.id}
-                          onClick={() => setPlanForm({ ...planForm, paper: p.id })}
-                          className={`py-2 font-bold rounded-lg border transition-all ${
-                            planForm.paper === p.id
-                              ? "border-emerald-500 bg-emerald-500/20 text-emerald-400"
-                              : "border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700"
-                          }`}
-                        >
-                          {p.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block font-semibold text-slate-300 uppercase mb-1.5">
-                        দৈনিক পড়ার সময়
-                      </label>
-                      <select
-                        value={planForm.dailyGoalMinutes}
-                        onChange={(e) =>
-                          setPlanForm({ ...planForm, dailyGoalMinutes: e.target.value })
-                        }
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-200 focus:outline-none focus:border-emerald-500"
-                      >
-                        <option value="30">৩০ মিনিট</option>
-                        <option value="45">৪৫ মিনিট</option>
-                        <option value="60">১ ঘণ্টা</option>
-                        <option value="120">২ ঘণ্টা</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block font-semibold text-slate-300 uppercase mb-1.5">
-                        সিলেবাস শেষের সময়সীমা
-                      </label>
-                      <select
-                        value={planForm.deadlineDays}
-                        onChange={(e) => setPlanForm({ ...planForm, deadlineDays: e.target.value })}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-200 focus:outline-none focus:border-emerald-500"
-                      >
-                        <option value="45">৪৫ দিন</option>
-                        <option value="60">৬০ দিন</option>
-                        <option value="90">৯০ দিন</option>
-                        <option value="120">১২০ দিন</option>
-                      </select>
-                    </div>
-                  </div>
-
                   <button
-                    type="submit"
-                    className="w-full mt-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl transition-all shadow-lg shadow-emerald-500/20"
+                    type="button"
+                    onClick={() => setShowPlanModal(false)}
+                    aria-label="বন্ধ করুন"
+                    className="w-8 h-8 rounded-full bg-slate-950 border border-slate-800 text-slate-400 hover:text-slate-100 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                   >
-                    প্ল্যান আপডেট করুন 🚀
+                    <X className="w-4 h-4" />
                   </button>
+                </div>
+
+                <form onSubmit={handleSavePlan} className="flex flex-col min-h-0 flex-1">
+                  <div className="p-5 space-y-4 text-xs overflow-y-auto flex-1">
+                    {/* Target Exam Segmented Control */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                        টার্গেট পরীক্ষা
+                      </label>
+                      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800">
+                        {[
+                          { id: "HSC_26", label: "HSC 26" },
+                          { id: "HSC_27", label: "HSC 27" },
+                          { id: "Admission", label: "অ্যাডমিশন" },
+                        ].map((item) => (
+                          <button
+                            type="button"
+                            key={item.id}
+                            onClick={() => {
+                              soundService.playClick();
+                              setPlanForm({ ...planForm, target: item.id });
+                            }}
+                            className={`h-9 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              planForm.target === item.id
+                                ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
+                                : "text-slate-400 hover:text-slate-100"
+                            }`}
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Paper Focus Segmented Control */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                        পেপার ফোকাস
+                      </label>
+                      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800">
+                        {[
+                          { id: "paper1", label: "১ম পত্র" },
+                          { id: "paper2", label: "২য় পত্র" },
+                          { id: "both", label: "উভয় পত্র" },
+                        ].map((p) => (
+                          <button
+                            type="button"
+                            key={p.id}
+                            onClick={() => {
+                              soundService.playClick();
+                              setPlanForm({ ...planForm, paper: p.id });
+                            }}
+                            className={`h-9 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              planForm.paper === p.id
+                                ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
+                                : "text-slate-400 hover:text-slate-100"
+                            }`}
+                          >
+                            {p.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Daily Study Time Chips (Zero awkward native dropdown) */}
+                    <div>
+                      <label className="text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>দৈনিক পড়ার সময়</span>
+                      </label>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {[
+                          { val: "30", label: "৩০ মি." },
+                          { val: "45", label: "৪৫ মি." },
+                          { val: "60", label: "১ ঘণ্টা" },
+                          { val: "120", label: "২ ঘণ্টা" },
+                        ].map((opt) => {
+                          const active = String(planForm.dailyGoalMinutes) === opt.val;
+                          return (
+                            <button
+                              type="button"
+                              key={opt.val}
+                              onClick={() => {
+                                soundService.playClick();
+                                setPlanForm({ ...planForm, dailyGoalMinutes: opt.val });
+                              }}
+                              className={`h-9 rounded-xl text-xs font-bold border transition-all cursor-pointer active:scale-95 ${
+                                active
+                                  ? "bg-emerald-500/15 border-emerald-500 text-emerald-400 font-black"
+                                  : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Deadline Days Chips */}
+                    <div>
+                      <label className="text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
+                        <CalendarClock className="w-3.5 h-3.5 text-teal-400" />
+                        <span>সিলেবাস শেষের সময়সীমা</span>
+                      </label>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {[
+                          { val: "45", label: "৪৫ দিন" },
+                          { val: "60", label: "৬০ দিন" },
+                          { val: "90", label: "৯০ দিন" },
+                          { val: "120", label: "১২০ দিন" },
+                        ].map((opt) => {
+                          const active = String(planForm.deadlineDays) === opt.val;
+                          return (
+                            <button
+                              type="button"
+                              key={opt.val}
+                              onClick={() => {
+                                soundService.playClick();
+                                setPlanForm({ ...planForm, deadlineDays: opt.val });
+                              }}
+                              className={`h-9 rounded-xl text-xs font-bold border transition-all cursor-pointer active:scale-95 ${
+                                active
+                                  ? "bg-teal-500/15 border-teal-500 text-teal-400 font-black"
+                                  : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Live Plan Summary Preview */}
+                    <div className="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <span>মোট স্টাডি প্ল্যান</span>
+                      </span>
+                      <span className="text-xs font-black text-emerald-400">
+                        ~{Math.round((Number(planForm.dailyGoalMinutes || 45) * Number(planForm.deadlineDays || 90)) / 60)} ঘণ্টা ({planForm.deadlineDays} দিনে)
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Sticky Safe-Area Footer */}
+                  <div className="px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-slate-800 bg-slate-900 shrink-0">
+                    <button
+                      type="submit"
+                      className="w-full h-11 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm rounded-xl transition-all shadow-md shadow-emerald-500/15 flex items-center justify-center gap-2 active:scale-[0.98] cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>প্ল্যান আপডেট করুন</span>
+                    </button>
+                  </div>
                 </form>
               </motion.div>
             </motion.div>

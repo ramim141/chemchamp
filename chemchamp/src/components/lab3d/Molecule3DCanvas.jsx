@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { ELEMENT_STYLES } from "../../data/chemistry3dModels";
 import { useTheme } from "../../context/ThemeContext";
 import { ENV_CHEM_SIM_TYPES, renderEnvChemScene } from "./envChemRenderers";
+import { QUAL_CHEM_SIM_TYPES, renderQualChemScene } from "./qualChemRenderers";
 
 function rotatePoint([x, y, z], rx, ry) {
   // Rotate around Y axis
@@ -244,8 +245,27 @@ export default function Molecule3DCanvas({
 
       const renderQueue = [];
 
-      // 0. Special 3D Gas Law & Environmental Chemistry Simulation Renderer
-      if (model.specialType === "gas_law" && ENV_CHEM_SIM_TYPES.has(model.gasLawType)) {
+      // 0. Special 3D Gas Law, Environmental Chemistry & Qualitative Chemistry Simulation Renderer
+      if (model.specialType === "gas_law" && QUAL_CHEM_SIM_TYPES.has(model.gasLawType)) {
+        renderQualChemScene({
+          gType: model.gasLawType,
+          gVal: Math.max(0, Math.min(1, gasRef.current)),
+          activeVariant,
+          now,
+          rx,
+          ry,
+          cx,
+          cy,
+          width,
+          height,
+          baseScale,
+          isDark,
+          showLabels,
+          rotatePoint,
+          projectPoint,
+          renderQueue,
+        });
+      } else if (model.specialType === "gas_law" && ENV_CHEM_SIM_TYPES.has(model.gasLawType)) {
         renderEnvChemScene({
           gType: model.gasLawType,
           gVal: Math.max(0, Math.min(1, gasRef.current)),
@@ -471,7 +491,7 @@ export default function Molecule3DCanvas({
           renderQueue.push({
             z: -1.9,
             draw: () => {
-              ctx.font = "600 9px Outfit, monospace";
+              ctx.font = "600 9px 'Hind Siliguri', Outfit, sans-serif";
               ctx.textAlign = "left";
               ctx.textBaseline = "middle";
               tickLevels.forEach((lvl, idx) => {
@@ -643,7 +663,7 @@ export default function Molecule3DCanvas({
                   : gType === "dalton"
                   ? `X(N₂) = ${(0.1 + gVal * 0.8).toFixed(2)}`
                   : `P = ${Math.round(10 + gVal * 590)} atm`;
-              ctx.font = "800 11px Outfit, monospace";
+              ctx.font = "800 11px 'Hind Siliguri', Outfit, sans-serif";
               const tw = ctx.measureText(labelTxt).width;
               const bw = tw + 16;
               const bh = 20;
@@ -691,7 +711,7 @@ export default function Molecule3DCanvas({
               ctx.stroke();
               ctx.setLineDash([]);
               ctx.fillStyle = ax.color;
-              ctx.font = "bold 12px Outfit, sans-serif";
+              ctx.font = "bold 12px 'Hind Siliguri', Outfit, sans-serif";
               ctx.fillText(ax.label, b.sx + 6, b.sy + 4);
             },
           });
@@ -727,7 +747,7 @@ export default function Molecule3DCanvas({
               ctx.stroke();
               if (showLabels && phaseText) {
                 ctx.fillStyle = isDark ? "#ffffff" : "#0f172a";
-                ctx.font = "bold 14px Outfit, sans-serif";
+                ctx.font = "bold 14px 'Hind Siliguri', Outfit, sans-serif";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
                 ctx.fillText(phaseText, p.sx, p.sy);
@@ -989,7 +1009,7 @@ export default function Molecule3DCanvas({
             if (showLabels) {
               ctx.fillStyle = a.el === "H" ? "#0f172a" : "#ffffff";
               const fontSize = Math.max(9, Math.min(13, Math.round(radius * 0.62)));
-              ctx.font = `800 ${fontSize}px Outfit, sans-serif`;
+              ctx.font = `800 ${fontSize}px 'Hind Siliguri', Outfit, sans-serif`;
               ctx.textAlign = "center";
               ctx.textBaseline = "middle";
               ctx.fillText(a.el, a.sx, a.sy + 0.5);

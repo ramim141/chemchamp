@@ -25,9 +25,33 @@ const TRACK_ICONS = {
   Award,
 };
 
+const TRACK_SAMPLE_QA = {
+  engineering: {
+    tag: "BUET '21-22 Written / Preli",
+    q: "25°C তাপমাত্রায় AgCl-এর দ্রাব্যতা গুণফল Ksp = 1.8 × 10⁻¹⁰ হলে 0.1 M NaCl দ্রবণে AgCl-এর দ্রাব্যতা কত?",
+    answer: "সম-আয়ন প্রভাবের কারণে [Cl⁻] ≈ 0.1 M। সুতরাং S = Ksp / [Cl⁻] = (1.8 × 10⁻¹⁰) / 0.1 = 1.8 × 10⁻⁹ mol/L।",
+  },
+  medical: {
+    tag: "DMC '22-23 MCQ (হাজারী-নাগ)",
+    q: "শিখা পরীক্ষায় (Flame Test) কোবাল্ট ব্লু গ্লাস ব্যবহার করলে পটাশিয়াম (K⁺) আয়নের শিখার বর্ণ কেমন দেখায়?",
+    answer: "খালি চোখে হালকা বেগুনি (Lilac), তবে কোবাল্ট ব্লু গ্লাসের ভেতর দিয়ে দেখলে গোলাপি/লালচে বেগুনি (Crimson/Pink) দেখায়।",
+  },
+  varsity: {
+    tag: "DU 'A' Unit '22-23 (No-Calculator)",
+    q: "0.005 M H₂SO₄ দ্রবণের pH এর মান কত? (ক্যালকুলেটর ছাড়া)",
+    answer: "H₂SO₄ দ্বি-ক্ষারকীয় অম্ল, তাই [H⁺] = 2 × 0.005 = 0.01 = 10⁻² M। অতএব, pH = -log(10⁻²) = 2.0।",
+  },
+  hsc: {
+    tag: "HSC বোর্ড সৃজনশীল (গ ও ঘ)",
+    q: "Cr (24) এবং Cu (29)-এর ইলেকট্রন বিন্যাস আউফবাউ নীতির ব্যতিক্রম কেন?",
+    answer: "অর্ধপূর্ণ (3d⁵) ও সম্পূর্ণ পূর্ণ (3d¹⁰) অরবিটাল অতিরিক্ত স্থিতিশীল (বিনিময় শক্তি বেশি), তাই 4s থেকে ১টি ইলেকট্রন 3d-তে স্থানান্তরিত হয়।",
+  },
+};
+
 export default function TargetTracksSection({ tracks = DEFAULT_TRACKS }) {
   const activeTracks = (tracks || DEFAULT_TRACKS).filter((t) => t.enabled !== false);
   const [selectedTrack, setSelectedTrack] = useState(activeTracks[0]?.id || "engineering");
+  const [showSampleAns, setShowSampleAns] = useState(false);
 
   const currentSelectedId = activeTracks.some((t) => t.id === selectedTrack)
     ? selectedTrack
@@ -38,24 +62,21 @@ export default function TargetTracksSection({ tracks = DEFAULT_TRACKS }) {
       {/* Background glow accent */}
       <div className="absolute top-1/3 right-1/4 w-full max-w-[440px] h-[300px] bg-cyan-500/5 blur-[110px] pointer-events-none -z-10" />
 
-      <div className="text-center mb-10 sm:mb-14">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-3.5 py-1 rounded-full">
-          <Target className="w-3 h-3" />
+      <div className="text-center mb-10 sm:mb-12">
+        <span className="inline-block text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-400">
           টার্গেট ভিত্তিক প্রস্তুতি
         </span>
-        <h2 className="text-2xl sm:text-4xl md:text-[2.75rem] font-black text-white tracking-tight mt-4 leading-tight">
+        <h2 className="text-2xl sm:text-4xl font-black text-slate-50 tracking-tight mt-2.5 leading-tight">
           তোমার স্বপ্ন যেখানে,{" "}
-          <span className="bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 bg-clip-text text-transparent">
-            প্রস্তুতিও হোক সেভাবে
-          </span>
+          <span className="text-emerald-400">প্রস্তুতিও হোক সেভাবে</span>
         </h2>
         <p className="text-xs sm:text-sm md:text-base text-slate-400 mt-3 max-w-2xl mx-auto leading-relaxed">
           বুয়েট, মেডিকেল, ঢাবি 'ক' কিংবা এইচএসসি বোর্ড পরীক্ষা—প্রতিটি লক্ষ্যের পরীক্ষার প্যাটার্ন অনুযায়ী স্পেশালাইজড প্রশ্নব্যাংক ও প্র্যাকটিস মডিউল।
         </p>
       </div>
 
-      {/* Target Tracks Selection Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 mb-6">
+      {/* Clean Segmented Track Selector */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-4">
         {activeTracks.map((t) => {
           const Icon =
             TRACK_ICONS[t.icon] ||
@@ -72,51 +93,36 @@ export default function TargetTracksSection({ tracks = DEFAULT_TRACKS }) {
             <button
               type="button"
               key={t.id}
-              onClick={() => setSelectedTrack(t.id)}
-              className={`landing-card text-left p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between group relative overflow-hidden select-none ${
+              onClick={() => {
+                setSelectedTrack(t.id);
+                setShowSampleAns(false);
+              }}
+              className={`text-left px-3.5 py-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3 select-none active:scale-[0.98] ${
                 isSelected
-                  ? "bg-slate-900 border-emerald-500/75 shadow-xl shadow-emerald-500/10 ring-1 ring-emerald-500/35"
-                  : "bg-slate-900/65 border-slate-800/90 hover:border-slate-700 hover:bg-slate-900/90"
+                  ? "bg-slate-900 border-emerald-500/70"
+                  : "bg-slate-900/50 border-slate-800 hover:border-slate-700"
               }`}
             >
-              {/* Active top bar indicator */}
-              {isSelected && (
-                <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400" />
-              )}
-
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-3.5">
-                  <div
-                    className={`w-10 h-10 rounded-xl bg-gradient-to-tr ${
-                      t.accentColor || "from-emerald-500 to-teal-400"
-                    } flex items-center justify-center text-slate-950 shadow-md group-hover:scale-105 transition-transform shrink-0`}
-                  >
-                    <Icon className="w-5 h-5 text-slate-950" />
-                  </div>
-                  {t.badge && (
-                    <span
-                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                        t.badgeBg || "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                      }`}
-                    >
-                      {t.badge}
-                    </span>
-                  )}
-                </div>
-
-                <h3 className="text-base font-extrabold text-white mb-1">{t.title}</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">{t.subtitle}</p>
+              <div
+                className={`w-8 h-8 rounded-lg bg-gradient-to-tr ${
+                  t.accentColor || "from-emerald-500 to-teal-400"
+                } flex items-center justify-center text-slate-950 shrink-0`}
+              >
+                <Icon className="w-4 h-4 text-slate-950" />
               </div>
-
-              <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                <span className={isSelected ? "text-emerald-400 font-bold" : "text-slate-500 font-medium"}>
-                  {isSelected ? "নির্বাচিত ট্র্যাক ✓" : "বিস্তারিত দেখুন"}
-                </span>
-                <ArrowRight
-                  className={`w-3.5 h-3.5 transition-transform ${
-                    isSelected ? "text-emerald-400 translate-x-1" : "text-slate-600 group-hover:translate-x-0.5"
+              <div className="min-w-0">
+                <h3
+                  className={`text-xs sm:text-sm font-extrabold truncate ${
+                    isSelected ? "text-emerald-400" : "text-slate-100"
                   }`}
-                />
+                >
+                  {t.title}
+                </h3>
+                {t.badge && (
+                  <span className="text-[10px] text-slate-400 block truncate">
+                    {t.badge}
+                  </span>
+                )}
               </div>
             </button>
           );
@@ -145,28 +151,26 @@ export default function TargetTracksSection({ tracks = DEFAULT_TRACKS }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.99 }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-slate-900/95 via-slate-900 to-slate-950 border border-slate-800/90 shadow-2xl relative overflow-hidden"
+              className="p-5 sm:p-7 rounded-xl bg-slate-900 border border-slate-800 relative overflow-hidden"
             >
-              <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/40 to-transparent pointer-events-none" />
-              <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
 
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 mb-6 pb-6 border-b border-slate-800/80">
-                <div className="flex items-start gap-4">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 pb-5 border-b border-slate-800/80">
+                <div className="flex items-start gap-3.5">
                   <div
-                    className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${
+                    className={`w-11 h-11 rounded-lg bg-gradient-to-tr ${
                       cur.accentColor || "from-emerald-500 to-teal-400"
-                    } flex items-center justify-center text-slate-950 shadow-lg shrink-0`}
+                    } flex items-center justify-center text-slate-950 shrink-0 mt-0.5`}
                   >
-                    <CurIcon className="w-6 h-6 text-slate-950" />
+                    <CurIcon className="w-5 h-5 text-slate-950" />
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <h3 className="text-lg sm:text-xl font-black text-white">
+                      <h3 className="text-lg sm:text-xl font-black text-slate-50 tracking-tight">
                         {cur.title} স্পেশাল প্যাকেজ
                       </h3>
                       {cur.badge && (
                         <span
-                          className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-md border ${
                             cur.badgeBg || "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                           }`}
                         >
@@ -174,34 +178,58 @@ export default function TargetTracksSection({ tracks = DEFAULT_TRACKS }) {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{cur.subtitle}</p>
+                    <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">{cur.subtitle}</p>
                   </div>
                 </div>
 
                 {cur.highlight && (
-                  <div className="px-4 py-2.5 rounded-xl bg-amber-500/8 border border-amber-500/25 text-xs font-bold text-amber-400 flex items-center gap-2 shrink-0">
-                    <Sparkles className="w-4 h-4 shrink-0" />
+                  <div className="px-3.5 py-2 rounded-lg bg-amber-500/8 border border-amber-500/20 text-xs font-bold text-amber-400 flex items-center gap-2 shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
                     <span>{cur.highlight}</span>
                   </div>
                 )}
               </div>
 
-              {/* Features Checklist */}
+              {/* Clean Features Checklist (Zero Nested Boxes) */}
               {Array.isArray(cur.features) && cur.features.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3.5">
                   {cur.features.map((feat, idx) => (
                     <div
                       key={idx}
-                      className="p-4 rounded-2xl bg-slate-950/75 border border-slate-800/80 hover:border-emerald-500/30 transition-colors flex items-start gap-3"
+                      className="flex items-start gap-2.5 py-1"
                     >
-                      <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0 mt-0.5">
-                        <CheckCircle2 className="w-4 h-4" />
-                      </div>
-                      <span className="text-xs sm:text-sm text-slate-200 leading-relaxed font-medium">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                      <span className="text-xs sm:text-[13.5px] text-slate-300 leading-relaxed font-medium">
                         {feat}
                       </span>
                     </div>
                   ))}
+                </div>
+              )}
+
+              {/* Real Past-Year Sample Question Preview */}
+              {TRACK_SAMPLE_QA[cur.id] && (
+                <div className="mt-6 pt-5 border-t border-slate-800/80">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                      নমুনা প্রশ্ন • {TRACK_SAMPLE_QA[cur.id].tag}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowSampleAns((v) => !v)}
+                      className="text-[11px] font-bold text-slate-300 hover:text-emerald-400 transition-colors cursor-pointer self-start sm:self-auto"
+                    >
+                      {showSampleAns ? "সমাধান লুকান" : "শর্টকাট সমাধান দেখুন →"}
+                    </button>
+                  </div>
+                  <p className="text-xs sm:text-[13.5px] font-bold text-slate-100 leading-relaxed">
+                    {TRACK_SAMPLE_QA[cur.id].q}
+                  </p>
+                  {showSampleAns && (
+                    <div className="mt-2.5 pl-3 border-l-2 border-emerald-500 text-xs sm:text-[13px] text-emerald-300 leading-relaxed py-1">
+                      {TRACK_SAMPLE_QA[cur.id].answer}
+                    </div>
+                  )}
                 </div>
               )}
             </motion.div>

@@ -27,6 +27,18 @@ import Seo from "../components/common/Seo";
 import Molecule3DCanvas from "../components/lab3d/Molecule3DCanvas";
 import GasLawGraphPanel from "../components/lab3d/GasLawGraphPanel";
 import {
+  getBohrTransitionInfo,
+  getEmBandInfo,
+  getAufbauState,
+  getKspState,
+  getCommonIonState,
+  getFlameTestState,
+  getWetTestState,
+  getDeBroglieState,
+  getGlauberState,
+  getNuclideState,
+} from "../components/lab3d/qualChemRenderers";
+import {
   CHEMISTRY_3D_MODELS,
   LAB3D_CATEGORIES,
   LAB3D_PAPERS,
@@ -56,6 +68,14 @@ export default function Lab3D() {
     "atomic-orbitals": "px",
     "diamond-vs-graphite": "diamond",
     "cis-trans-but2ene": "cis",
+    "bohr-hydrogen-spectrum-3d": "balmer",
+    "orbital-orientation-3d": "dxy",
+    "aufbau-hund-pauli-3d": "cr",
+    "ksp-precipitation-3d": "agcl",
+    "flame-test-3d": "na",
+    "ion-identification-3d": "cu2",
+    "glauber-solubility-3d": "glauber",
+    "isotope-isobar-isotone-3d": "isotope",
   });
   const [sn2Playing, setSn2Playing] = useState(true);
   const [sn2Progress, setSn2Progress] = useState(0);
@@ -514,9 +534,9 @@ export default function Lab3D() {
       })()}
 
       {/* 2. Main Interactive 3D Stage + Study Inspector */}
-      <section ref={stageRef} className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+      <section ref={stageRef} className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
         {/* Left: 3D Canvas Viewport (Clean Borderless Surface) */}
-        <div className="lg:col-span-7 xl:col-span-8 flex flex-col rounded-2xl bg-slate-900/55 overflow-hidden">
+        <div className="lg:col-span-7 xl:col-span-8 lg:sticky lg:top-20 flex flex-col rounded-2xl bg-slate-900/55 overflow-hidden">
           {/* Top Stage HUD: Title + Quick Mobile Prev/Next + Fullscreen */}
           <div className="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 bg-slate-950/35">
             <div className="flex items-center gap-2 min-w-0">
@@ -580,8 +600,8 @@ export default function Lab3D() {
             </div>
           </div>
 
-          {/* 3D Canvas Box (Balanced mobile height + clean edge-to-edge feel) */}
-          <div className="relative h-[285px] sm:h-[380px] lg:h-auto lg:flex-1 lg:min-h-[460px] w-full bg-slate-950/45 overflow-hidden">
+          {/* 3D Canvas Box (Fits cleanly inside viewport with controls visible) */}
+          <div className="relative h-[285px] sm:h-[360px] lg:h-[420px] xl:h-[460px] w-full bg-slate-950/45 overflow-hidden">
             <Molecule3DCanvas
               model={activeModel}
               activeVariant={activeVariant}
@@ -666,6 +686,108 @@ export default function Lab3D() {
               lewis: ["sp² (120°)", `∠F-B-F = ${(120 - gasParam * 10.5).toFixed(1)}°`, "sp³ (109.5°)", "text-amber-400"],
               eutrophication: ["বিশুদ্ধ পানি", `DO = ${Math.max(0.8, 8.8 - gasParam * 7.6).toFixed(1)} mg/L`, "তীব্র দূষণ", "text-rose-400"],
               hardness: ["খর পানি", `খরতা: ${Math.round(Math.max(8, 320 * Math.exp(-gasParam * 3.2)))} ppm`, "মৃদু পানি", "text-cyan-400"],
+              rutherford: [
+                "দূর দিয়ে (সোজা ভেদ)",
+                `বিচ্ছুরণ কোণ θ = ${Math.round((2 * Math.atan(0.14 / Math.max(0.02, 1 - gasParam * 0.98)) * 180) / Math.PI)}°`,
+                "সরাসরি নিউক্লিয়াস (180°)",
+                "text-amber-400",
+              ],
+              bohr_spectrum: (() => {
+                const info = getBohrTransitionInfo(activeVariant, gasParam);
+                return [
+                  `n₂ = ${info.n1 + 1}`,
+                  `n=${info.n2}→${info.n1} • λ = ${info.nm.toFixed(1)} nm (${info.lineLabel})`,
+                  `n₂ = ${info.n1 + 4}`,
+                  "text-cyan-400",
+                ];
+              })(),
+              em_spectrum: (() => {
+                const band = getEmBandInfo(gasParam);
+                return [
+                  "Radio (দীর্ঘ λ)",
+                  `${band.name} • λ ≈ ${band.lambdaText}`,
+                  "Gamma (ক্ষুদ্র λ)",
+                  "text-purple-400",
+                ];
+              })(),
+              orbital_orientation: [
+                "শুধু অরবিটাল",
+                `নোডাল তল (ψ² = 0) স্বচ্ছতা: ${Math.round(gasParam * 100)}%`,
+                "নোডাল তল স্পষ্ট",
+                "text-emerald-400",
+              ],
+              aufbau_hund: (() => {
+                const st = getAufbauState(activeVariant, gasParam);
+                return [
+                  "১ম ইলেকট্রন",
+                  `${st.symbol}: ${st.filledCount}/${st.totalShown} e⁻ • সর্বশেষ: ${st.lastOrbital} (${st.lastSpin})`,
+                  `পূর্ণ (${st.configShort})`,
+                  st.isExceptionActive ? "text-amber-400" : "text-emerald-400",
+                ];
+              })(),
+              ksp_precip: (() => {
+                const st = getKspState(activeVariant, gasParam);
+                return [
+                  "কম আয়ন (K_ip < K_sp)",
+                  `${st.name}: K_ip/K_sp = ${st.ratio.toFixed(2)}× • ${st.isPrecip ? "অধঃক্ষেপ↓" : st.isSat ? "সম্পৃক্ত" : "অসম্পৃক্ত"}`,
+                  "বেশি আয়ন (অধঃক্ষেপ↓)",
+                  st.isPrecip ? "text-amber-400" : "text-emerald-400",
+                ];
+              })(),
+              common_ion: (() => {
+                const st = getCommonIonState(gasParam);
+                return [
+                  "HCl = 0 M",
+                  `[Cl⁻] = +${st.addedCl.toFixed(2)} M • NaCl কেলাস: ${st.precipPct}%↓`,
+                  "HCl = 2.0 M",
+                  st.precipPct > 15 ? "text-amber-400" : "text-cyan-400",
+                ];
+              })(),
+              flame_test: (() => {
+                const st = getFlameTestState(activeVariant, gasParam);
+                return [
+                  "খালি চোখ",
+                  `${st.ion}: ${st.activeColorName} (${st.nm} nm)`,
+                  "কোবাল্ট ব্লু গ্লাস",
+                  st.cobaltOn ? "text-blue-400" : "text-amber-400",
+                ];
+              })(),
+              ion_wet_test: (() => {
+                const st = getWetTestState(activeVariant, gasParam);
+                return [
+                  "মূল দ্রবণ",
+                  `${st.ion} + ${st.reagent} → ${st.stage}`,
+                  "অতিরিক্ত বিকারক",
+                  st.isExcess && st.excessDissolves ? "text-cyan-400" : "text-emerald-400",
+                ];
+              })(),
+              debroglie: (() => {
+                const st = getDeBroglieState(gasParam);
+                return [
+                  "n = 2.0",
+                  `n = ${st.nDisplay} • ${st.isAllowed ? "স্থিতিশীল স্থির তরঙ্গ ✓" : "ধ্বংসাত্মক ব্যতিচার ✕"}`,
+                  "n = 6.0",
+                  st.isAllowed ? "text-emerald-400" : "text-rose-400",
+                ];
+              })(),
+              glauber_curve: (() => {
+                const st = getGlauberState(activeVariant, gasParam);
+                return [
+                  "0°C",
+                  `T = ${st.T.toFixed(1)}°C • দ্রাব্যতা = ${st.sol.toFixed(1)} g/100g`,
+                  "80°C",
+                  st.isAnhydrous ? "text-amber-400" : "text-cyan-400",
+                ];
+              })(),
+              nuclides: (() => {
+                const st = getNuclideState(activeVariant, gasParam);
+                return [
+                  st.members[0].sym,
+                  `${st.cur.sym} (${st.cur.name}) • Z=${st.cur.z}, N=${st.cur.n}, A=${st.cur.a}`,
+                  st.members[st.members.length - 1].sym,
+                  "text-emerald-400",
+                ];
+              })(),
             };
             const [left, mid, right, color] = labels[t] || labels.amagat;
 
@@ -914,7 +1036,11 @@ export default function Lab3D() {
 
             {/* Live Synchronized Graph for Gas Laws OR Clean Borderless 4-Stat Strip */}
             {activeModel.specialType === "gas_law" ? (
-              <GasLawGraphPanel gasLawType={activeModel.gasLawType} gasParam={gasParam} />
+              <GasLawGraphPanel
+                gasLawType={activeModel.gasLawType}
+                gasParam={gasParam}
+                activeVariant={activeVariant}
+              />
             ) : (
               <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 py-3 border-y border-white/[0.06]">
                 <div>

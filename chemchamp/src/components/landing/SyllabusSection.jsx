@@ -96,13 +96,12 @@ export default function SyllabusSection() {
   return (
     <section id="syllabus" className="py-16 sm:py-24 px-4 sm:px-6 max-w-6xl mx-auto">
       <div className="text-center mb-10 sm:mb-12">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3.5 py-1 rounded-full">
-          <BookOpen className="w-3 h-3" />
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-400">
           সিলেবাস রোডম্যাপ
-        </span>
-        <h2 className="text-2xl sm:text-4xl md:text-[2.75rem] font-black text-white tracking-tight mt-4 leading-tight">
+        </p>
+        <h2 className="text-2xl sm:text-4xl md:text-[2.6rem] font-black text-slate-50 tracking-tight mt-3 leading-tight">
           এইচএসসি ও এডমিশনের{" "}
-          <span className="bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
+          <span className="text-emerald-400">
             পূর্ণাঙ্গ অধ্যায়ভিত্তিক সিলেবাস
           </span>
         </h2>
@@ -113,7 +112,7 @@ export default function SyllabusSection() {
 
       {/* Animated Paper Switcher Tabs */}
       <div className="flex justify-center mb-8 sm:mb-10">
-        <div className="p-1.5 bg-slate-900/90 border border-slate-800 rounded-2xl inline-flex items-center gap-1 shadow-lg">
+        <div className="p-1 bg-slate-900 border border-slate-800 rounded-xl inline-flex items-center gap-1">
           {[
             { id: "paper1", label: "রসায়ন ১ম পত্র (৫ অধ্যায়)" },
             { id: "paper2", label: "রসায়ন ২য় পত্র (৫ অধ্যায়)" },
@@ -124,15 +123,15 @@ export default function SyllabusSection() {
                 key={tab.id}
                 type="button"
                 onClick={() => setSelectedPaper(tab.id)}
-                className={`relative px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
-                  isActive ? "text-slate-950 font-black" : "text-slate-400 hover:text-white"
+                className={`relative px-4 sm:px-6 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                  isActive ? "text-slate-950 font-black" : "text-slate-400 hover:text-slate-100"
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="syllabus-paper-tab"
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 shadow-sm"
+                    className="absolute inset-0 rounded-lg bg-emerald-500"
                   />
                 )}
                 <span className="relative z-10">{tab.label}</span>
@@ -142,81 +141,73 @@ export default function SyllabusSection() {
         </div>
       </div>
 
-      {/* Chapter Cards Grid */}
+      {/* Clean Architectural Chapter List (Zero Box-in-Box Clutter) */}
       <AnimatePresence mode="wait">
         <motion.div
           key={selectedPaper}
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.22, ease: "easeOut" }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+          className="rounded-xl bg-slate-900 border border-slate-800 divide-y divide-slate-800/80 overflow-hidden"
         >
           {chapters.map((ch) => (
             <Link
               key={ch.num}
               to={ch.slug}
-              className="landing-card p-5 sm:p-6 rounded-3xl bg-slate-900/75 border border-slate-800/90 hover:border-emerald-500/45 hover:bg-slate-900 flex flex-col justify-between group shadow-md overflow-hidden"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 hover:bg-slate-950/60 transition-colors group"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-3.5">
-                  <span className="w-9 h-9 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-xs font-mono font-black text-emerald-400 shrink-0 group-hover:scale-105 group-hover:border-emerald-500/40 transition-all">
-                    {ch.num}
-                  </span>
-                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                    {ch.tag}
-                  </span>
-                </div>
-
-                <h3 className="text-sm sm:text-base font-extrabold text-white mb-1.5 group-hover:text-emerald-300 transition-colors">
-                  {ch.title}
-                </h3>
-
-                <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-amber-400 mb-3.5">
-                  <Sparkles className="w-3 h-3" />
-                  গুরুত্ব: {ch.weight}
+              <div className="flex items-start gap-3.5 min-w-0">
+                <span className="w-9 h-9 rounded-lg bg-emerald-500/12 text-emerald-400 flex items-center justify-center text-xs font-black shrink-0 mt-0.5 tabular-nums">
+                  {ch.num}
                 </span>
 
-                {/* Topic Pills */}
-                <div className="flex flex-wrap gap-1.5">
-                  {ch.topics.map((topic) => (
-                    <span
-                      key={topic}
-                      className="text-[11px] text-slate-300 bg-slate-950/80 border border-slate-800/80 px-2.5 py-1 rounded-lg"
-                    >
-                      {topic}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm sm:text-base font-extrabold text-slate-50 group-hover:text-emerald-400 transition-colors">
+                      {ch.title}
+                    </h3>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/12 text-emerald-400 shrink-0">
+                      {ch.tag}
                     </span>
-                  ))}
+                  </div>
+
+                  <p className="text-[11px] font-semibold text-amber-400 mt-1">
+                    {ch.weight}
+                  </p>
+
+                  <p className="text-[11.5px] text-slate-400 mt-1.5 leading-relaxed">
+                    {ch.topics.join("  •  ")}
+                  </p>
                 </div>
               </div>
 
-              <div className="mt-5 pt-3.5 border-t border-slate-800/70 flex items-center justify-between text-xs font-bold text-emerald-400">
-                <span>MCQ + CQ + দাগানো বই</span>
+              <div className="flex items-center justify-between sm:justify-end gap-2 pl-12 sm:pl-0 shrink-0 text-xs font-bold text-emerald-400">
+                <span className="sm:hidden text-[11px]">অধ্যায় পড়ুন</span>
                 <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </div>
             </Link>
           ))}
 
-          {/* Direct Full Curriculum Explorer Card */}
+          {/* Footer Full Index Row */}
           <Link
             to="/chemistry"
-            className="landing-card p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-emerald-500/12 via-slate-900 to-slate-950 border border-emerald-500/30 hover:border-emerald-400/60 flex flex-col justify-between group"
+            className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-emerald-500/[0.06] hover:bg-emerald-500/10 transition-colors group"
           >
-            <div>
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 flex items-center justify-center mb-4 shadow-md">
-                <ArrowUpRight className="w-5 h-5" />
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0">
+                <ArrowUpRight className="w-4 h-4" />
               </div>
-              <h3 className="text-base font-black text-white mb-2">
-                সকল অধ্যায়ের ফ্রি নোটস ও গাইড
-              </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                লগইন ছাড়াই প্রতিটি অধ্যায়ের গুরুত্বপূর্ণ টপিক, সমীকরণ ও ভর্তি পরীক্ষার ফোকাস পয়েন্টগুলো এক নজরে পড়ে নিন।
-              </p>
+              <div>
+                <h3 className="text-xs sm:text-sm font-black text-slate-50">
+                  সকল অধ্যায়ের ফ্রি নোটস ও গাইড দেখুন
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  লগইন ছাড়াই কেমিস্ট্রি ইনডেক্স এক্সপ্লোর করুন
+                </p>
+              </div>
             </div>
-            <div className="mt-5 pt-3.5 border-t border-emerald-500/20 flex items-center justify-between text-xs font-black text-emerald-400">
-              <span>কেমিস্ট্রি ইনডেক্স দেখুন</span>
-              <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-            </div>
+            <ArrowUpRight className="w-4 h-4 text-emerald-400 shrink-0 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
           </Link>
         </motion.div>
       </AnimatePresence>

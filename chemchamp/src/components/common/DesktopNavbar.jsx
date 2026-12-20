@@ -49,16 +49,27 @@ export default function DesktopNavbar() {
 
   const [showSearch, setShowSearch] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => soundService.isSoundEnabled());
   const [notifPermission, setNotifPermission] = useState(() => notificationService.getPermission());
 
   const userMenuRef = useRef(null);
+  const mobileMenuRef = useRef(null);
+
+  // Close menus on route change
+  useEffect(() => {
+    setShowUserMenu(false);
+    setShowMobileMenu(false);
+  }, [location.pathname]);
 
   // Close user dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
         setShowUserMenu(false);
+      }
+      if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target)) {
+        setShowMobileMenu(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -74,6 +85,7 @@ export default function DesktopNavbar() {
       }
       if (e.key === "Escape") {
         setShowUserMenu(false);
+        setShowMobileMenu(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -102,6 +114,7 @@ export default function DesktopNavbar() {
   const handleLogout = async () => {
     soundService.playClick();
     setShowUserMenu(false);
+    setShowMobileMenu(false);
     await logout();
     navigate("/login", { replace: true });
   };
@@ -172,22 +185,108 @@ export default function DesktopNavbar() {
               <span>{streak}</span>
             </Link>
 
-            <Link
-              to="/profile"
-              onClick={() => soundService.playClick()}
-              className="w-8 h-8 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center overflow-hidden shrink-0 active:scale-90 transition-all ring-1 ring-emerald-500/30"
-              title="প্রোফাইল"
-            >
-              {user?.photoURL ? (
-                <img
-                  src={user.photoURL}
-                  alt={user.displayName || "User"}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <User className="w-4 h-4 text-emerald-400" />
+            <div className="relative" ref={mobileMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  setShowMobileMenu((prev) => !prev);
+                }}
+                aria-label="প্রোফাইল মেনু"
+                aria-expanded={showMobileMenu}
+                className="w-8 h-8 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center overflow-hidden shrink-0 active:scale-90 transition-all ring-1 ring-emerald-500/35 cursor-pointer"
+                title="প্রোফাইল মেনু"
+              >
+                {user?.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || "User"}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <User className="w-4 h-4 text-emerald-400" />
+                )}
+              </button>
+
+              {showMobileMenu && (
+                <div className="absolute right-0 top-full mt-2 w-60 rounded-2xl bg-slate-900/95 backdrop-blur-2xl border border-slate-800 shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+                  {/* User Info Header */}
+                  <div className="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800/80 mb-2">
+                    <p className="text-xs font-extrabold text-slate-50 truncate">
+                      {user?.displayName || profile?.displayName || profile?.name || "কেমিস্ট্রি শিক্ষার্থী"}
+                    </p>
+                    <p className="text-[10.5px] text-slate-400 truncate mt-0.5">
+                      {user?.email || ""}
+                    </p>
+                    <div className="flex items-center justify-between gap-1 mt-2 pt-1.5 border-t border-slate-800/80">
+                      <span className={`text-[9.5px] font-bold px-1.5 py-0.5 rounded border ${currentRank.color}`}>
+                        ⚔️ {currentRank.title}
+                      </span>
+                      <span className="text-[10.5px] font-bold text-teal-400 flex items-center gap-0.5">
+                        <Zap className="w-3 h-3 fill-teal-400/40" />
+                        {xp} XP
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Menu Links */}
+                  <div className="space-y-1 text-xs font-semibold">
+                    <Link
+                      to="/dashboard"
+                      onClick={() => {
+                        soundService.playClick();
+                        setShowMobileMenu(false);
+                      }}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-200 hover:bg-slate-800/80 transition-colors"
+                    >
+                      <Home className="w-4 h-4 text-teal-400" />
+                      <span>ড্যাশবোর্ড</span>
+                    </Link>
+
+                    <Link
+                      to="/profile"
+                      onClick={() => {
+                        soundService.playClick();
+                        setShowMobileMenu(false);
+                      }}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-200 hover:bg-slate-800/80 transition-colors"
+                    >
+                      <User className="w-4 h-4 text-emerald-400" />
+                      <span>আমার প্রোফাইল</span>
+                    </Link>
+
+                    {isAdmin && (
+                      <Link
+                        to="/admin"
+                        onClick={() => {
+                          soundService.playClick();
+                          setShowMobileMenu(false);
+                        }}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-amber-400 hover:bg-amber-500/10 transition-colors"
+                      >
+                        <ShieldCheck className="w-4 h-4 text-amber-400" />
+                        <span>অ্যাডমিন স্টুডিও</span>
+                      </Link>
+                    )}
+
+                    <div className="pt-1">
+                      <ThemeToggle variant="pill" />
+                    </div>
+                  </div>
+
+                  <div className="my-1.5 border-t border-slate-800/80" />
+
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>লগআউট করুন</span>
+                  </button>
+                </div>
               )}
-            </Link>
+            </div>
           </div>
         </div>
       </header>
@@ -361,6 +460,15 @@ export default function DesktopNavbar() {
                   {/* Links */}
                   <div className="space-y-1 text-xs font-medium">
                     <ThemeToggle variant="pill" />
+
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setShowUserMenu(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition-all"
+                    >
+                      <Home className="w-4 h-4 text-teal-400" />
+                      <span>ড্যাশবোর্ড</span>
+                    </Link>
 
                     <Link
                       to="/profile"

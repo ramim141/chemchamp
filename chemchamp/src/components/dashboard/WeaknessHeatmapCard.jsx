@@ -1,36 +1,42 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { BarChart3, ArrowRight, ShieldCheck, Sparkles, BookOpen } from "lucide-react";
+import {
+  BarChart3,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  ShieldCheck,
+  Sparkles,
+  BookOpen,
+} from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { mistakeService } from "../../services/mistakeService";
+import KaTeXMath from "../common/KaTeXMath";
+
+const INITIAL_VISIBLE = 6;
 
 export default function WeaknessHeatmapCard() {
   const { user } = useAuth();
   const [filter, setFilter] = useState("all"); // all | weak | medium | strong
   const [mistakes, setMistakes] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     const loadMistakes = async () => {
-      setLoading(true);
       try {
         const list = await mistakeService.fetchMistakes(user?.uid);
         setMistakes(list || []);
       } catch (err) {
         console.warn("Could not load mistakes for heatmap:", err);
         setMistakes([]);
-      } finally {
-        setLoading(false);
       }
     };
     loadMistakes();
   }, [user?.uid]);
 
-  // Group mistakes dynamically by chapter & topic
+  // Group mistakes dynamically by chapter & topic, sorted weakest first
   const dynamicTopics = useMemo(() => {
-    if (!mistakes || mistakes.length === 0) {
-      return [];
-    }
+    if (!mistakes || mistakes.length === 0) return [];
 
     const groups = new Map();
     mistakes.forEach((m) => {
@@ -47,231 +53,269 @@ export default function WeaknessHeatmapCard() {
           mistakeCount: 0,
         });
       }
-      const existing = groups.get(key);
-      existing.mistakeCount += 1;
+      groups.get(key).mistakeCount += 1;
     });
 
-    return Array.from(groups.values()).map((item) => {
-      let status = "strong";
-      let score = 90;
-      if (item.mistakeCount >= 2) {
-        status = "weak";
-        score = Math.max(30, 60 - item.mistakeCount * 10);
-      } else if (item.mistakeCount === 1) {
-        status = "medium";
-        score = 70;
-      }
-
-      return {
-        ...item,
-        status,
-        score,
-        solvedCount: item.mistakeCount + 5,
-      };
-    });
+    return Array.from(groups.values())
+      .map((item) => {
+        let status = "strong";
+        let score = 90;
+        if (item.mistakeCount >= 2) {
+          status = "weak";
+          score = Math.max(30, 60 - item.mistakeCount * 10);
+        } else if (item.mistakeCount === 1) {
+          status = "medium";
+          score = 70;
+        }
+        return {
+          ...item,
+          status,
+          score,
+          solvedCount: item.mistakeCount + 5,
+        };
+      })
+      .sort((a, b) => b.mistakeCount - a.mistakeCount);
   }, [mistakes]);
 
-  const filtered = dynamicTopics.filter((item) =>
-    filter === "all" ? true : item.status === filter
+  const filtered = useMemo(
+    () =>
+      dynamicTopics.filter((item) =>
+        filter === "all" ? true : item.status === filter
+      ),
+    [dynamicTopics, filter]
   );
 
+  const visibleItems = expanded ? filtered : filtered.slice(0, INITIAL_VISIBLE);
+  const hasMore = filtered.length > INITIAL_VISIBLE;
+
   const counts = {
-    strong: dynamicTopics.filter((t) => t.status === "strong").length,
-    medium: dynamicTopics.filter((t) => t.status === "medium").length,
+    all: dynamicTopics.length,
     weak: dynamicTopics.filter((t) => t.status === "weak").length,
+    medium: dynamicTopics.filter((t) => t.status === "medium").length,
+    strong: dynamicTopics.filter((t) => t.status === "strong").length,
   };
 
-  const getBadgeStyle = (status) => {
+  const getStatusMeta = (status) => {
     if (status === "strong") {
       return {
         label: "সবল",
-        card: "bg-emerald-950/25 border-emerald-500/35 hover:border-emerald-400",
-        pill: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+        accent: "bg-emerald-500",
+        text: "text-emerald-400",
         bar: "bg-emerald-500",
-        dot: "bg-emerald-400",
+        dot: "bg-emerald-500",
       };
     }
     if (status === "medium") {
       return {
         label: "মাঝারি",
-        card: "bg-amber-950/25 border-amber-500/35 hover:border-amber-400",
-        pill: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+        accent: "bg-amber-400",
+        text: "text-amber-400",
         bar: "bg-amber-400",
         dot: "bg-amber-400",
       };
     }
     return {
-      label: "দুর্বল ⚠️",
-      card: "bg-rose-950/25 border-rose-500/40 hover:border-rose-400",
-      pill: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+      label: "দুর্বল",
+      accent: "bg-rose-500",
+      text: "text-rose-400",
       bar: "bg-rose-500",
-      dot: "bg-rose-500 animate-pulse",
+      dot: "bg-rose-500",
     };
   };
 
+  const filterChips = [
+    { id: "all", label: "সব", count: counts.all, dot: null, active: "bg-slate-800 text-slate-50" },
+    { id: "weak", label: "দুর্বল", count: counts.weak, dot: "bg-rose-500", active: "bg-rose-500 text-white" },
+    { id: "medium", label: "মাঝারি", count: counts.medium, dot: "bg-amber-400", active: "bg-amber-500 text-slate-950" },
+    { id: "strong", label: "সবল", count: counts.strong, dot: "bg-emerald-500", active: "bg-emerald-500 text-slate-950" },
+  ];
+
   return (
-    <div className="bg-slate-900/55 border border-white/[0.07] rounded-2xl p-4 sm:p-5 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-rose-500/12 text-rose-400 shrink-0">
-            <BarChart3 className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="text-sm font-black text-white flex items-center gap-1.5">
-              <span>ব্যক্তিগত উইকনেস হিটম্যাপ</span>
-              {mistakes.length > 0 && (
-                <span className="text-[10.5px] font-mono px-2 py-0.5 rounded-full bg-rose-500/12 text-rose-400">
-                  {mistakes.length}টি ভুল
-                </span>
-              )}
-            </h3>
-            <p className="text-xs text-slate-400">
-              মক টেস্ট ও কুইজের ভুল হওয়া প্রশ্ন অনুযায়ী লাইভ এনালাইসিস
-            </p>
+    <div className="bg-slate-900 border border-slate-800 rounded-[24px] overflow-hidden shadow-sm">
+      {/* Clean Header */}
+      <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-3.5 space-y-3.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-rose-500/12 text-rose-400 flex items-center justify-center shrink-0">
+              <BarChart3 className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm sm:text-[15px] font-black text-slate-50 tracking-tight">
+                  ব্যক্তিগত উইকনেস হিটম্যাপ
+                </h3>
+                {mistakes.length > 0 && (
+                  <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-rose-500/12 text-rose-400 shrink-0">
+                    {mistakes.length}টি ভুল
+                  </span>
+                )}
+              </div>
+              <p className="text-[11.5px] text-slate-400 mt-0.5 truncate">
+                মক টেস্ট ও কুইজের ভুল অনুযায়ী লাইভ বিশ্লেষণ
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* Filter Pills (only show if we have topics) */}
+        {/* Single-Line Scrollable Filter Chips (Zero 2-Line Wrapping) */}
         {dynamicTopics.length > 0 && (
-          <div className="flex items-center gap-1 bg-slate-950/70 p-1 rounded-xl text-[11px] font-bold self-start sm:self-auto">
-            <button
-              type="button"
-              onClick={() => setFilter("all")}
-              className={`px-2.5 py-1 rounded-lg transition-all ${
-                filter === "all" ? "bg-slate-800 text-white font-black" : "text-slate-400 hover:text-white"
-              }`}
-            >
-              সব ({dynamicTopics.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter("weak")}
-              className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1 ${
-                filter === "weak"
-                  ? "bg-rose-500 text-white font-black"
-                  : "text-rose-400 hover:text-rose-300"
-              }`}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
-              <span>দুর্বল ({counts.weak})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter("medium")}
-              className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1 ${
-                filter === "medium"
-                  ? "bg-amber-500 text-slate-950 font-black"
-                  : "text-amber-400 hover:text-amber-300"
-              }`}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-              <span>মাঝারি ({counts.medium})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter("strong")}
-              className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1 ${
-                filter === "strong"
-                  ? "bg-emerald-500 text-slate-950 font-black"
-                  : "text-emerald-400 hover:text-emerald-300"
-              }`}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              <span>সবল ({counts.strong})</span>
-            </button>
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
+            {filterChips.map((chip) => {
+              const isActive = filter === chip.id;
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => {
+                    setFilter(chip.id);
+                    setExpanded(false);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer active:scale-95 ${
+                    isActive
+                      ? `${chip.active} font-black shadow-sm`
+                      : "bg-slate-950/75 text-slate-400 hover:text-slate-100"
+                  }`}
+                >
+                  {chip.dot && (
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        isActive ? "bg-current opacity-80" : chip.dot
+                      }`}
+                    />
+                  )}
+                  <span>{chip.label}</span>
+                  <span className="opacity-75 text-[11px]">{chip.count}</span>
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
 
-      {/* Dynamic Empty State */}
+      {/* Empty State OR Sleek Hairline-Divided Rows (Zero Box-in-Box Clutter) */}
       {dynamicTopics.length === 0 ? (
-        <div className="p-6 rounded-xl bg-slate-950/70 border border-dashed border-slate-800 text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mx-auto shadow-inner">
+        <div className="px-5 pb-6 pt-2 text-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-500/12 text-emerald-400 flex items-center justify-center mx-auto">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div className="max-w-md mx-auto">
-            <h4 className="text-sm font-bold text-white mb-1">
+            <h4 className="text-sm font-extrabold text-slate-50 mb-1">
               এখনো কোনো দুর্বল টপিক রেকর্ড হয়নি 🎉
             </h4>
             <p className="text-xs text-slate-400 leading-relaxed">
-              আপনি এখনো কোনো মক টেস্ট বা MCQ প্র্যাকটিসে ভুল করেননি। নিয়মিত কুইজ ও চ্যাপ্টার টেস্ট দিলে যে টপিকগুলোতে আপনার ভুল হবে, সেগুলো স্বয়ংক্রিয়ভাবে এখানে <strong>দুর্বল (Weak)</strong>, <strong>মাঝারি (Medium)</strong> এবং <strong>সবল (Strong)</strong> ক্যাটাগরিতে হিটম্যাপ হিসেবে দৃশ্যমান হবে।
+              কুইজ ও মক টেস্ট দিলে যে টপিকগুলোতে ভুল হবে, সেগুলো স্বয়ংক্রিয়ভাবে এখানে দুর্বল ও মাঝারি হিসেবে তালিকাভুক্ত হবে।
             </p>
           </div>
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+          <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
             <Link
               to="/exams"
-              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-all flex items-center gap-1.5 shadow-md shadow-emerald-500/20"
+              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition-all flex items-center gap-1.5"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>MCQ প্র্যাকটিস শুরু করুন</span>
             </Link>
             <Link
               to="/study"
-              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-semibold border border-slate-800 transition-all flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 text-slate-300 text-xs font-bold transition-all flex items-center gap-1.5"
             >
               <BookOpen className="w-3.5 h-3.5" />
               <span>টপিক পড়ুন</span>
             </Link>
           </div>
         </div>
+      ) : filtered.length === 0 ? (
+        <div className="px-5 py-8 border-t border-slate-800 text-center">
+          <p className="text-xs font-semibold text-slate-400">
+            এই ক্যাটাগরিতে কোনো টপিক নেই।
+          </p>
+        </div>
       ) : (
-        /* Grid of Dynamic Topics */
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {filtered.map((item) => {
-            const style = getBadgeStyle(item.status);
-            return (
-              <div
-                key={item.id}
-                className={`p-3.5 rounded-xl border ${style.card} flex flex-col justify-between transition-all group shadow-sm`}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-950/80 text-slate-300 border border-slate-800">
-                      {item.chapter}
-                    </span>
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border flex items-center gap-1 ${style.pill}`}
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} />
-                      <span>{style.label}</span>
-                    </span>
-                  </div>
+        <>
+          <div className="border-t border-slate-800 divide-y divide-slate-800/80">
+            {visibleItems.map((item) => {
+              const meta = getStatusMeta(item.status);
+              return (
+                <Link
+                  key={item.id}
+                  to={item.status === "weak" ? "/exams?tab=mistakes" : "/study"}
+                  className="group relative flex items-center gap-3.5 px-4 sm:px-5 py-3.5 hover:bg-slate-950/60 transition-colors"
+                >
+                  {/* Subtle Left Status Accent Bar */}
+                  <span
+                    className={`w-1 self-stretch rounded-full shrink-0 ${meta.accent}`}
+                  />
 
-                  <h4 className="text-xs font-bold text-white group-hover:text-emerald-300 transition-colors line-clamp-2">
-                    {item.topic}
-                  </h4>
-                </div>
-
-                <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between">
-                  <div className="flex-1 mr-3">
-                    <div className="flex items-center justify-between text-[10px] mb-1">
-                      <span className="text-slate-400 font-mono">দখল: {item.score}%</span>
-                      {item.mistakeCount > 0 && (
-                        <span className="text-rose-400 font-mono text-[9.5px]">
+                  {/* Main Topic Content */}
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-slate-400 truncate">
+                        {item.chapter}
+                        <span className="mx-1.5 opacity-50">•</span>
+                        <span className="text-rose-400 font-bold">
                           {item.mistakeCount}টি ভুল
                         </span>
-                      )}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 text-[10.5px] font-bold shrink-0 ${meta.text}`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
+                        <span>{meta.label}</span>
+                      </span>
                     </div>
-                    <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${style.bar}`}
-                        style={{ width: `${item.score}%` }}
-                      />
+
+                    <h4 className="text-[13px] font-bold text-slate-100 group-hover:text-emerald-400 transition-colors leading-relaxed break-words">
+                      <KaTeXMath text={item.topic} />
+                    </h4>
+
+                    {/* Ultra-clean inline mastery meter */}
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex-1 h-1.5 rounded-full bg-slate-950 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${meta.bar}`}
+                          style={{ width: `${item.score}%` }}
+                        />
+                      </div>
+                      <span className="text-[10.5px] font-bold text-slate-400 shrink-0 tabular-nums">
+                        দখল {item.score}%
+                      </span>
                     </div>
                   </div>
 
-                  <Link
-                    to={item.status === "weak" ? "/exams?tab=mistakes" : "/study"}
-                    className="px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 text-[10.5px] font-bold text-slate-300 hover:text-white border border-slate-800 transition-colors shrink-0 flex items-center gap-1"
-                  >
-                    <span>{item.status === "weak" ? "ভুল রিভিশন" : "পড়ুন"}</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </Link>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                  {/* Clean Minimal Action Chevron */}
+                  <div className="flex items-center gap-1 text-[11px] font-bold text-slate-400 group-hover:text-emerald-400 shrink-0 transition-colors">
+                    <span className="hidden sm:inline">
+                      {item.status === "weak" ? "রিভিশন" : "পড়ুন"}
+                    </span>
+                    <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Expand / Collapse Footer when list > 6 items */}
+          {hasMore && (
+            <div className="border-t border-slate-800 bg-slate-950/40">
+              <button
+                type="button"
+                onClick={() => setExpanded((prev) => !prev)}
+                className="w-full py-2.5 px-4 text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                {expanded ? (
+                  <>
+                    <span>কম দেখুন</span>
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  </>
+                ) : (
+                  <>
+                    <span>আরও {filtered.length - INITIAL_VISIBLE}টি টপিক দেখুন</span>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
