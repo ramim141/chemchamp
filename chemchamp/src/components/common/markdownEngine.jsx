@@ -344,23 +344,36 @@ export function parseBlocks(content) {
       continue;
     }
 
-    // Display math $$ ... $$ (single or multi-line)
+    // Display math $$ ... $$ (single or multi-line, including trailing text on same line)
     if (t.startsWith("$$") || t.startsWith("\\[")) {
       const open = t.startsWith("$$") ? "$$" : "\\[";
       const close = open === "$$" ? "$$" : "\\]";
       const rest = t.slice(2);
-      if (rest.trim().endsWith(close) && rest.trim().length >= 2) {
-        blocks.push({ type: "math", tex: rest.trim().slice(0, -2) });
-        i++;
+      const sameLineCloseIdx = rest.indexOf(close);
+      if (sameLineCloseIdx !== -1) {
+        const tex = rest.slice(0, sameLineCloseIdx).trim();
+        const after = rest.slice(sameLineCloseIdx + close.length).trim();
+        if (tex) blocks.push({ type: "math", tex });
+        if (after) {
+          lines[i] = after;
+        } else {
+          i++;
+        }
         continue;
       }
       const buf = [rest];
       i++;
       while (i < lines.length) {
         const l = lines[i].trim();
-        if (l.endsWith(close)) {
-          buf.push(l.slice(0, -2));
-          i++;
+        const closeIdx = l.indexOf(close);
+        if (closeIdx !== -1) {
+          buf.push(l.slice(0, closeIdx));
+          const after = l.slice(closeIdx + close.length).trim();
+          if (after) {
+            lines[i] = after;
+          } else {
+            i++;
+          }
           break;
         }
         buf.push(lines[i]);
