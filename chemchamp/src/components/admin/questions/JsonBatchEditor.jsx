@@ -568,9 +568,9 @@ export default function JsonBatchEditor({
                     <div className="space-y-2 text-xs bg-slate-900/70 p-3 rounded-xl border border-slate-800">
                       {q.subQuestions.map((sub, sIdx) => (
                         <div key={sIdx} className="border-b border-slate-800/80 pb-2 last:border-none">
-                          <p className="text-teal-300 font-bold mb-1">
+                          <div className="text-teal-300 font-bold mb-1">
                             ({sub.part}) <KaTeXMath math={sub.question} /> ({sub.marks || sIdx + 1} নম্বর)
-                          </p>
+                          </div>
                           <div className="text-[11px] text-slate-300 leading-relaxed bg-slate-950/60 p-2 rounded-lg border border-slate-800/80">
                             <strong className="text-emerald-400">উত্তরঃ </strong>
                             <KaTeXMath math={sub.answer} />

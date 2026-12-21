@@ -181,7 +181,76 @@ export function renderInline(input, keyPrefix = "i") {
 /* ----------------------------- BLOCK ----------------------------- */
 
 const LIST_RE = /^(\s*)([-*+•]|\d+[.)]|[০-৯]+[.)])\s+(.*)$/;
-const TABLE_SEP_RE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+const TABLE_SEP_RE = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)+\|?\s*$|^\s*\|\s*:?-{2,}:?\s*\|\s*$/;
+const INLINE_TABLE_SEP_RE = /\|\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|/;
+
+function normalizeLineBreaks(input) {
+  let text = String(input || "");
+  // Firestore/JSON content sometimes stores literal "\n" (avoid breaking LaTeX like \neq, \nu, \nabla)
+  if (!text.includes("\n") && /\\n(?![a-zA-Z])/.test(text)) {
+    text = text.replace(/\\n(?![a-zA-Z])/g, "\n");
+  }
+  return text.replace(/\r\n?/g, "\n");
+}
+
+function normalizeInlineTables(text) {
+  return text
+    .split("\n")
+    .map((line) => {
+      const trimmed = line.trim();
+      if (!trimmed || TABLE_SEP_RE.test(trimmed) || !INLINE_TABLE_SEP_RE.test(trimmed)) {
+        return line;
+      }
+      // Unflatten single-line GFM tables like "| A | B | | :---: | :---: | | 1 | 2 |"
+      let unflattened = line.replace(/\|\s+\|/g, "|\n|");
+      const firstLineEnd = unflattened.indexOf("\n");
+      if (firstLineEnd !== -1) {
+        const firstLine = unflattened.slice(0, firstLineEnd);
+        const firstPipeIdx = firstLine.indexOf("|");
+        if (firstPipeIdx > 0 && firstLine.slice(0, firstPipeIdx).trim()) {
+          unflattened =
+            firstLine.slice(0, firstPipeIdx).trimEnd() +
+            "\n" +
+            firstLine.slice(firstPipeIdx) +
+            unflattened.slice(firstLineEnd);
+        }
+      }
+      return unflattened;
+    })
+    .join("\n");
+}
+
+export function hasBlockMarkdown(input) {
+  if (!input) return false;
+  const text = normalizeLineBreaks(input);
+  if (INLINE_TABLE_SEP_RE.test(text)) return true;
+
+  if (text.includes("\n")) {
+    const lines = text.split("\n");
+    let nonEmptyCount = 0;
+    for (let i = 0; i < lines.length; i++) {
+      const t = lines[i].trim();
+      if (!t) continue;
+      nonEmptyCount++;
+      if (
+        (t.includes("|") && i + 1 < lines.length && TABLE_SEP_RE.test(lines[i + 1])) ||
+        LIST_RE.test(lines[i]) ||
+        /^#{1,6}\s+/.test(t) ||
+        t.startsWith(">") ||
+        t.startsWith("```") ||
+        /^(-{3,}|\*{3,}|_{3,})$/.test(t) ||
+        /^!\[.*\]\(.*\)$/.test(t)
+      ) {
+        return true;
+      }
+    }
+    if (nonEmptyCount > 1) return true;
+  }
+
+  const t = text.trim();
+  if (/^#{1,6}\s+/.test(t) || t.startsWith("> ") || /^!\[.*\]\(.*\)$/.test(t)) return true;
+  return false;
+}
 
 function splitTableRow(row) {
   let r = row.trim();
@@ -249,10 +318,7 @@ function detectCallout(firstLine) {
 }
 
 export function parseBlocks(content) {
-  let text = String(content || "");
-  // Firestore/JSON content sometimes stores literal "\n"
-  if (!text.includes("\n") && text.includes("\\n")) text = text.replace(/\\n/g, "\n");
-  text = text.replace(/\r\n?/g, "\n");
+  const text = normalizeInlineTables(normalizeLineBreaks(content));
 
   const lines = text.split("\n");
   const blocks = [];
