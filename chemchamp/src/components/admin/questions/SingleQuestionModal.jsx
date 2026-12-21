@@ -25,6 +25,46 @@ const PRESET_TAGS = [
   "মডেল টেস্ট",
 ];
 
+const DEFAULT_CQ_PARTS = [
+  { part: "ক", question: "", answer: "", marks: 1 },
+  { part: "খ", question: "", answer: "", marks: 2 },
+  { part: "গ", question: "", answer: "", marks: 3 },
+  { part: "ঘ", question: "", answer: "", marks: 4 },
+];
+
+function buildInitialSubQuestions(existing) {
+  if (!Array.isArray(existing) || existing.length === 0) {
+    return DEFAULT_CQ_PARTS.map((p) => ({ ...p }));
+  }
+  const byPart = new Map();
+  existing.forEach((s) => {
+    if (s?.part) byPart.set(String(s.part).trim(), s);
+  });
+  const merged = DEFAULT_CQ_PARTS.map((def) => {
+    const match = byPart.get(def.part);
+    if (match) {
+      byPart.delete(def.part);
+      return {
+        ...def,
+        ...match,
+        question: match.question || "",
+        answer: match.answer || "",
+        marks: match.marks ?? def.marks,
+      };
+    }
+    return { ...def };
+  });
+  byPart.forEach((extra) => {
+    merged.push({
+      part: extra.part || "",
+      question: extra.question || "",
+      answer: extra.answer || "",
+      marks: extra.marks ?? 1,
+    });
+  });
+  return merged;
+}
+
 export default function SingleQuestionModal({
   isOpen,
   data,
@@ -56,15 +96,8 @@ export default function SingleQuestionModal({
   const [explanation, setExplanation] = useState(data?.explanation || "");
 
   // CQ (সৃজনশীল) স্টেট
-  const [subQuestions, setSubQuestions] = useState(
-    data?.subQuestions && data.subQuestions.length === 4
-      ? data.subQuestions
-      : [
-          { part: "ক", question: "", answer: "", marks: 1 },
-          { part: "খ", question: "", answer: "", marks: 2 },
-          { part: "গ", question: "", answer: "", marks: 3 },
-          { part: "ঘ", question: "", answer: "", marks: 4 },
-        ]
+  const [subQuestions, setSubQuestions] = useState(() =>
+    buildInitialSubQuestions(data?.subQuestions)
   );
 
   // SQ (সংক্ষিপ্ত) স্টেট
@@ -73,9 +106,9 @@ export default function SingleQuestionModal({
   const [sqMarks, setSqMarks] = useState(data?.marks || 1);
 
   const handleSubQCChange = (index, field, value) => {
-    const updated = [...subQuestions];
-    updated[index][field] = value;
-    setSubQuestions(updated);
+    setSubQuestions((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, [field]: value } : item))
+    );
   };
 
   const handleImageUpload = async (e) => {
@@ -124,7 +157,18 @@ export default function SingleQuestionModal({
       payload.answerIndex = Number(answerIndex);
       payload.explanation = explanation.trim();
     } else if (type === "CQ") {
-      payload.subQuestions = subQuestions;
+      const filledSubs = subQuestions
+        .filter((s) => String(s.question || "").trim() || String(s.answer || "").trim())
+        .map((s) => ({
+          ...s,
+          question: String(s.question || "").trim(),
+          answer: String(s.answer || "").trim(),
+        }));
+      if (filledSubs.length === 0) {
+        alert("অন্তত একটি সৃজনশীল অংশ (ক, খ, গ বা ঘ) পূরণ করুন।");
+        return;
+      }
+      payload.subQuestions = filledSubs;
     } else if (type === "SQ") {
       payload.answer = sqAnswer.trim();
       payload.subCategory = sqCategory;
@@ -402,19 +446,17 @@ export default function SingleQuestionModal({
 
                   <input
                     type="text"
-                    required
                     value={sub.question}
                     onChange={(e) => handleSubQCChange(idx, "question", e.target.value)}
-                    placeholder={`প্রশ্ন (${sub.part})...`}
+                    placeholder={`প্রশ্ন (${sub.part})... (ঐচ্ছিক)`}
                     className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white text-xs focus:outline-none focus:border-teal-500"
                   />
 
                   <textarea
                     rows={2}
-                    required
                     value={sub.answer}
                     onChange={(e) => handleSubQCChange(idx, "answer", e.target.value)}
-                    placeholder={`উত্তর (${sub.part})...`}
+                    placeholder={`উত্তর (${sub.part})... (ঐচ্ছিক)`}
                     className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-slate-300 text-xs focus:outline-none focus:border-teal-500"
                   />
                 </div>
