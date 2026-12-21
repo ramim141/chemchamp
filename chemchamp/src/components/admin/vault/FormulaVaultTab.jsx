@@ -26,8 +26,10 @@ import {
   Zap,
   Eye,
   Sparkles,
+  Search,
 } from "lucide-react";
 import KaTeXMath from "../../common/KaTeXMath";
+import { useEscClose } from "../AdminUxContext";
 
 const FORMULA_JSON_TEMPLATE = [
   {
@@ -48,6 +50,7 @@ const FORMULA_JSON_TEMPLATE = [
 
 export default function FormulaVaultTab() {
   const [formulas, setFormulas] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
 
   // Single Modal State
@@ -272,6 +275,29 @@ export default function FormulaVaultTab() {
         </div>
       )}
 
+      {/* Search Bar */}
+      {formulas.length > 0 && (
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="ফর্মুলা, ক্যাটাগরি বা শর্টকাট হ্যাক খুঁজুন..."
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Formulas Grid */}
       {loading ? (
         <SkeletonList count={4} />
@@ -285,7 +311,18 @@ export default function FormulaVaultTab() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          {formulas.map((f) => (
+          {formulas
+            .filter((f) => {
+              const q = searchQuery.trim().toLowerCase();
+              if (!q) return true;
+              return (
+                (f.title || "").toLowerCase().includes(q) ||
+                (f.categoryLabel || "").toLowerCase().includes(q) ||
+                (f.hack || "").toLowerCase().includes(q) ||
+                (f.formula || "").toLowerCase().includes(q)
+              );
+            })
+            .map((f) => (
             <div
               key={f.id}
               className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between gap-2.5 hover:border-slate-700 transition-colors shadow-md"

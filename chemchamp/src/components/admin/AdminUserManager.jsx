@@ -24,6 +24,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { db } from "../../services/firebase";
+import { useEscClose } from "./AdminUxContext";
 import {
   collection,
   getDocs,
@@ -43,6 +44,8 @@ export default function AdminUserManager() {
   const [roleFilter, setRoleFilter] = useState("all"); // all | student | moderator | admin
   const [selectedUser, setSelectedUser] = useState(null);
   const [actionSuccessMsg, setActionSuccessMsg] = useState("");
+
+  useEscClose(!!selectedUser, () => setSelectedUser(null));
 
   const showNotification = (msg) => {
     setActionSuccessMsg(msg);
@@ -313,8 +316,18 @@ export default function AdminUserManager() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="নাম, ইমেইল, কলেজ বা UID দিয়ে খুঁজুন..."
-            className="w-full pl-10 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition-colors"
+            className="w-full pl-10 pr-8 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition-colors"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white cursor-pointer text-xs font-bold px-1"
+              aria-label="সার্চ মুছুন"
+            >
+              ✕
+            </button>
+          )}
         </div>
 
         {/* ফিল্টার কন্ট্রোলস */}
@@ -517,8 +530,14 @@ export default function AdminUserManager() {
 
       {/* ৪. ইউজার ডিটেইলস মডাল */}
       {selectedUser && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setSelectedUser(null)}
+        >
+          <div
+            className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-amber-500 text-slate-950 font-black flex items-center justify-center text-sm">

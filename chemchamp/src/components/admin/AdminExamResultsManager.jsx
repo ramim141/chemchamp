@@ -238,7 +238,16 @@ export default function AdminExamResultsManager() {
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => setCheatFilterOnly((prev) => !prev)}
+          className={`p-4 rounded-2xl border flex items-center gap-3 text-left transition-all cursor-pointer ${
+            cheatFilterOnly
+              ? "bg-rose-500/15 border-rose-500/50 ring-1 ring-rose-500/30"
+              : "bg-slate-900/80 border-slate-800 hover:border-rose-500/40"
+          }`}
+          title="ক্লিক করে কেবল সন্দেহজনক অ্যাটেম্পট ফিল্টার করুন"
+        >
           <div className="p-2.5 rounded-xl bg-rose-500/10 text-rose-400">
             <ShieldAlert className="w-5 h-5" />
           </div>
@@ -248,7 +257,7 @@ export default function AdminExamResultsManager() {
               {suspiciousAttemptsCount}টি
             </span>
           </div>
-        </div>
+        </button>
       </div>
 
       {/* ২. ফিল্টার ও সার্চ বার */}
@@ -261,8 +270,18 @@ export default function AdminExamResultsManager() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="শিক্ষার্থীর নাম, কলেজ বা ইমেইল দিয়ে খুঁজুন..."
-            className="w-full pl-10 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500 transition-colors"
+            className="w-full pl-10 pr-8 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500 transition-colors"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white cursor-pointer text-xs font-bold px-1"
+              aria-label="সার্চ মুছুন"
+            >
+              ✕
+            </button>
+          )}
         </div>
 
         {/* ফিল্টার কন্ট্রোলস */}
@@ -314,7 +333,13 @@ export default function AdminExamResultsManager() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 text-slate-200">
-              {filteredAttempts.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-slate-400 animate-pulse">
+                    পরীক্ষার ফলাফল লোড হচ্ছে...
+                  </td>
+                </tr>
+              ) : filteredAttempts.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-slate-500">
                     কোনো পরীক্ষার ফলাফল পাওয়া যায়নি।

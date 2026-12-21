@@ -24,9 +24,12 @@ import {
   HelpCircle,
   ShieldCheck,
   Sparkles,
+  ClipboardPaste,
+  X,
 } from "lucide-react";
 import KaTeXMath from "../../common/KaTeXMath";
 import SingleQuestionModal from "./SingleQuestionModal";
+import { useAdminToast } from "../AdminUxContext";
 
 const TEMPLATES = {
   MCQ: [
@@ -129,6 +132,7 @@ export default function JsonBatchEditor({
   selectedPaper,
   onUploadSuccess,
 }) {
+  const toast = useAdminToast();
   const [selectedType, setSelectedType] = useState("MCQ");
   const [jsonText, setJsonText] = useState("");
   const [parsedQuestions, setParsedQuestions] = useState([]);
@@ -141,7 +145,22 @@ export default function JsonBatchEditor({
   const handleCopyTemplate = () => {
     navigator.clipboard.writeText(JSON.stringify(TEMPLATES[selectedType], null, 2));
     setCopied(true);
+    toast.success(`${selectedType} নমুনা JSON কপি হয়েছে!`);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handlePasteClipboard = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text?.trim()) {
+        toast.info("ক্লিপবোর্ডে কোনো টেক্সট পাওয়া যায়নি।");
+        return;
+      }
+      setJsonText(text);
+      toast.success("ক্লিপবোর্ড থেকে JSON পেস্ট করা হয়েছে!");
+    } catch {
+      toast.error("ক্লিপবোর্ড অ্যাক্সেস করা যায়নি — বক্সে ক্লিক করে Ctrl+V চাপুন।");
+    }
   };
 
   const handleParsePreview = (e) => {
@@ -237,12 +256,12 @@ export default function JsonBatchEditor({
 
   const handleCommitToFirestore = async () => {
     if (!selectedChapter || !selectedTopic) {
-      alert("দয়া করে উপরে অধ্যায় ও টপিক নির্বাচন করুন।");
+      toast.error("দয়া করে উপরে অধ্যায় ও টপিক নির্বাচন করুন।");
       return;
     }
 
     if (parsedQuestions.length === 0) {
-      alert("আপলোড করার জন্য কোনো প্রশ্ন নেই।");
+      toast.error("আপলোড করার জন্য কোনো প্রশ্ন নেই।");
       return;
     }
 
@@ -277,11 +296,12 @@ export default function JsonBatchEditor({
 
       if (toUpload.length === 0) {
         setUploading(false);
+        const dupMsg = `আপলোডের জন্য থাকা সব প্রশ্ন (${dbDuplicateCount}টি) ইতোমধ্যে ডাটাবেজে রয়েছে! কোনো ডুপ্লিকেট সেভ করা হয়নি।`;
         setStatus({
           type: "error",
-          message: `আপলোডের জন্য থাকা সব প্রশ্ন (${dbDuplicateCount}টি) ইতোমধ্যে ডাটাবেজে রয়েছে! কোনো ডুপ্লিকেট সেভ করা হয়নি।`,
+          message: dupMsg,
         });
-        alert(`এই টপিকে এই প্রশ্নগুলো (${dbDuplicateCount}টি) ইতোমধ্যে ডাটাবেজে রয়েছে। কোনো ডুপ্লিকেট প্রশ্ন যোগ করা হয়নি।`);
+        toast.info(dupMsg);
         return;
       }
 
@@ -387,19 +407,45 @@ export default function JsonBatchEditor({
         </div>
 
         <form onSubmit={handleParsePreview} className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] font-mono text-teal-400">
               * নির্বাচিত ফরম্যাট: <strong>{selectedType}</strong> (বাংলা স্পেস ও KaTeX সমীকরণ সমর্থিত)
             </span>
 
-            <button
-              type="button"
-              onClick={handleCopyTemplate}
-              className="flex items-center gap-1.5 px-3 py-1 bg-slate-800 hover:bg-slate-700 text-teal-300 text-xs font-semibold rounded-lg border border-slate-700 transition-all active:scale-95"
-            >
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? "কপি হয়েছে!" : `${selectedType} নমুনা ফরম্যাট কপি`}</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handlePasteClipboard}
+                className="flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold rounded-lg border border-slate-700 transition-all active:scale-95 cursor-pointer"
+              >
+                <ClipboardPaste className="w-3.5 h-3.5" />
+                <span>পেস্ট</span>
+              </button>
+
+              {jsonText && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setJsonText("");
+                    setParsedQuestions([]);
+                    setStatus({ type: "", message: "" });
+                  }}
+                  className="flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 text-xs font-semibold rounded-lg border border-slate-700 transition-all active:scale-95 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>ক্লিয়ার</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleCopyTemplate}
+                className="flex items-center gap-1.5 px-3 py-1 bg-slate-800 hover:bg-slate-700 text-teal-300 text-xs font-semibold rounded-lg border border-slate-700 transition-all active:scale-95 cursor-pointer"
+              >
+                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copied ? "কপি হয়েছে!" : `${selectedType} নমুনা`}</span>
+              </button>
+            </div>
           </div>
 
           <textarea
@@ -475,7 +521,7 @@ export default function JsonBatchEditor({
             </button>
           </div>
 
-          <div className="space-y-3.5 max-h-[60vh] overflow-y-auto pr-1">
+          <div className="space-y-3.5">
             {parsedQuestions.map((q, idx) => {
               const qType = q.type || selectedType;
 

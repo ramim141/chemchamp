@@ -24,8 +24,10 @@ import {
   Copy,
   Check,
   Eye,
+  Search,
 } from "lucide-react";
 import KaTeXMath from "../../common/KaTeXMath";
+import { useEscClose } from "../AdminUxContext";
 
 const REACTION_JSON_TEMPLATE = [
   {
@@ -47,6 +49,7 @@ const REACTION_JSON_TEMPLATE = [
 export default function ReactionCardsTab() {
   const [cards, setCards] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Single Modal State
   const [modal, setModal] = useState({ open: false, data: null });
@@ -249,6 +252,29 @@ export default function ReactionCardsTab() {
         </div>
       </div>
 
+      {/* Search Bar */}
+      {cards.length > 0 && (
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="বিক্রিয়ার নাম, ধরন বা মেকানিজম খুঁজুন..."
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Cards List */}
       {loading ? (
         <SkeletonList count={4} />
@@ -262,7 +288,18 @@ export default function ReactionCardsTab() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          {cards.map((card) => (
+          {cards
+            .filter((card) => {
+              const q = searchQuery.trim().toLowerCase();
+              if (!q) return true;
+              return (
+                (card.name || "").toLowerCase().includes(q) ||
+                (card.type || "").toLowerCase().includes(q) ||
+                (card.mechanism || "").toLowerCase().includes(q) ||
+                (card.front || "").toLowerCase().includes(q)
+              );
+            })
+            .map((card) => (
             <div
               key={card.id}
               className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between gap-2.5 hover:border-slate-700 transition-colors shadow-md"

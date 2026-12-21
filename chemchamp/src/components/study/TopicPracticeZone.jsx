@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { CheckCircle2, XCircle, Eye, EyeOff } from "lucide-react";
 import KaTeXMath from "../common/KaTeXMath";
@@ -41,6 +41,20 @@ export default function TopicPracticeZone({
   const mcqList = normalizedQuestions.filter((q) => (q.type || "MCQ") === "MCQ");
   const cqList = normalizedQuestions.filter((q) => q.type === "CQ");
   const sqList = normalizedQuestions.filter((q) => q.type === "SQ");
+
+  // যেই টাইপে প্রশ্ন আছে সেটা অটো-সিলেক্ট করা (যেমন MCQ ০ কিন্তু CQ ১৬ হলে সরাসরি CQ দেখাবে)
+  useEffect(() => {
+    if (activeType === "MCQ" && mcqList.length === 0) {
+      if (cqList.length > 0) setActiveType("CQ");
+      else if (sqList.length > 0) setActiveType("SQ");
+    } else if (activeType === "CQ" && cqList.length === 0) {
+      if (mcqList.length > 0) setActiveType("MCQ");
+      else if (sqList.length > 0) setActiveType("SQ");
+    } else if (activeType === "SQ" && sqList.length === 0) {
+      if (mcqList.length > 0) setActiveType("MCQ");
+      else if (cqList.length > 0) setActiveType("CQ");
+    }
+  }, [mcqList.length, cqList.length, sqList.length, activeType]);
 
   const handleSelectMCQ = async (q, optIdx) => {
     if (selectedAnswers[q.id] !== undefined) return;
@@ -250,8 +264,17 @@ export default function TopicPracticeZone({
                     )}
                   </div>
 
-                  <div className="border-l-2 border-amber-400/70 bg-amber-500/[0.04] pl-4 pr-4 py-2 rounded-r-lg text-sm text-slate-100 leading-relaxed">
+                  <div className="border-l-2 border-amber-400/70 bg-amber-500/[0.04] pl-4 pr-4 py-2 rounded-r-lg text-sm text-slate-100 leading-relaxed space-y-2.5">
                     <KaTeXMath math={q.stem} />
+                    {q.imageUrl && (
+                      <div className="pt-1">
+                        <img
+                          src={q.imageUrl}
+                          alt="সৃজনশীল উদ্দীপক চিত্র"
+                          className="max-h-56 rounded-xl object-contain bg-slate-950/60 p-1.5 border border-slate-800"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-3 pt-2">

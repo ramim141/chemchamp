@@ -234,8 +234,18 @@ export default function AdminDoubtDesk() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="শিক্ষার্থী বা প্রশ্ন সার্চ..."
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-rose-500"
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-rose-500"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-2.5 top-2 text-slate-500 hover:text-white cursor-pointer text-xs font-bold px-1"
+              aria-label="সার্চ মুছুন"
+            >
+              ✕
+            </button>
+          )}
         </div>
       </div>
 

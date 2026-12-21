@@ -1,17 +1,47 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import ChapterTopicSelector from "./questions/ChapterTopicSelector";
 import JsonBatchEditor from "./questions/JsonBatchEditor";
 import QuestionBankList from "./questions/QuestionBankList";
 import { FileJson, ListFilter } from "lucide-react";
 
 export default function JsonBatchUploader() {
-  const [selectedPaper, setSelectedPaper] = useState(1);
+  const [selectedPaper, setSelectedPaper] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem("cc_admin_q_paper"));
+      return saved === 2 ? 2 : 1;
+    } catch {
+      return 1;
+    }
+  });
   const [selectedChapter, setSelectedChapter] = useState(null);
   const [selectedTopic, setSelectedTopic] = useState(null);
   const [selectedSubtopic, setSelectedSubtopic] = useState(null);
 
   // সাব-ট্যাব: "batch" = JSON আপলোড | "bank" = বিদ্যমান প্রশ্ন ব্যাংক CRUD
-  const [activeTab, setActiveTab] = useState("batch");
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const saved = localStorage.getItem("cc_admin_q_tab");
+      return saved === "bank" ? "bank" : "batch";
+    } catch {
+      return "batch";
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("cc_admin_q_paper", String(selectedPaper));
+    } catch {
+      // ignore
+    }
+  }, [selectedPaper]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("cc_admin_q_tab", activeTab);
+    } catch {
+      // ignore
+    }
+  }, [activeTab]);
 
   return (
     <div className="space-y-5 animate-in fade-in duration-200">

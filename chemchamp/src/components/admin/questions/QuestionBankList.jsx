@@ -36,6 +36,7 @@ import KaTeXMath from "../../common/KaTeXMath";
 import SingleQuestionModal from "./SingleQuestionModal";
 import { cacheService } from "../../../services/cacheService";
 import { contentVersionService } from "../../../services/contentVersionService";
+import { useAdminToast } from "../AdminUxContext";
 
 export default function QuestionBankList({
   selectedChapter,
@@ -43,6 +44,7 @@ export default function QuestionBankList({
   selectedSubtopic,
   selectedPaper,
 }) {
+  const toast = useAdminToast();
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [filterType, setFilterType] = useState("ALL"); // ALL | MCQ | CQ | SQ
@@ -132,9 +134,10 @@ export default function QuestionBankList({
       setEditModal({ open: false, data: null });
       cacheService.remove("chemchamp_all_questions");
       contentVersionService.bumpVersion("questions");
+      toast.success(formData.id ? "প্রশ্ন আপডেট হয়েছে!" : "নতুন প্রশ্ন তৈরি হয়েছে!");
       fetchQuestions();
     } catch (err) {
-      alert("সংরক্ষণ ব্যর্থ: " + err.message);
+      toast.error("সংরক্ষণ ব্যর্থ: " + err.message);
     }
   };
 
@@ -151,8 +154,9 @@ export default function QuestionBankList({
       });
       cacheService.remove("chemchamp_all_questions");
       contentVersionService.bumpVersion("questions");
+      toast.success("প্রশ্ন মুছে ফেলা হয়েছে।");
     } catch (err) {
-      alert("ডিলিট ব্যর্থ: " + err.message);
+      toast.error("ডিলিট ব্যর্থ: " + err.message);
     }
   };
 
@@ -185,8 +189,9 @@ export default function QuestionBankList({
       setSelectedIds(new Set());
       cacheService.remove("chemchamp_all_questions");
       contentVersionService.bumpVersion("questions");
+      toast.success(`${idList.length}টি প্রশ্ন মুছে ফেলা হয়েছে।`);
     } catch (err) {
-      alert("বাল্ক ডিলিট ব্যর্থ: " + err.message);
+      toast.error("বাল্ক ডিলিট ব্যর্থ: " + err.message);
     } finally {
       setBulkDeleting(false);
     }
@@ -205,7 +210,7 @@ export default function QuestionBankList({
   // Export Filtered Questions as JSON Backup
   const handleExportJSON = () => {
     if (filteredQuestions.length === 0) {
-      alert("এক্সপোর্ট করার মতো কোনো প্রশ্ন নেই।");
+      toast.info("এক্সপোর্ট করার মতো কোনো প্রশ্ন নেই।");
       return;
     }
 
@@ -478,7 +483,7 @@ export default function QuestionBankList({
           </p>
         </div>
       ) : (
-        <div className="space-y-3 max-h-[65vh] overflow-y-auto pr-1">
+        <div className="space-y-3">
           {filteredQuestions.map((q, idx) => {
             const qType = q.type || "MCQ";
             const isSelected = selectedIds.has(q.id);

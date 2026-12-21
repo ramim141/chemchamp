@@ -71,7 +71,13 @@ const ACCENT_COLORS = [
 
 export default function AdminLandingManager() {
   const [config, setConfig] = useState(() => landingConfigService.getLocalConfig());
-  const [activeTab, setActiveTab] = useState("toggles"); // toggles | features | tracks | demo | testimonials | faqs
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      return localStorage.getItem("cc_admin_landing_tab") || "toggles";
+    } catch {
+      return "toggles";
+    }
+  }); // toggles | features | tracks | demo | testimonials | faqs
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -81,6 +87,27 @@ export default function AdminLandingManager() {
   const [editingTrack, setEditingTrack] = useState(null);
   const [editingTestimonial, setEditingTestimonial] = useState(null);
   const [editingFaq, setEditingFaq] = useState(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("cc_admin_landing_tab", activeTab);
+    } catch {
+      // ignore
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setEditingFeature(null);
+        setEditingTrack(null);
+        setEditingTestimonial(null);
+        setEditingFaq(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     landingConfigService.getConfig().then((data) => {

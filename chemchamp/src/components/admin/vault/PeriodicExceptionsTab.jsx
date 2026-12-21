@@ -11,13 +11,17 @@ import {
   deleteDoc,
   serverTimestamp,
 } from "firebase/firestore";
-import { Plus, Edit2, Trash2, AlertTriangle, RefreshCw, X, Save } from "lucide-react";
+import { Plus, Edit2, Trash2, AlertTriangle, RefreshCw, X, Save, Search } from "lucide-react";
 import KaTeXMath from "../../common/KaTeXMath";
+import { useEscClose } from "../AdminUxContext";
 
 export default function PeriodicExceptionsTab() {
   const [elements, setElements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState({ open: false, data: null });
+  const [searchQuery, setSearchQuery] = useState("");
+
+  useEscClose(modal.open, () => setModal({ open: false, data: null }));
 
   const fetchElements = async () => {
     setLoading(true);
@@ -114,6 +118,28 @@ export default function PeriodicExceptionsTab() {
         </div>
       </div>
 
+      {elements.length > 0 && (
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="মৌলের নাম, প্রতীক (যেমন Cu, Cr) বা পারমাণবিক সংখ্যা খুঁজুন..."
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
       {loading ? (
         <SkeletonList count={4} />
       ) : elements.length === 0 ? (
@@ -122,7 +148,17 @@ export default function PeriodicExceptionsTab() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-          {elements.map((el) => (
+          {elements
+            .filter((el) => {
+              const q = searchQuery.trim().toLowerCase();
+              if (!q) return true;
+              return (
+                (el.name || "").toLowerCase().includes(q) ||
+                (el.symbol || "").toLowerCase().includes(q) ||
+                String(el.z || "").includes(q)
+              );
+            })
+            .map((el) => (
             <div
               key={el.id}
               className={`p-3.5 rounded-xl border flex flex-col justify-between gap-2 transition-colors ${

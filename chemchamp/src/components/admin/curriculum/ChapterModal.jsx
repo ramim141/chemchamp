@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 import { X, Layers } from "lucide-react";
+import { useEscClose } from "../AdminUxContext";
 
 export default function ChapterModal({ isOpen, data, defaultSequence, onClose, onSave }) {
+  useEscClose(isOpen, onClose);
   if (!isOpen) return null;
 
   const [title, setTitle] = useState(data?.title || "");
@@ -20,8 +22,14 @@ export default function ChapterModal({ isOpen, data, defaultSequence, onClose, o
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl relative">
+    <div
+      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in"
+      onClick={onClose}
+    >
+      <div
+        className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl relative"
+        onClick={(e) => e.stopPropagation()}
+      >
         <button
           type="button"
           onClick={onClose}

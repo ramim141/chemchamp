@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import KaTeXMath from "../../common/KaTeXMath";
 import { uploadToImgBB } from "../../../utils/imgbb";
+import { useAdminToast, useEscClose } from "../AdminUxContext";
 
 const PRESET_TAGS = [
   "ঢাকা বোর্ড '২৪",
@@ -76,6 +77,8 @@ export default function SingleQuestionModal({
   onClose,
   onSave,
 }) {
+  const toast = useAdminToast();
+  useEscClose(isOpen, onClose);
   if (!isOpen) return null;
 
   const [type, setType] = useState(data?.type || defaultType);
@@ -111,26 +114,45 @@ export default function SingleQuestionModal({
     );
   };
 
-  const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0];
+  const uploadImageFile = async (file) => {
     if (!file) return;
-
     setUploadingImg(true);
     try {
       const url = await uploadToImgBB(file);
       setImageUrl(url);
+      toast.success("ছবি আপলোড সম্পন্ন!");
     } catch (err) {
-      alert("ছবি আপলোড ব্যর্থ: " + (err.message || "ইন্টারনেট কানেকশন চেক করুন"));
+      toast.error("ছবি আপলোড ব্যর্থ: " + (err.message || "ইন্টারনেট কানেকশন চেক করুন"));
     } finally {
       setUploadingImg(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (file) await uploadImageFile(file);
+  };
+
+  const handleModalPaste = (e) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type?.startsWith("image/")) {
+        const file = item.getAsFile();
+        if (file) {
+          e.preventDefault();
+          uploadImageFile(file);
+          break;
+        }
+      }
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!stem.trim()) {
-      alert("দয়া করে মূল প্রশ্ন/উদ্দীপক লিখুন।");
+      toast.error("দয়া করে মূল প্রশ্ন/উদ্দীপক লিখুন।");
       return;
     }
 
@@ -149,7 +171,7 @@ export default function SingleQuestionModal({
     if (type === "MCQ") {
       for (let i = 0; i < 4; i++) {
         if (!options[i].trim()) {
-          alert(`দয়া করে অপশন ${String.fromCharCode(65 + i)} পূরণ করুন।`);
+          toast.error(`দয়া করে অপশন ${String.fromCharCode(65 + i)} পূরণ করুন।`);
           return;
         }
       }
@@ -165,7 +187,7 @@ export default function SingleQuestionModal({
           answer: String(s.answer || "").trim(),
         }));
       if (filledSubs.length === 0) {
-        alert("অন্তত একটি সৃজনশীল অংশ (ক, খ, গ বা ঘ) পূরণ করুন।");
+        toast.error("অন্তত একটি সৃজনশীল অংশ (ক, খ, গ বা ঘ) পূরণ করুন।");
         return;
       }
       payload.subQuestions = filledSubs;
@@ -179,8 +201,15 @@ export default function SingleQuestionModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl max-h-[92vh] shadow-2xl flex flex-col overflow-hidden relative">
+    <div
+      className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in"
+      onClick={onClose}
+      onPaste={handleModalPaste}
+    >
+      <div
+        className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl max-h-[92vh] shadow-2xl flex flex-col overflow-hidden relative"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* হেডার ও টাইপ সুইচ */}
         <div className="p-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-950/70">
           <div>

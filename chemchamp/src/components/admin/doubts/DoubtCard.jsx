@@ -303,13 +303,33 @@ export default function DoubtCard({ doubt, onResolve, onDelete }) {
           </div>
 
           {tab === "write" ? (
-            <textarea
-              rows={3}
-              value={replyText}
-              onChange={(e) => setReplyText(e.target.value)}
-              placeholder="যেমন: বিক্রিয়াটির সঠিক মেকানিজম হলো: $2CH_3Br + 2Na \xrightarrow{\text{dry ether}} CH_3-CH_3$..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 leading-relaxed font-sans"
-            />
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-1">
+                {[
+                  { label: "ভগ্নাংশ", code: "$\\frac{a}{b}$" },
+                  { label: "বিক্রিয়া তীর", code: "$\\xrightarrow{\\Delta}$" },
+                  { label: "উভমুখী", code: "$\\rightleftharpoons$" },
+                  { label: "ডেল্টা Δ", code: "$\\Delta H$" },
+                  { label: "সাবস্ক্রিপ্ট", code: "$H_2SO_4$" },
+                ].map((snip) => (
+                  <button
+                    key={snip.label}
+                    type="button"
+                    onClick={() => setReplyText((prev) => (prev ? `${prev} ${snip.code}` : snip.code))}
+                    className="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[10px] font-semibold text-teal-300 transition-colors cursor-pointer"
+                  >
+                    + {snip.label}
+                  </button>
+                ))}
+              </div>
+              <textarea
+                rows={3}
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                placeholder="যেমন: বিক্রিয়াটির সঠিক মেকানিজম হলো: $2CH_3Br + 2Na \xrightarrow{\text{dry ether}} CH_3-CH_3$..."
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 leading-relaxed font-sans"
+              />
+            </div>
           ) : (
             <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl min-h-[70px] text-xs text-slate-200 leading-relaxed">
               <KaTeXMath math={replyText || "কিছু লিখলে এখানে প্রিভিউ দেখা যাবে..."} />
@@ -409,8 +429,14 @@ export default function DoubtCard({ doubt, onResolve, onDelete }) {
 
       {/* ৫. ইমেজ লাইটবক্স মডাল (বড় করে দেখার জন্য) */}
       {previewImage && (
-        <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-4 relative shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setPreviewImage(false)}
+        >
+          <div
+            className="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-4 relative shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
               onClick={() => setPreviewImage(false)}

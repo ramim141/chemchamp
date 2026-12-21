@@ -229,30 +229,37 @@ export default function LessonReaderModal({
     };
   }, []);
 
-  // এই টপিকের MCQ, CQ, SQ প্রশ্ন লোড করা (24h TTL Cache + limit 30)
+  // এই টপিকের MCQ, CQ, SQ প্রশ্ন লোড করা (খালি অ্যারে ক্যাশ না করে ফ্রেশ লোড)
   useEffect(() => {
     const fetchQuestions = async () => {
       if (!currentTopic?.id) return;
       setLoadingQuestions(true);
+      const cacheKey = `topic_questions_${currentTopic.id}`;
       try {
-        const list = await cacheService.getOrFetch(
-          `topic_questions_${currentTopic.id}`,
-          async () => {
-            const qColl = collection(db, "questions");
-            let qQuery = query(qColl, where("topicId", "==", currentTopic.id), limit(30));
-            let snap = await getDocs(qQuery);
+        const cached = await cacheService.get(cacheKey);
+        if (Array.isArray(cached) && cached.length > 0) {
+          setTopicQuestions(cached);
+          setLoadingQuestions(false);
+          return;
+        }
 
-            if (snap.empty && chapter?.id) {
-              qQuery = query(qColl, where("chapterId", "==", chapter.id), limit(30));
-              snap = await getDocs(qQuery);
-            }
+        const qColl = collection(db, "questions");
+        let snap = await getDocs(query(qColl, where("topicId", "==", currentTopic.id), limit(100)));
 
-            return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          },
-          24 * 60 * 60 * 1000, // 24h TTL
-          []
-        );
+        if (snap.empty) {
+          snap = await getDocs(query(qColl, where("subtopicId", "==", currentTopic.id), limit(100)));
+        }
+
+        if (snap.empty && chapter?.id) {
+          snap = await getDocs(query(qColl, where("chapterId", "==", chapter.id), limit(100)));
+        }
+
+        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
         setTopicQuestions(list);
+
+        if (list.length > 0) {
+          await cacheService.set(cacheKey, list, 6 * 60 * 60 * 1000);
+        }
       } catch (err) {
         console.warn("Could not load topic questions:", err);
       } finally {

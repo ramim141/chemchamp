@@ -1,11 +1,26 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Zap, Rotate3d, Atom, Sparkles } from "lucide-react";
 import FormulaVaultTab from "./vault/FormulaVaultTab";
 import ReactionCardsTab from "./vault/ReactionCardsTab";
 import PeriodicExceptionsTab from "./vault/PeriodicExceptionsTab";
 
 export default function AdminVaultStudio() {
-  const [activeTab, setActiveTab] = useState("formulas"); // formulas | reactions | periodic
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const saved = localStorage.getItem("cc_admin_vault_tab");
+      return saved === "reactions" || saved === "periodic" ? saved : "formulas";
+    } catch {
+      return "formulas";
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("cc_admin_vault_tab", activeTab);
+    } catch {
+      // ignore
+    }
+  }, [activeTab]);
 
   return (
     <div className="space-y-5 animate-in fade-in duration-200">

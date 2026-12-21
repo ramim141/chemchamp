@@ -22,6 +22,7 @@ import {
 import ChemistryMarkdownViewer from "../../common/ChemistryMarkdownViewer";
 import KaTeXMath from "../../common/KaTeXMath";
 import { POPULAR_EXAM_TAGS, getExamBadgeStyle } from "../../../utils/examTagUtils";
+import { useEscClose } from "../AdminUxContext";
 
 const WRITER_PRESETS = [
   "হাজারী ও নাগ স্যার",
@@ -41,6 +42,7 @@ export default function SubtopicEditorModal({
   onClose,
   onSave,
 }) {
+  useEscClose(isOpen, onClose);
   if (!isOpen) return null;
 
   // Controlled State

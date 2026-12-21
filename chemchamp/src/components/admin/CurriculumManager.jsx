@@ -32,6 +32,9 @@ import {
   FolderOpen,
   Sparkles,
   BookMarked,
+  Search,
+  X,
+  ChevronsUpDown,
 } from "lucide-react";
 
 import ChapterModal from "./curriculum/ChapterModal";
@@ -39,9 +42,27 @@ import TopicModal from "./curriculum/TopicModal";
 import SubtopicEditorModal from "./curriculum/SubtopicEditorModal";
 import TopicHighlightsModal from "./curriculum/TopicHighlightsModal";
 import { getExamBadgeStyle } from "../../utils/examTagUtils";
+import { useAdminToast } from "./AdminUxContext";
 
 export default function CurriculumManager() {
-  const [selectedPaper, setSelectedPaper] = useState(1); // 1 = ১ম পত্র, 2 = ২য় পত্র
+  const toast = useAdminToast();
+  const [selectedPaper, setSelectedPaper] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem("cc_admin_curr_paper"));
+      return saved === 2 ? 2 : 1;
+    } catch {
+      return 1;
+    }
+  }); // 1 = ১ম পত্র, 2 = ২য় পত্র
+  const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("cc_admin_curr_paper", String(selectedPaper));
+    } catch {
+      // ignore
+    }
+  }, [selectedPaper]);
 
   const [chapters, setChapters] = useState([]);
   const [topicsMap, setTopicsMap] = useState({}); // { [chapterId]: [topics] }
@@ -487,6 +508,55 @@ export default function CurriculumManager() {
         </div>
       </div>
 
+      {/* ১.৫ সার্চ ও কুইক এক্সপ্যান্ড/কলাপ্স বার */}
+      {chapters.length > 0 && (
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
+          <div className="relative flex-1">
+            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="অধ্যায় বা টপিকের নাম লিখে খুঁজুন..."
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white cursor-pointer"
+                aria-label="সার্চ মুছুন"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              const allOpen = chapters.every((c) => expandedChapters[c.id]);
+              if (allOpen) {
+                setExpandedChapters({});
+              } else {
+                const next = {};
+                chapters.forEach((c) => {
+                  next[c.id] = true;
+                  if (!topicsMap[c.id]) fetchTopicsForChapter(c.id);
+                });
+                setExpandedChapters(next);
+              }
+            }}
+            className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-500/40 text-xs font-bold text-slate-300 hover:text-amber-300 transition-all shrink-0 cursor-pointer"
+          >
+            <ChevronsUpDown className="w-3.5 h-3.5" />
+            <span>
+              {chapters.every((c) => expandedChapters[c.id]) ? "সব ভাঁজ করুন" : "সব অধ্যায় খুলুন"}
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* ২. নেস্টেড অ্যাকর্ডিয়ন ট্রি স্ট্রাকচার (Unified Tree View) */}
       <div className="space-y-4">
         {loading ? (
@@ -507,7 +577,15 @@ export default function CurriculumManager() {
             </button>
           </div>
         ) : (
-          chapters.map((ch) => {
+          chapters
+            .filter((ch) => {
+              const q = searchQuery.trim().toLowerCase();
+              if (!q) return true;
+              if ((ch.title || "").toLowerCase().includes(q)) return true;
+              const chTopics = topicsMap[ch.id] || [];
+              return chTopics.some((t) => (t.title || "").toLowerCase().includes(q));
+            })
+            .map((ch) => {
             const isChapterOpen = !!expandedChapters[ch.id];
             const chapterTopics = topicsMap[ch.id] || [];
 

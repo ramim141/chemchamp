@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import KaTeXMath from "../../common/KaTeXMath";
 import { POPULAR_EXAM_TAGS, getExamBadgeStyle } from "../../../utils/examTagUtils";
+import { useEscClose } from "../AdminUxContext";
 
 const WRITER_PRESETS = [
   "হাজারী ও নাগ স্যার",
@@ -36,6 +37,7 @@ export default function TopicHighlightsModal({
   onSave,
 }) {
   const targetItem = subtopic || topic;
+  useEscClose(isOpen && !!targetItem, onClose);
   if (!isOpen || !targetItem) return null;
 
   const [highlights, setHighlights] = useState([]);

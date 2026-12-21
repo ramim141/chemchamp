@@ -566,15 +566,34 @@ export default function AdminAnnouncementManager() {
                         </button>
                       </td>
 
-                      {/* পিন */}
+                      {/* পিন (১-ক্লিক টগল) */}
                       <td className="py-3.5 px-4">
-                        {item.isSticky ? (
-                          <span className="text-amber-400 font-bold flex items-center gap-1">
-                            <Pin className="w-3 h-3 fill-amber-400" /> পিন করা
-                          </span>
-                        ) : (
-                          <span className="text-slate-500">-</span>
-                        )}
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const nextSticky = !item.isSticky;
+                            setAnnouncements((prev) =>
+                              prev.map((a) => (a.id === item.id ? { ...a, isSticky: nextSticky } : a))
+                            );
+                            try {
+                              await updateDoc(doc(db, "announcements", item.id), {
+                                isSticky: nextSticky,
+                                updatedAt: serverTimestamp(),
+                              });
+                            } catch (err) {
+                              console.warn("Pin toggle error:", err);
+                            }
+                          }}
+                          className={`px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1 border transition-all cursor-pointer ${
+                            item.isSticky
+                              ? "bg-amber-500/15 text-amber-400 border-amber-500/35 hover:bg-amber-500/25"
+                              : "bg-slate-900 text-slate-500 border-slate-800 hover:text-amber-300 hover:border-amber-500/30"
+                          }`}
+                          title={item.isSticky ? "আনপিন করুন" : "পিন করুন"}
+                        >
+                          <Pin className={`w-3 h-3 ${item.isSticky ? "fill-amber-400" : ""}`} />
+                          <span>{item.isSticky ? "পিন করা" : "পিন"}</span>
+                        </button>
                       </td>
 
                       {/* অ্যাকশনস */}

@@ -32,6 +32,7 @@ import {
 import KaTeXMath from "../common/KaTeXMath";
 import { getExamBadgeStyle } from "../../utils/examTagUtils";
 import { cacheService } from "../../services/cacheService";
+import { useEscClose } from "./AdminUxContext";
 
 export default function AdminMockExamManager() {
   const [exams, setExams] = useState([]);
@@ -57,6 +58,9 @@ export default function AdminMockExamManager() {
   // Question Picker State
   const [selectedQuestionIds, setSelectedQuestionIds] = useState([]);
   const [qSearch, setQSearch] = useState("");
+  const [showSelectedOnly, setShowSelectedOnly] = useState(false);
+
+  useEscClose(isModalOpen, () => setIsModalOpen(false));
 
   // Admin List Filter & Search
   const [adminFilter, setAdminFilter] = useState("all"); // all | published | draft
@@ -635,8 +639,14 @@ export default function AdminMockExamManager() {
 
       {/* Create / Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl p-5 sm:p-6 shadow-2xl relative max-h-[92vh] flex flex-col">
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in"
+          onClick={() => setIsModalOpen(false)}
+        >
+          <div
+            className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-3xl p-5 sm:p-6 shadow-2xl relative max-h-[92vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between pb-3 border-b border-slate-800 shrink-0">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <GraduationCap className="w-4 h-4 text-emerald-400" />
@@ -671,7 +681,10 @@ export default function AdminMockExamManager() {
                   <label className="text-slate-300 font-bold block mb-1">পত্র</label>
                   <select
                     value={paper}
-                    onChange={(e) => setPaper(Number(e.target.value))}
+                    onChange={(e) => {
+                      setPaper(Number(e.target.value));
+                      setChapterId("");
+                    }}
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-emerald-500"
                   >
                     <option value={1}>রসায়ন ১ম পত্র</option>
@@ -739,6 +752,34 @@ export default function AdminMockExamManager() {
                 </div>
               </div>
 
+              {/* ৩.৫ নেগেটিভ মার্কিং ও XP পুরস্কার */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-300 font-bold block mb-1">নেগেটিভ মার্কিং (প্রতি ভুল)</label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    max="1"
+                    value={negativeMarking}
+                    onChange={(e) => setNegativeMarking(Number(e.target.value))}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-white focus:outline-none focus:border-emerald-500 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-300 font-bold block mb-1">XP পুরস্কার</label>
+                  <input
+                    type="number"
+                    step="10"
+                    min="10"
+                    max="1000"
+                    value={xpReward}
+                    onChange={(e) => setXpReward(Number(e.target.value))}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-white focus:outline-none focus:border-emerald-500 font-mono"
+                  />
+                </div>
+              </div>
+
               {/* ৪. প্রশ্ন নির্বাচনের সেকশন */}
               <div className="border border-slate-800 rounded-xl p-3 bg-slate-950/60 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -793,26 +834,54 @@ export default function AdminMockExamManager() {
                   </div>
                 </div>
 
-                {/* সার্চ */}
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-500 absolute top-2.5 left-2.5" />
-                  <input
-                    type="text"
-                    value={qSearch}
-                    onChange={(e) => setQSearch(e.target.value)}
-                    placeholder="প্রশ্ন বা ট্যাগ খুঁজুন..."
-                    className="w-full bg-slate-900 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500"
-                  />
+                {/* সার্চ ও শুধু নির্বাচিত টগল */}
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <Search className="w-3.5 h-3.5 text-slate-500 absolute top-2.5 left-2.5" />
+                    <input
+                      type="text"
+                      value={qSearch}
+                      onChange={(e) => setQSearch(e.target.value)}
+                      placeholder="প্রশ্ন বা ট্যাগ খুঁজুন..."
+                      className="w-full bg-slate-900 border border-slate-800 rounded-lg pl-8 pr-8 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500"
+                    />
+                    {qSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setQSearch("")}
+                        className="absolute right-2 top-2 text-slate-500 hover:text-white cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowSelectedOnly((prev) => !prev)}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all shrink-0 cursor-pointer ${
+                      showSelectedOnly
+                        ? "bg-teal-500 text-slate-950 border-teal-400"
+                        : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
+                    }`}
+                  >
+                    শুধু নির্বাচিত ({selectedQuestionIds.length})
+                  </button>
                 </div>
 
                 {/* প্রশ্ন তালিকা */}
-                <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1 divide-y divide-slate-800/40">
-                  {modalFilteredMcqs.length === 0 ? (
+                <div className="max-h-[360px] overflow-y-auto space-y-1.5 pr-1 divide-y divide-slate-800/40">
+                  {(showSelectedOnly
+                    ? modalFilteredMcqs.filter((q) => selectedQuestionIds.includes(q.id))
+                    : modalFilteredMcqs
+                  ).length === 0 ? (
                     <div className="py-6 text-center text-slate-500 text-xs">
                       নির্বাচিত ফিল্টারে প্রশ্ন পাওয়া যায়নি। প্রশ্ন ব্যাংকে MCQ যোগ করুন।
                     </div>
                   ) : (
-                    modalFilteredMcqs.map((q) => {
+                    (showSelectedOnly
+                      ? modalFilteredMcqs.filter((q) => selectedQuestionIds.includes(q.id))
+                      : modalFilteredMcqs
+                    ).map((q) => {
                       const isSelected = selectedQuestionIds.includes(q.id);
                       return (
                         <label

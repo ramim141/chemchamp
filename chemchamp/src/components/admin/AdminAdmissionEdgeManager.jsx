@@ -189,8 +189,8 @@ export default function AdminAdmissionEdgeManager() {
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-md">
+      {/* Sticky Header so Publish is always reachable */}
+      <div className="sticky top-14 md:top-16 z-20 p-4 sm:p-5 rounded-2xl bg-slate-900/95 backdrop-blur-md border border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-lg">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
             <TrendingUp className="w-5 h-5" />

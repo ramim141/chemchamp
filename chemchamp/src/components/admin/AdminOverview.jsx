@@ -30,11 +30,15 @@ import {
   Image as ImageIcon,
   Headphones,
   Sliders,
+  GraduationCap,
+  Megaphone,
 } from "lucide-react";
 import { useFeatureFlags, featureFlagService } from "../../services/featureFlagService";
+import { useAdminToast } from "./AdminUxContext";
 
 export default function AdminOverview() {
   const navigate = useNavigate();
+  const toast = useAdminToast();
   const { user, loading: authLoading } = useAuth();
   const featureFlags = useFeatureFlags();
   const [updatingFlag, setUpdatingFlag] = useState(false);
@@ -44,14 +48,18 @@ export default function AdminOverview() {
     setUpdatingFlag(true);
     try {
       await featureFlagService.updateFlag(key, val);
-      setToggleSuccessMsg(
-        val
-          ? "অডিও রিক্যাপ সক্রিয় করা হয়েছে! শিক্ষার্থীদের জন্য এখন উন্মুক্ত। ✓"
-          : "অডিও রিক্যাপ কামিং সুন মোডে রাখা হয়েছে! ✓"
-      );
+      const msg =
+        key === "audioRecapEnabled"
+          ? val
+            ? "অডিও রিক্যাপ সক্রিয় করা হয়েছে! শিক্ষার্থীদের জন্য এখন উন্মুক্ত।"
+            : "অডিও রিক্যাপ কামিং সুন মোডে রাখা হয়েছে!"
+          : `ফিচার ফ্ল্যাগ (${key}) আপডেট হয়েছে!`;
+      setToggleSuccessMsg(msg);
+      toast.success(msg);
       setTimeout(() => setToggleSuccessMsg(""), 3500);
     } catch (err) {
       console.error("Flag update error:", err);
+      toast.error("ফিচার ফ্ল্যাগ আপডেট ব্যর্থ হয়েছে: " + (err.message || ""));
     } finally {
       setUpdatingFlag(false);
     }
@@ -187,7 +195,7 @@ export default function AdminOverview() {
       bg: "from-emerald-950/40 via-slate-900 to-slate-900",
       border: "border-emerald-500/30",
       text: "text-emerald-400",
-      action: null,
+      action: () => navigate("/admin/users"),
     },
     {
       title: "কেমিস্ট্রি প্রশ্ন ব্যাংক",
@@ -542,11 +550,38 @@ export default function AdminOverview() {
                   <h5 className="text-xs font-bold text-white group-hover:text-emerald-300 transition-colors">
                     ImgBB চিত্র ও উদ্দীপক আপলোড
                   </h5>
-                  <span className="text-[10px] text-slate-400">KaTeX মার্কডাউন কোড কপি</span>
+                  <span className="text-[10px] text-slate-400">Ctrl+V পেস্ট ও ডিরেক্ট URL কপি</span>
                 </div>
               </div>
               <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:translate-x-1 transition-transform" />
             </button>
+
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => navigate("/admin/curriculum")}
+                className="p-2 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-amber-500/40 text-center transition-all active:scale-95 cursor-pointer"
+              >
+                <BookOpen className="w-4 h-4 text-amber-400 mx-auto mb-1" />
+                <span className="text-[10.5px] font-bold text-slate-200 block">সিলেবাস</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/admin/mock-exams")}
+                className="p-2 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-sky-500/40 text-center transition-all active:scale-95 cursor-pointer"
+              >
+                <GraduationCap className="w-4 h-4 text-sky-400 mx-auto mb-1" />
+                <span className="text-[10.5px] font-bold text-slate-200 block">মক টেস্ট</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/admin/announcements")}
+                className="p-2 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-purple-500/40 text-center transition-all active:scale-95 cursor-pointer"
+              >
+                <Megaphone className="w-4 h-4 text-purple-400 mx-auto mb-1" />
+                <span className="text-[10.5px] font-bold text-slate-200 block">নোটিশ</span>
+              </button>
+            </div>
           </div>
         </div>
 

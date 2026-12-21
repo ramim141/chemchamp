@@ -86,6 +86,22 @@ export const contentVersionService = {
    * Automatically clears local cache and informs all users on next load.
    */
   async bumpVersion(domain = "curriculum") {
+    // Always invalidate local cache immediately even if remote version doc fails
+    try {
+      if (domain === "curriculum") {
+        await cacheService.invalidatePattern("chapter_");
+        await cacheService.invalidatePattern("chemchamp_all_chapters");
+      } else if (domain === "questions") {
+        await cacheService.invalidatePattern("topic_questions_");
+        await cacheService.invalidatePattern("chemchamp_all_questions");
+        await cacheService.invalidatePattern("daily_capsule_");
+      } else if (domain === "vault") {
+        await cacheService.invalidatePattern("vault_");
+      }
+    } catch {
+      // ignore local cache error
+    }
+
     try {
       const docRef = doc(db, META_COLLECTION, VERSION_DOC);
       const snap = await getDoc(docRef);
@@ -101,18 +117,6 @@ export const contentVersionService = {
       };
 
       await setDoc(docRef, payload, { merge: true });
-
-      // Invalidate local cache immediately on admin's machine
-      if (domain === "curriculum") {
-        await cacheService.invalidatePattern("chapter_");
-        await cacheService.invalidatePattern("chemchamp_all_chapters");
-      } else if (domain === "questions") {
-        await cacheService.invalidatePattern("topic_questions_");
-        await cacheService.invalidatePattern("chemchamp_all_questions");
-        await cacheService.invalidatePattern("daily_capsule_");
-      } else if (domain === "vault") {
-        await cacheService.invalidatePattern("vault_");
-      }
 
       console.log(`[VersionSync] Bumped ${key} to ${nextVersion}`);
       return nextVersion;

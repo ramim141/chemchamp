@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
+import { flushSync } from "react-dom";
 
 const THEME_STORAGE_KEY = "chemchamp_theme";
 
@@ -29,16 +30,9 @@ function getStoredTheme() {
   return "dark";
 }
 
-function applyThemeToDOM(resolved, animate = false) {
+function applyThemeToDOM(resolved) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-
-  if (animate) {
-    root.classList.add("theme-transition");
-    window.setTimeout(() => {
-      root.classList.remove("theme-transition");
-    }, 300);
-  }
 
   root.setAttribute("data-theme", resolved);
   root.classList.remove("light", "dark");
@@ -58,6 +52,44 @@ function applyThemeToDOM(resolved, animate = false) {
   }
 }
 
+function switchThemeSmoothly(resolved, onCommit) {
+  if (typeof document === "undefined") {
+    onCommit();
+    return;
+  }
+
+  const root = document.documentElement;
+  const prefersReducedMotion =
+    typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const commitInstant = () => {
+    root.classList.add("theme-switching");
+    applyThemeToDOM(resolved);
+    onCommit();
+    // Force style flush so the new theme paints cleanly in a single frame
+    void root.offsetHeight;
+    requestAnimationFrame(() => {
+      root.classList.remove("theme-switching");
+    });
+  };
+
+  if (typeof document.startViewTransition === "function" && !prefersReducedMotion) {
+    root.classList.add("theme-switching");
+    const transition = document.startViewTransition(() => {
+      applyThemeToDOM(resolved);
+      flushSync(onCommit);
+    });
+    transition.finished.finally(() => {
+      root.classList.remove("theme-switching");
+    });
+    return;
+  }
+
+  commitInstant();
+}
+
 export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(getStoredTheme);
   const [systemTheme, setSystemTheme] = useState(getSystemTheme);
@@ -66,7 +98,7 @@ export function ThemeProvider({ children }) {
 
   // Apply theme whenever resolvedTheme changes
   useEffect(() => {
-    applyThemeToDOM(resolvedTheme, false);
+    applyThemeToDOM(resolvedTheme);
   }, [resolvedTheme]);
 
   // Listen to OS theme changes when in "system" mode
@@ -99,13 +131,14 @@ export function ThemeProvider({ children }) {
   const setTheme = useCallback((nextMode) => {
     if (nextMode !== "light" && nextMode !== "dark" && nextMode !== "system") return;
     const nextResolved = nextMode === "system" ? getSystemTheme() : nextMode;
-    applyThemeToDOM(nextResolved, true);
-    setThemeState(nextMode);
     try {
       localStorage.setItem(THEME_STORAGE_KEY, nextMode);
     } catch {
       // ignore
     }
+    switchThemeSmoothly(nextResolved, () => {
+      setThemeState(nextMode);
+    });
   }, []);
 
   const toggleTheme = useCallback(() => {
