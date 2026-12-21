@@ -6,8 +6,8 @@
  * - NEVER caches Firestore requests, Auth APIs, or user data
  */
 
-const CACHE_NAME = "chemchamp-shell-v2";
-const ASSETS_CACHE_NAME = "chemchamp-assets-v1";
+const CACHE_NAME = "chemchamp-shell-v3";
+const ASSETS_CACHE_NAME = "chemchamp-assets-v2";
 const IMAGE_CACHE_NAME = "chemchamp-images-v1";
 const FONT_CACHE_NAME = "chemchamp-fonts-v1";
 
