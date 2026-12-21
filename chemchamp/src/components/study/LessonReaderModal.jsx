@@ -34,6 +34,7 @@ import TopicMiniTest from "./TopicMiniTest";
 import { getExamBadgeStyle } from "../../utils/examTagUtils";
 import { useAuth } from "../../context/AuthContext";
 import { useFeatureFlags } from "../../services/featureFlagService";
+import { cacheService } from "../../services/cacheService";
 import { db } from "../../services/firebase";
 import {
   collection,
@@ -41,6 +42,7 @@ import {
   where,
   getDocs,
   addDoc,
+  limit,
   serverTimestamp,
 } from "firebase/firestore";
 
