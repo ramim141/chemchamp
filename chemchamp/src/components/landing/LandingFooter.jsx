@@ -7,8 +7,8 @@ import {
   ShieldCheck,
   GraduationCap,
   ChevronRight,
-  FlaskConical,
 } from "lucide-react";
+import BrandLogo from "../common/BrandLogo";
 
 export default function LandingFooter() {
   const { user } = useAuth();
@@ -21,23 +21,12 @@ export default function LandingFooter() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 mb-12">
           {/* Column 1: Brand & Mission */}
           <div className="lg:col-span-4 space-y-4">
-            <Link to="/" className="inline-flex items-center gap-3 group">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 via-teal-400 to-cyan-400 flex items-center justify-center text-slate-950 shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform">
-                <FlaskConical className="w-5 h-5 stroke-[2.5]" />
-              </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-base font-black text-white group-hover:text-emerald-400 transition-colors">
-                    ChemChamp
-                  </span>
-                  <span className="text-[9px] uppercase font-extrabold tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.5 rounded-md">
-                    PRO
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-400 font-medium">
-                  HSC ও এডমিশন কেমিস্ট্রির স্মার্ট প্ল্যাটফর্ম
-                </p>
-              </div>
+            <Link to="/" className="inline-flex">
+              <BrandLogo
+                size="md"
+                badge="PRO"
+                subtitle="HSC ও এডমিশন কেমিস্ট্রির স্মার্ট প্ল্যাটফর্ম"
+              />
             </Link>
 
             <p className="text-xs text-slate-300 leading-relaxed">

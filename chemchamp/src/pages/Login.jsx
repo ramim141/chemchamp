@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { ArrowLeft, ShieldCheck, AlertCircle, Loader2, GraduationCap, Lock, Mail, User } from "lucide-react";
 import Seo from "../components/common/Seo";
 import ThemeToggle from "../components/common/ThemeToggle";
+import { BrandMark } from "../components/common/BrandLogo";
 
 export default function Login() {
   const { loginWithGoogle, loginWithEmail, signupWithEmail, user, profile, loading } = useAuth();
@@ -91,10 +92,18 @@ export default function Login() {
       <div className="max-w-sm w-full bg-slate-900/90 border border-slate-800 p-6 rounded-2xl shadow-2xl backdrop-blur-xl relative overflow-hidden">
         {/* লোগো ও ব্র্যান্ড */}
         <div className="text-center mb-5">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-2xl mx-auto mb-2 shadow-lg shadow-emerald-500/20">
-            🧪
+          <div className="flex justify-center mb-2.5">
+            <BrandMark size={48} className="drop-shadow-[0_6px_18px_rgba(16,185,129,0.32)]" />
           </div>
-          <h1 className="text-xl font-black text-white tracking-tight">ChemChamp</h1>
+          <h1
+            className="text-2xl font-normal text-white tracking-wide"
+            style={{ fontFamily: "'Righteous', 'Outfit', sans-serif" }}
+          >
+            Chem
+            <span className="bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 bg-clip-text text-transparent">
+              Champ
+            </span>
+          </h1>
           <p className="text-xs text-slate-400 mt-0.5">স্মার্ট এইচএসসি ও এডমিশন কেমিস্ট্রি প্ল্যাটফর্ম</p>
         </div>
 

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useAuth, getRpgRankInfo } from "../../context/AuthContext";
 import ThemeToggle from "./ThemeToggle";
+import BrandLogo, { BrandMark } from "./BrandLogo";
 import { soundService } from "../../services/soundService";
 import { notificationService } from "../../services/notificationService";
 
@@ -142,25 +143,16 @@ export default function DesktopNavbar() {
             onClick={() => soundService.playClick()}
             className="flex items-center gap-2 min-w-0 active:scale-95 transition-transform"
           >
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 via-teal-400 to-cyan-400 flex items-center justify-center text-slate-950 shadow-md shadow-emerald-500/25 shrink-0">
-              <FlaskConical className="w-4 h-4 stroke-[2.5]" />
-            </div>
-            <div className="min-w-0">
-              {currentMobileTitle ? (
+            {currentMobileTitle ? (
+              <>
+                <BrandMark size={32} className="drop-shadow-[0_3px_10px_rgba(16,185,129,0.28)]" />
                 <span className="text-sm sm:text-[15px] font-black text-white tracking-tight block truncate">
                   {currentMobileTitle}
                 </span>
-              ) : (
-                <div className="flex items-center gap-1.5">
-                  <span className="text-sm sm:text-[15px] font-black text-white tracking-tight truncate">
-                    ChemChamp
-                  </span>
-                  <span className="hidden min-[390px]:inline-block text-[8.5px] font-extrabold uppercase text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 rounded-md shrink-0">
-                    PRO
-                  </span>
-                </div>
-              )}
-            </div>
+              </>
+            ) : (
+              <BrandLogo size="sm" badge="PRO" />
+            )}
           </Link>
 
           {/* Right: 3 Clean Native App Actions (Search, Streak, Profile Avatar) */}
@@ -298,16 +290,8 @@ export default function DesktopNavbar() {
       <header className="desktop-navbar-container hidden md:block sticky top-0 z-40 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 lg:gap-6">
           {/* Left: Logo & Brand */}
-          <Link to="/dashboard" className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-base shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform">
-              🧪
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-base font-black text-white tracking-tight">ChemChamp</span>
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-md">
-                PRO
-              </span>
-            </div>
+          <Link to="/dashboard" className="shrink-0">
+            <BrandLogo size="md" badge="PRO" />
           </Link>
 
           {/* Center Navigation Links - Guaranteed Space & Zero Overlap */}

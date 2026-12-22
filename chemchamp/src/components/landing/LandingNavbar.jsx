@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { Menu, X, Sparkles, ChevronRight, LogIn, FlaskConical } from "lucide-react";
 import ThemeToggle from "../common/ThemeToggle";
+import BrandLogo from "../common/BrandLogo";
 
 export default function LandingNavbar({ toggles = {} }) {
   const { user, profile, loginWithGoogle } = useAuth();
@@ -53,23 +54,8 @@ export default function LandingNavbar({ toggles = {} }) {
         }`}
       >
         {/* Brand Logo */}
-        <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-          <div className="relative w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-slate-950 transition-transform group-hover:scale-105">
-            <FlaskConical className="w-4 h-4 stroke-[2.5]" />
-          </div>
-          <div className="leading-tight">
-            <div className="flex items-center gap-1.5">
-              <span className="text-sm sm:text-[15px] font-black tracking-tight text-white group-hover:text-emerald-400 transition-colors">
-                ChemChamp
-              </span>
-              <span className="text-[9px] uppercase font-extrabold tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded">
-                PRO
-              </span>
-            </div>
-            <span className="text-[10px] text-slate-400 font-medium hidden sm:block">
-              HSC & Admission Chemistry
-            </span>
-          </div>
+        <Link to="/" className="shrink-0">
+          <BrandLogo size="sm" badge="PRO" subtitle="HSC & Admission Chemistry" />
         </Link>
 
         {/* Desktop Links */}
