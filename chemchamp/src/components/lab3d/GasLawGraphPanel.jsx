@@ -1072,7 +1072,7 @@ export default function GasLawGraphPanel({ gasLawType = "boyle", gasParam = 0.35
                       fill={d.color}
                       fontSize="8.5"
                       fontWeight="800"
-                      fontFamily="Outfit, 'Hind Siliguri', sans-serif"
+                      fontFamily="Outfit, 'Noto Sans Bengali', sans-serif"
                     >
                       {d.tag}
                     </text>

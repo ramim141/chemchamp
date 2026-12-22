@@ -148,7 +148,7 @@ function MiniLab3DCanvas({ mode, flameIon }) {
         ctx.fillStyle = nucGrad;
         ctx.fill();
         ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 10px 'Hind Siliguri', sans-serif";
+        ctx.font = "bold 10px 'Outfit', 'Noto Sans Bengali', sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText("H⁺", cx, cy);
@@ -176,12 +176,12 @@ function MiniLab3DCanvas({ mode, flameIon }) {
         ctx.stroke();
 
         ctx.fillStyle = "#fb7185";
-        ctx.font = "600 11px 'Hind Siliguri', sans-serif";
+        ctx.font = "600 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
         ctx.textAlign = "left";
         ctx.fillText("Hα • 656.3 nm", waveStartX + 4, cy - 32);
 
         ctx.fillStyle = "#94a3b8";
-        ctx.font = "500 11px 'Hind Siliguri', sans-serif";
+        ctx.font = "500 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
         ctx.textAlign = "center";
         ctx.fillText("বোর মডেল: n = 3 → n = 2 (বামার সিরিজ)", cx, h - 16);
       } else if (mode === "orbital") {
@@ -229,7 +229,7 @@ function MiniLab3DCanvas({ mode, flameIon }) {
         ctx.restore();
 
         ctx.fillStyle = "#94a3b8";
-        ctx.font = "500 11px 'Hind Siliguri', sans-serif";
+        ctx.font = "500 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
         ctx.textAlign = "center";
         ctx.fillText("3dz² অরবিটাল • ২টি কনিক্যাল নোডাল তল", cx, h - 16);
       } else {
@@ -275,7 +275,7 @@ function MiniLab3DCanvas({ mode, flameIon }) {
         ctx.fill();
 
         ctx.fillStyle = "#e2e8f0";
-        ctx.font = "600 11px 'Hind Siliguri', sans-serif";
+        ctx.font = "600 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(`${ion.symbol} (${ion.name}) — ${ion.label}`, cx, 22);
       }

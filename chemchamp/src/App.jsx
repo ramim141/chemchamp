@@ -22,6 +22,7 @@ const PublicChapterDetail = lazy(() => import("./pages/PublicChapterDetail"));
 
 // লেজি-লোড: সেকেন্ডারি স্টুডেন্ট পেজসমূহ (ভারী বান্ডেল আলাদা চাঙ্কে)
 const Exams = lazy(() => import("./pages/Exams"));
+const QuestionBank = lazy(() => import("./pages/QuestionBank"));
 const Vault = lazy(() => import("./pages/Vault"));
 const Lab3D = lazy(() => import("./pages/Lab3D"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard"));
@@ -41,6 +42,11 @@ const AdminLandingManager = lazy(() => import("./components/admin/AdminLandingMa
 const AdminUserManager = lazy(() => import("./components/admin/AdminUserManager"));
 const AdminAnnouncementManager = lazy(() => import("./components/admin/AdminAnnouncementManager"));
 const AdminExamResultsManager = lazy(() => import("./components/admin/AdminExamResultsManager"));
+const AdminContentHealth = lazy(() => import("./components/admin/AdminContentHealth"));
+const AdminQuestionReports = lazy(() => import("./components/admin/AdminQuestionReports"));
+const AdminCouponManager = lazy(() => import("./components/admin/AdminCouponManager"));
+const AdminAnalyticsHub = lazy(() => import("./components/admin/AdminAnalyticsHub"));
+const AdminBackupAudit = lazy(() => import("./components/admin/AdminBackupAudit"));
 
 // লেজি-লোড রুট স্কেলিটন লোডার (প্রতিটি পেজের লেআউট অনুযায়ী)
 const RouteLoader = () => <RouteSkeleton />;
@@ -50,6 +56,7 @@ const STUDENT_MAIN_TABS = [
   { path: "/dashboard", Component: Dashboard },
   { path: "/study", Component: StudyHub },
   { path: "/exams", Component: Exams },
+  { path: "/question-bank", Component: QuestionBank },
   { path: "/vault", Component: Vault },
   { path: "/3d-lab", Component: Lab3D },
   { path: "/leaderboard", Component: Leaderboard },
@@ -168,6 +175,7 @@ export default function App() {
                 <Route path="/dashboard" element={<></>} />
                 <Route path="/study" element={<></>} />
                 <Route path="/exams" element={<></>} />
+                <Route path="/question-bank" element={<></>} />
                 <Route path="/vault" element={<></>} />
                 <Route path="/3d-lab" element={<></>} />
                 <Route path="/profile" element={<></>} />
@@ -190,6 +198,11 @@ export default function App() {
                 <Route path="announcements" element={<AdminAnnouncementManager />} />
                 <Route path="results" element={<AdminExamResultsManager />} />
                 <Route path="doubts" element={<AdminDoubtDesk />} />
+                <Route path="content-health" element={<AdminContentHealth />} />
+                <Route path="reports" element={<AdminQuestionReports />} />
+                <Route path="coupons" element={<AdminCouponManager />} />
+                <Route path="analytics" element={<AdminAnalyticsHub />} />
+                <Route path="backup-audit" element={<AdminBackupAudit />} />
                 <Route path="media" element={<ImgBBUploader />} />
               </Route>
             </Route>

@@ -1,20 +1,67 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { CheckCircle2, XCircle, Eye, EyeOff } from "lucide-react";
+import { CheckCircle2, XCircle, Eye, EyeOff, Flag, X, Send } from "lucide-react";
 import KaTeXMath from "../common/KaTeXMath";
 import { useAuth } from "../../context/AuthContext";
 import { addMistakeQuestion } from "../../services/mistakeService";
+import { db } from "../../services/firebase";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+
+const REPORT_REASONS = [
+  "ভুল উত্তর দেওয়া আছে",
+  "টাইপো বা বানান ভুল",
+  "সমীকরণ / ছবি অস্পষ্ট",
+  "অন্যান্য সমস্যা",
+];
 
 export default function TopicPracticeZone({
   questions = [],
   topicTitle = "রসায়ন অনুশীলন",
   loading = false,
   onPracticeComplete,
+  controlledType = null,
+  hideTypeBar = false,
 }) {
   const { user, profile, syncUserProfile } = useAuth();
-  const [activeType, setActiveType] = useState("MCQ"); // MCQ | CQ | SQ
+  const [internalType, setInternalType] = useState("MCQ"); // MCQ | CQ | SQ
+  const activeType = controlledType || internalType;
+  const setActiveType = controlledType ? () => {} : setInternalType;
   const [selectedAnswers, setSelectedAnswers] = useState({});
   const [revealedSolutions, setRevealedSolutions] = useState({});
+  const [reportingQ, setReportingQ] = useState(null);
+  const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
+  const [reportDetails, setReportDetails] = useState("");
+  const [submittingReport, setSubmittingReport] = useState(false);
+  const [reportedIds, setReportedIds] = useState({});
+
+  const handleSubmitReport = async (e) => {
+    e.preventDefault();
+    if (!reportingQ) return;
+    setSubmittingReport(true);
+    try {
+      await addDoc(collection(db, "questionReports"), {
+        questionId: reportingQ.id || "",
+        questionType: reportingQ.type || "MCQ",
+        stemPreview: String(reportingQ.stem || "").slice(0, 260),
+        topicTitle: topicTitle || "",
+        reason: reportReason,
+        details: reportDetails.trim(),
+        reporterUid: user?.uid || "",
+        reporterName: profile?.name || user?.displayName || "শিক্ষার্থী",
+        reporterEmail: user?.email || "",
+        status: "pending",
+        createdAt: serverTimestamp(),
+      });
+      setReportedIds((prev) => ({ ...prev, [reportingQ.id]: true }));
+      setReportingQ(null);
+      setReportDetails("");
+      setReportReason(REPORT_REASONS[0]);
+    } catch (err) {
+      console.warn("Report submit error:", err);
+    } finally {
+      setSubmittingReport(false);
+    }
+  };
 
   const normalizedQuestions = useMemo(() => {
     return (questions || []).map((q, idx) => ({
@@ -44,6 +91,7 @@ export default function TopicPracticeZone({
 
   // যেই টাইপে প্রশ্ন আছে সেটা অটো-সিলেক্ট করা (যেমন MCQ ০ কিন্তু CQ ১৬ হলে সরাসরি CQ দেখাবে)
   useEffect(() => {
+    if (controlledType) return;
     if (activeType === "MCQ" && mcqList.length === 0) {
       if (cqList.length > 0) setActiveType("CQ");
       else if (sqList.length > 0) setActiveType("SQ");
@@ -54,7 +102,7 @@ export default function TopicPracticeZone({
       if (mcqList.length > 0) setActiveType("MCQ");
       else if (cqList.length > 0) setActiveType("CQ");
     }
-  }, [mcqList.length, cqList.length, sqList.length, activeType]);
+  }, [controlledType, mcqList.length, cqList.length, sqList.length, activeType]);
 
   const handleSelectMCQ = async (q, optIdx) => {
     if (selectedAnswers[q.id] !== undefined) return;
@@ -91,36 +139,38 @@ export default function TopicPracticeZone({
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in">
+    <div className="space-y-4 animate-in fade-in">
       {/* Clean Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
-        <div className="flex items-center gap-2 text-xs font-bold">
-          {[
-            { id: "MCQ", label: `MCQ (${mcqList.length})` },
-            { id: "CQ", label: `CQ (${cqList.length})` },
-            { id: "SQ", label: `SQ (${sqList.length})` },
-          ].map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveType(item.id)}
-              className={`px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all cursor-pointer ${
-                activeType === item.id
-                  ? "bg-teal-500 text-slate-950 font-black shadow-sm"
-                  : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800/80"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+      {!hideTypeBar && (
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
+          <div className="flex items-center gap-2 text-xs font-bold">
+            {[
+              { id: "MCQ", label: `MCQ (${mcqList.length})` },
+              { id: "CQ", label: `CQ (${cqList.length})` },
+              { id: "SQ", label: `SQ (${sqList.length})` },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveType(item.id)}
+                className={`px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all cursor-pointer ${
+                  activeType === item.id
+                    ? "bg-teal-500 text-slate-950 font-black shadow-sm"
+                    : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800/80"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
 
-        {mcqList.length > 0 && (
-          <span className="text-xs font-mono text-emerald-400">
-            সমাধানকৃত: {Object.keys(selectedAnswers).length}/{mcqList.length} • সঠিক উত্তরে +5 XP
-          </span>
-        )}
-      </div>
+          {mcqList.length > 0 && (
+            <span className="text-xs font-mono text-emerald-400">
+              সমাধানকৃত: {Object.keys(selectedAnswers).length}/{mcqList.length} • সঠিক উত্তরে +5 XP
+            </span>
+          )}
+        </div>
+      )}
 
       {loading ? (
         <div className="p-4 space-y-4 animate-pulse">
@@ -167,17 +217,37 @@ export default function TopicPracticeZone({
                 const isCorrect = chosenIdx === q.answerIndex;
 
                 return (
-                  <div key={q.id || idx} className="py-5 first:pt-1 space-y-3.5">
-                    <div className="flex items-start justify-between gap-3">
-                      <h4 className="text-sm sm:text-base font-bold text-slate-100 leading-relaxed">
-                        <span className="text-teal-400 font-mono mr-2">{idx + 1}.</span>
+                  <div key={q.id || idx} className="py-4 first:pt-1 space-y-3">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                          <span className="text-[11px] font-mono font-black px-2 py-0.5 rounded-md bg-teal-500/15 text-teal-400">
+                            #{idx + 1}
+                          </span>
+                          {q.tag && (
+                            <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                              {q.tag}
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setReportingQ(q)}
+                          disabled={!!reportedIds[q.id]}
+                          title={reportedIds[q.id] ? "রিপোর্ট পাঠানো হয়েছে" : "ভুল রিপোর্ট করুন"}
+                          className={`p-1 rounded-lg transition-colors cursor-pointer shrink-0 ${
+                            reportedIds[q.id]
+                              ? "text-emerald-400"
+                              : "text-slate-500 hover:text-rose-400"
+                          }`}
+                        >
+                          <Flag className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <h4 className="text-sm sm:text-[15px] font-bold text-slate-100 leading-relaxed w-full">
                         <KaTeXMath math={q.stem} />
                       </h4>
-                      {q.tag && (
-                        <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-300 shrink-0">
-                          {q.tag}
-                        </span>
-                      )}
                     </div>
 
                     {q.imageUrl && (
@@ -259,9 +329,25 @@ export default function TopicPracticeZone({
                     <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
                       সৃজনশীল উদ্দীপক #{idx + 1}
                     </span>
-                    {q.tag && (
-                      <span className="text-[11px] font-mono text-slate-400">{q.tag}</span>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {q.tag && (
+                        <span className="text-[11px] font-mono text-slate-400">{q.tag}</span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setReportingQ(q)}
+                        disabled={!!reportedIds[q.id]}
+                        title={reportedIds[q.id] ? "রিপোর্ট পাঠানো হয়েছে" : "ভুল রিপোর্ট করুন"}
+                        className={`text-[11px] flex items-center gap-1 px-2 py-0.5 rounded-lg border transition-colors cursor-pointer ${
+                          reportedIds[q.id]
+                            ? "border-emerald-500/30 text-emerald-400 bg-emerald-500/10"
+                            : "border-slate-800 text-slate-500 hover:text-rose-400 hover:border-rose-500/30"
+                        }`}
+                      >
+                        <Flag className="w-3 h-3" />
+                        <span>{reportedIds[q.id] ? "রিপোর্টেড" : "ভুল রিপোর্ট"}</span>
+                      </button>
+                    </div>
                   </div>
 
                   <div className="border-l-2 border-amber-400/70 bg-amber-500/[0.04] pl-4 pr-4 py-2 rounded-r-lg text-sm text-slate-100 leading-relaxed space-y-2.5">
@@ -351,6 +437,74 @@ export default function TopicPracticeZone({
           )}
           </motion.div>
         </AnimatePresence>
+      )}
+
+      {/* Question Bug/Typo Report Modal */}
+      {reportingQ && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in"
+          onClick={() => setReportingQ(null)}
+        >
+          <div
+            className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-2xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-bold text-white flex items-center gap-1.5">
+                <Flag className="w-4 h-4 text-rose-400" />
+                <span>প্রশ্নের ভুল রিপোর্ট করুন</span>
+              </h4>
+              <button
+                type="button"
+                onClick={() => setReportingQ(null)}
+                className="p-1 text-slate-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitReport} className="space-y-3 text-xs">
+              <div className="space-y-1.5">
+                {REPORT_REASONS.map((r) => (
+                  <label
+                    key={r}
+                    className={`flex items-center gap-2 p-2 rounded-xl border cursor-pointer transition-all ${
+                      reportReason === r
+                        ? "bg-rose-500/10 border-rose-500/40 text-white font-semibold"
+                        : "bg-slate-950/60 border-slate-800 text-slate-300"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="reportReason"
+                      checked={reportReason === r}
+                      onChange={() => setReportReason(r)}
+                      className="accent-rose-500"
+                    />
+                    <span>{r}</span>
+                  </label>
+                ))}
+              </div>
+
+              <textarea
+                rows={2}
+                value={reportDetails}
+                onChange={(e) => setReportDetails(e.target.value)}
+                placeholder="বিস্তারিত লিখুন (ঐচ্ছিক, যেমন: সঠিক উত্তর B হবে)..."
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
+              />
+
+              <button
+                type="submit"
+                disabled={submittingReport}
+                className="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{submittingReport ? "পাঠানো হচ্ছে..." : "রিপোর্ট পাঠান"}</span>
+              </button>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -454,30 +454,30 @@ export default function CurriculumManager() {
     <div className="space-y-6 animate-in fade-in duration-200">
       
       {/* ১. শীর্ষ হেডার বার */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+          <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400">
             <BookOpen className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-black text-white">
-              অধ্যায়, টপিক ও লেকচার নোট স্টুডিও
+            <h2 className="text-base sm:text-lg font-bold text-white">
+              অধ্যায়, টপিক ও লেকচার নোট
             </h2>
             <p className="text-xs text-slate-400">
-              নেস্টেড ট্রি ভিউ: অধ্যায় ➔ টপিক ➔ সাব-টপিক ➔ লেকচার নোট
+              অধ্যায় ➔ টপিক ➔ সাব-টপিক ➔ লেকচার নোট
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto">
           {/* পেপার সুইচ বাটন */}
-          <div className="flex items-center gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800">
+          <div className="inline-flex items-center gap-1 p-1 bg-slate-950/80 rounded-xl">
             <button
               type="button"
               onClick={() => setSelectedPaper(1)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${
                 selectedPaper === 1
-                  ? "bg-amber-500 text-slate-950 shadow-md"
+                  ? "bg-emerald-500 text-slate-950"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -486,9 +486,9 @@ export default function CurriculumManager() {
             <button
               type="button"
               onClick={() => setSelectedPaper(2)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${
                 selectedPaper === 2
-                  ? "bg-amber-500 text-slate-950 shadow-md"
+                  ? "bg-emerald-500 text-slate-950"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -500,7 +500,7 @@ export default function CurriculumManager() {
           <button
             type="button"
             onClick={() => setChapterModal({ open: true, data: null })}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-amber-500 to-orange-400 hover:from-amber-400 hover:to-orange-300 text-slate-950 text-xs font-black rounded-xl shadow-md shadow-amber-500/20 active:scale-95 transition-all"
+            className="flex items-center gap-1.5 px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold rounded-xl"
           >
             <Plus className="w-4 h-4" />
             <span>নতুন অধ্যায়</span>

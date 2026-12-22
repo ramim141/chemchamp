@@ -19,6 +19,7 @@ import {
   Sparkles,
   Box,
   FlaskConical,
+  FileQuestion,
 } from "lucide-react";
 import { useAuth, getRpgRankInfo } from "../../context/AuthContext";
 import ThemeToggle from "./ThemeToggle";
@@ -37,6 +38,7 @@ export default function DesktopNavbar() {
     "/dashboard": null,
     "/study": "স্টাডি হাব",
     "/exams": "এক্সাম রুম",
+    "/question-bank": "প্রশ্ন ব্যাংক",
     "/vault": "ফর্মুলা ভল্ট",
     "/3d-lab": "৩ডি ল্যাব",
     "/leaderboard": "লিডারবোর্ড",
@@ -123,6 +125,7 @@ export default function DesktopNavbar() {
     { to: "/dashboard", label: "হোম", icon: Home },
     { to: "/study", label: "স্টাডি হাব", icon: BookOpen },
     { to: "/exams", label: "এক্সাম রুম", icon: GraduationCap },
+    { to: "/question-bank", label: "প্রশ্ন ব্যাংক", icon: FileQuestion },
     { to: "/vault", label: "ভল্ট", icon: Flame },
     { to: "/3d-lab", label: "৩ডি ল্যাব", icon: Box },
     { to: "/leaderboard", label: "লিডারবোর্ড", icon: Trophy },

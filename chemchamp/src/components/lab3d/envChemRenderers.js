@@ -35,7 +35,7 @@ function draw3DSphere(ctx, sx, sy, rad, baseColor, highlightColor, label = "", s
 
   if (showLabels && label && r >= 8) {
     ctx.fillStyle = textColor;
-    ctx.font = `800 ${Math.max(8, Math.round(r * 0.72))}px 'Hind Siliguri', 'Outfit', sans-serif`;
+    ctx.font = `800 ${Math.max(8, Math.round(r * 0.72))}px 'Outfit', 'Noto Sans Bengali', sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(label, sx, sy + 0.5);
@@ -315,7 +315,7 @@ export function renderEnvChemScene({
           const lblL = proj([xL, 1.0, 0]);
           const lblR = proj([xR, 1.0, 0]);
           const lblM = proj([meetX, -1.05, 0]);
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = "#38bdf8";
           ctx.fillText("NH₃ (M=17)", lblL.sx, lblL.sy);
@@ -419,7 +419,7 @@ export function renderEnvChemScene({
 
         if (showLabels) {
           const topLbl = proj([0, yTop + 0.45, 0]);
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = "#fbbf24";
           ctx.fillText(`🔒 V স্থির • P = ${(1 + gVal * 2).toFixed(2)} atm`, topLbl.sx, topLbl.sy);
@@ -481,7 +481,7 @@ export function renderEnvChemScene({
         if (showLabels) {
           const lbl = proj([0, pistonY + 0.42, 0]);
           const nMol = (0.5 + gVal * 2.5).toFixed(2);
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = "#34d399";
           ctx.fillText(`n = ${nMol} mol • V = ${(nMol * 22.4).toFixed(1)} L`, lbl.sx, lbl.sy);
@@ -535,7 +535,7 @@ export function renderEnvChemScene({
         if (showLabels) {
           const lbl = proj([0, yTop + 0.4, 0]);
           const T = Math.round(150 + gVal * 750);
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = "#f8fafc";
           ctx.fillText(`T = ${T} K  (নীল: ধীর • সবুজ: গড় • লাল: দ্রুত)`, lbl.sx, lbl.sy);
@@ -622,7 +622,7 @@ export function renderEnvChemScene({
         if (showLabels) {
           const lbl = proj([0, yTop + 0.35, 0]);
           const phase = gVal < 0.42 ? "CO₂ গ্যাস (T = 21.5°C < T_c)" : gVal < 0.82 ? "গ্যাস + তরল CO₂ সাম্যাবস্থা" : "সম্পূর্ণ তরল CO₂!";
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = gVal > 0.42 ? "#38bdf8" : "#cbd5e1";
           ctx.fillText(phase, lbl.sx, lbl.sy);
@@ -695,7 +695,7 @@ export function renderEnvChemScene({
       draw: (ctx) => {
         draw3DSphere(ctx, probePt.sx, probePt.sy, 8.5 * probePt.factor, "#fbbf24", "#fef9c3");
         if (showLabels) {
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = "#fde047";
           ctx.fillText(`🛰️ ${Math.round(altKm)} km — ${layers[activeLayerIdx].name}`, earthCenter.sx, earthCenter.sy - 2.45 * baseScale * earthCenter.factor);
@@ -780,7 +780,7 @@ export function renderEnvChemScene({
           ctx.stroke();
           if (showLabels) {
             ctx.fillStyle = "#d8b4fe";
-            ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+            ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
             ctx.textAlign = "center";
             ctx.fillText("⚡ UV রশ্মি (hν)", uvStart.sx, uvStart.sy - 8);
           }
@@ -800,7 +800,7 @@ export function renderEnvChemScene({
       renderQueue.push({
         z: -2.6,
         draw: (ctx) => {
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = "#34d399";
           ctx.fillText(stageTxt, lbl.sx, lbl.sy);
@@ -892,7 +892,7 @@ export function renderEnvChemScene({
 
         if (showLabels) {
           ctx.setLineDash([]);
-          ctx.font = "800 10.5px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 10.5px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = "#fde047";
           ctx.fillText("☀️ স্বল্পতরঙ্গ সৌর রশ্মি", sunTop.sx, sunTop.sy - 6);
@@ -979,7 +979,7 @@ export function renderEnvChemScene({
       renderQueue.push({
         z: -2.5,
         draw: (ctx) => {
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = "#fde047";
           ctx.fillText("মেঘে বিক্রিয়া: SO₂ + NO₂ + H₂O → H₂SO₄ + HNO₃", topLbl.sx, topLbl.sy);
@@ -1057,7 +1057,7 @@ export function renderEnvChemScene({
       renderQueue.push({
         z: -2.5,
         draw: (ctx) => {
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = "#fbbf24";
           ctx.fillText(`🕒 ${hh}:00 — ${phaseTxt}`, lbl.sx, lbl.sy);
@@ -1117,7 +1117,7 @@ export function renderEnvChemScene({
       renderQueue.push({
         z: -2.5,
         draw: (ctx) => {
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = "#34d399";
           ctx.fillText(
@@ -1176,7 +1176,7 @@ export function renderEnvChemScene({
       renderQueue.push({
         z: -2.5,
         draw: (ctx) => {
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = "#fbbf24";
           ctx.fillText(`∠F-B-F = ${angle}° • B সংকরায়ণ: ${p > 0.55 ? "sp³ (চতুস্তলকীয়)" : "sp² (সমতলীয়)"}`, lbl.sx, lbl.sy);
@@ -1245,7 +1245,7 @@ export function renderEnvChemScene({
         draw3DCylinderShell(ctx, makeRing, yBottom, yTop, cylR, isDark).drawFront();
         if (showLabels) {
           const lbl = proj([0, yTop + 0.42, 0]);
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = doVal < 4 ? "#f43f5e" : "#38bdf8";
           ctx.fillText(
@@ -1308,7 +1308,7 @@ export function renderEnvChemScene({
         if (showLabels) {
           const tLbl = proj([0, yTop + 0.32, 0]);
           const bLbl = proj([0, yBottom - 0.32, 0]);
-          ctx.font = "800 10.5px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 10.5px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = "#fb923c";
           ctx.fillText("⬇ খর পানি (Ca²⁺, Mg²⁺)", tLbl.sx, tLbl.sy);

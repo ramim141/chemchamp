@@ -41,14 +41,14 @@ export default function AdminVaultStudio() {
           </div>
         </div>
 
-        {/* ৩টি ট্যাব সুইচ */}
-        <div className="flex items-center gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800 text-xs font-bold self-start sm:self-auto">
+        {/* ৩টি ট্যাব সুইচ (ইউনিফাইড Emerald প্যালেট) */}
+        <div className="inline-flex items-center gap-1 p-1 bg-slate-950/80 rounded-xl text-xs font-bold self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setActiveTab("formulas")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg ${
               activeTab === "formulas"
-                ? "bg-amber-500 text-slate-950 shadow-md"
+                ? "bg-emerald-500 text-slate-950"
                 : "text-slate-400 hover:text-white"
             }`}
           >
@@ -59,9 +59,9 @@ export default function AdminVaultStudio() {
           <button
             type="button"
             onClick={() => setActiveTab("reactions")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg ${
               activeTab === "reactions"
-                ? "bg-teal-500 text-slate-950 shadow-md"
+                ? "bg-emerald-500 text-slate-950"
                 : "text-slate-400 hover:text-white"
             }`}
           >
@@ -72,9 +72,9 @@ export default function AdminVaultStudio() {
           <button
             type="button"
             onClick={() => setActiveTab("periodic")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg ${
               activeTab === "periodic"
-                ? "bg-emerald-500 text-slate-950 shadow-md"
+                ? "bg-emerald-500 text-slate-950"
                 : "text-slate-400 hover:text-white"
             }`}
           >

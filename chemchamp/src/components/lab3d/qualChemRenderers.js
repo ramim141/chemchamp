@@ -777,7 +777,7 @@ function draw3DSphere(ctx, sx, sy, rad, baseColor, highlightColor, label = "", s
 
   if (showLabels && label && r >= 8) {
     ctx.fillStyle = textColor;
-    ctx.font = `800 ${Math.max(8, Math.round(r * 0.68))}px 'Hind Siliguri', 'Outfit', sans-serif`;
+    ctx.font = `800 ${Math.max(8, Math.round(r * 0.68))}px 'Outfit', 'Noto Sans Bengali', sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(label, sx, sy + 0.5);
@@ -849,7 +849,7 @@ export function renderQualChemScene({
         if (showLabels) {
           const lbl = proj([screenR * 0.82, screenH + 0.22, -0.35]);
           ctx.fillStyle = isDark ? "#34d399" : "#047857";
-          ctx.font = "700 10px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "700 10px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText("ZnS প্রতিপ্রভ পর্দা", lbl.sx, lbl.sy);
         }
@@ -879,7 +879,7 @@ export function renderQualChemScene({
         ctx.fill();
         if (showLabels) {
           ctx.fillStyle = "#e2e8f0";
-          ctx.font = "800 9px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 9px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText("α উৎস", srcCenter.sx - 2, srcCenter.sy + 3);
         }
@@ -911,7 +911,7 @@ export function renderQualChemScene({
         if (showLabels) {
           const topLbl = proj([0, 1.02, 0]);
           ctx.fillStyle = "#f59e0b";
-          ctx.font = "700 10.5px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "700 10.5px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText("স্বর্ণপাত (Au, 0.0004 mm)", topLbl.sx, topLbl.sy);
         }
@@ -1053,7 +1053,7 @@ export function renderQualChemScene({
         if (showLabels) {
           const deg = Math.round((thetaRad * 180) / Math.PI);
           ctx.fillStyle = beamColor;
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText(`বিচ্ছুরণ কোণ θ = ${deg}°`, cx, safeCaptionY);
         }
@@ -1106,7 +1106,7 @@ export function renderQualChemScene({
             const shellNames = ["", "K", "L", "M", "N", "O", "P", "Q"];
             const lblPt = proj([r, 0.04, 0]);
             ctx.fillStyle = isN1 ? "#10b981" : isN2 ? "#f59e0b" : isDark ? "#94a3b8" : "#475569";
-            ctx.font = `${isN1 || isN2 ? "800 9.5px" : "600 8px"} 'Hind Siliguri', 'Outfit', sans-serif`;
+            ctx.font = `${isN1 || isN2 ? "800 9.5px" : "600 8px"} 'Outfit', 'Noto Sans Bengali', sans-serif`;
             ctx.textAlign = "left";
             ctx.fillText(`n=${n}${shellNames[n] ? `(${shellNames[n]})` : ""}`, lblPt.sx + 4, lblPt.sy);
           }
@@ -1213,7 +1213,7 @@ export function renderQualChemScene({
           if (headPt && showLabels) {
             ctx.shadowBlur = 0;
             ctx.fillStyle = info.color;
-            ctx.font = "800 10px 'Hind Siliguri', 'Outfit', sans-serif";
+            ctx.font = "800 10px 'Outfit', 'Noto Sans Bengali', sans-serif";
             ctx.textAlign = "left";
             ctx.fillText(`hν (${Math.round(info.nm)} nm)`, headPt.sx + 5, headPt.sy - 3);
           }
@@ -1229,7 +1229,7 @@ export function renderQualChemScene({
         draw: (ctx) => {
           ctx.save();
           ctx.fillStyle = info.color;
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText(
             `${info.seriesName}: n = ${info.n2} → n = ${info.n1}  •  λ = ${info.nm.toFixed(1)} nm (${info.lineLabel})`,
@@ -1282,7 +1282,7 @@ export function renderQualChemScene({
 
         if (showLabels) {
           ctx.fillStyle = isDark ? "#cbd5e1" : "#334155";
-          ctx.font = "700 9.5px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "700 9.5px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "left";
           ctx.fillText("গতিপথ (c)", p1.sx + 4, p1.sy + 3);
         }
@@ -1352,7 +1352,7 @@ export function renderQualChemScene({
           const eLbl = proj([xMin + 0.35, amp + 0.28, 0]);
           const bLbl = proj([xMin + 0.35, 0, amp + 0.32]);
           ctx.fillStyle = band.color;
-          ctx.font = "800 10px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 10px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText("তড়িৎ ক্ষেত্র (E)", eLbl.sx, eLbl.sy);
 
@@ -1380,13 +1380,13 @@ export function renderQualChemScene({
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = isDark ? "#e9d5ff" : "#6b21a8";
-            ctx.font = "800 10px 'Hind Siliguri', 'Outfit', sans-serif";
+            ctx.font = "800 10px 'Outfit', 'Noto Sans Bengali', sans-serif";
             ctx.textAlign = "center";
             ctx.fillText("✨ UV প্রতিপ্রভা: জাল টাকা ও পাসপোর্ট শনাক্তকরণ", bx, by + 3);
           }
 
           ctx.fillStyle = band.color;
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText(
             `${band.name}  •  λ ≈ ${band.lambdaText}  •  ${band.app}`,
@@ -1442,7 +1442,7 @@ export function renderQualChemScene({
 
           if (showLabels) {
             ctx.globalAlpha = 1;
-            ctx.font = "800 10.5px 'Hind Siliguri', 'Outfit', sans-serif";
+            ctx.font = "800 10.5px 'Outfit', 'Noto Sans Bengali', sans-serif";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillText(ax.label, b.sx + Math.cos(ang) * 12, b.sy + Math.sin(ang) * 12);
@@ -1627,7 +1627,7 @@ export function renderQualChemScene({
         draw: (ctx) => {
           ctx.save();
           ctx.fillStyle = isDark ? "#34d399" : "#047857";
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText(`${info.name}  •  ${info.location}  •  ${info.set}`, cx, safeCaptionY);
           ctx.restore();
@@ -1669,7 +1669,7 @@ export function renderQualChemScene({
 
         if (showLabels) {
           ctx.fillStyle = isDark ? "#34d399" : "#047857";
-          ctx.font = "800 9.5px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 9.5px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText("শক্তি (n+l) ↑", eTop.sx, eTop.sy - 12);
         }
@@ -1802,7 +1802,7 @@ export function renderQualChemScene({
           draw: (ctx) => {
             ctx.save();
             ctx.fillStyle = sub.id === st.lastOrbital ? "#fbbf24" : isDark ? "#cbd5e1" : "#334155";
-            ctx.font = "800 10px 'Hind Siliguri', 'Outfit', sans-serif";
+            ctx.font = "800 10px 'Outfit', 'Noto Sans Bengali', sans-serif";
             ctx.textAlign = "right";
             ctx.textBaseline = "middle";
             ctx.fillText(sub.label, lblP.sx, lblP.sy);
@@ -1841,7 +1841,7 @@ export function renderQualChemScene({
 
           if (showLabels) {
             ctx.fillStyle = "#fbbf24";
-            ctx.font = "800 10px 'Hind Siliguri', 'Outfit', sans-serif";
+            ctx.font = "800 10px 'Outfit', 'Noto Sans Bengali', sans-serif";
             ctx.textAlign = "center";
             ctx.fillText("★ 4s → 3d ব্যতিক্রম!", pCtrl.sx, pCtrl.sy + 14);
           }
@@ -1857,12 +1857,12 @@ export function renderQualChemScene({
         draw: (ctx) => {
           ctx.save();
           ctx.fillStyle = isDark ? "#94a3b8" : "#475569";
-          ctx.font = "700 9.5px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "700 9.5px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText(st.coreLabel, cx, Math.max(22, cy - baseScale * 1.38));
 
           ctx.fillStyle = st.isExceptionActive ? "#f59e0b" : isDark ? "#34d399" : "#047857";
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.fillText(
             `${st.symbol}  •  ${st.configFull}  •  অযুগ্ম e⁻ = ${st.unpaired}টি`,
             cx,
@@ -1978,7 +1978,7 @@ export function renderQualChemScene({
 
           if (showLabels) {
             ctx.fillStyle = "#22c55e";
-            ctx.font = "800 10px 'Hind Siliguri', 'Outfit', sans-serif";
+            ctx.font = "800 10px 'Outfit', 'Noto Sans Bengali', sans-serif";
             ctx.textAlign = "left";
             ctx.fillText("HCl গ্যাস →", tubePts[0].sx - 28, tubePts[0].sy - 10);
           }
@@ -2088,7 +2088,7 @@ export function renderQualChemScene({
           ctx.save();
           if (isCommon) {
             ctx.fillStyle = ciSt.precipPct > 15 ? "#f59e0b" : "#38bdf8";
-            ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+            ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
             ctx.textAlign = "center";
             ctx.fillText(
               `সম-আয়ন [Cl⁻] = +${ciSt.addedCl.toFixed(2)} M  •  বিশুদ্ধ NaCl অধঃক্ষেপ: ${ciSt.precipPct}%`,
@@ -2097,7 +2097,7 @@ export function renderQualChemScene({
             );
           } else {
             ctx.fillStyle = kspSt.isPrecip ? "#f59e0b" : kspSt.isSat ? "#38bdf8" : "#10b981";
-            ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+            ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
             ctx.textAlign = "center";
             ctx.fillText(
               `${kspSt.name} (${kspSt.formula})  •  ${kspSt.stateLabel}`,
@@ -2228,7 +2228,7 @@ export function renderQualChemScene({
         draw3DSphere(ctx, wireTip.sx, wireTip.sy, 6.5 * wireTip.factor, st.activeHex, "#ffffff", "", false);
         if (showLabels) {
           ctx.fillStyle = isDark ? "#cbd5e1" : "#334155";
-          ctx.font = "700 9.5px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "700 9.5px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "right";
           ctx.fillText(`Pt তার + ${st.salt}`, wireStart.sx, wireStart.sy - 8);
         }
@@ -2259,7 +2259,7 @@ export function renderQualChemScene({
           ctx.stroke();
           if (showLabels) {
             ctx.fillStyle = "#93c5fd";
-            ctx.font = "800 9.5px 'Hind Siliguri', 'Outfit', sans-serif";
+            ctx.font = "800 9.5px 'Outfit', 'Noto Sans Bengali', sans-serif";
             ctx.textAlign = "center";
             ctx.fillText("কোবাল্ট ব্লু গ্লাস", (glassCorners[2].sx + glassCorners[3].sx) / 2, glassCorners[2].sy - 6);
           }
@@ -2274,7 +2274,7 @@ export function renderQualChemScene({
         draw: (ctx) => {
           ctx.save();
           ctx.fillStyle = st.cobaltOn && !st.cobaltVisible ? "#94a3b8" : st.activeHex;
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText(
             `${st.ion} (${st.salt})  •  ${st.cobaltOn ? "কোবাল্ট গ্লাসে: " : "খালি চোখে: "}${st.activeColorName}`,
@@ -2324,7 +2324,7 @@ export function renderQualChemScene({
 
         if (showLabels) {
           ctx.fillStyle = isDark ? "#34d399" : "#047857";
-          ctx.font = "800 10px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 10px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "left";
           ctx.fillText(`বিকারক: ${st.reagent}`, dropTop.sx + 14, dropTop.sy + 4);
         }
@@ -2427,7 +2427,7 @@ export function renderQualChemScene({
         draw: (ctx) => {
           ctx.save();
           ctx.fillStyle = isDark ? "#34d399" : "#047857";
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText(`${st.ion} + ${st.reagent}  →  ${st.stage}`, cx, safeCaptionY);
           ctx.restore();
@@ -2518,7 +2518,7 @@ export function renderQualChemScene({
 
         if (showLabels) {
           ctx.fillStyle = waveCol;
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText(
             st.isAllowed
@@ -2636,7 +2636,7 @@ export function renderQualChemScene({
 
         if (showLabels) {
           ctx.fillStyle = "#f97316";
-          ctx.font = "800 10px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 10px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText(`${st.T.toFixed(1)}°C`, thTop.sx, thTop.sy - 12);
         }
@@ -2700,12 +2700,12 @@ export function renderQualChemScene({
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = isDark ? "#fde68a" : "#92400e";
-            ctx.font = "800 10px 'Hind Siliguri', 'Outfit', sans-serif";
+            ctx.font = "800 10px 'Outfit', 'Noto Sans Bengali', sans-serif";
             ctx.textAlign = "center";
             ctx.fillText("★ 32.4°C সন্ধি তাপমাত্রা: 10H₂O মুক্ত হয়ে Na₂SO₄!", cx, by + 3);
           }
           ctx.fillStyle = st.isAnhydrous ? "#f59e0b" : isDark ? "#34d399" : "#047857";
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText(
             `${st.name}  •  T = ${st.T.toFixed(1)}°C  •  দ্রাব্যতা = ${st.sol.toFixed(1)} g/100g`,
@@ -2803,12 +2803,12 @@ export function renderQualChemScene({
         draw: (ctx) => {
           ctx.save();
           ctx.fillStyle = isDark ? "#cbd5e1" : "#334155";
-          ctx.font = "700 10px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "700 10px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText("🔴 প্রোটন (p⁺)    ⚪ নিউট্রন (n⁰)", cx, Math.max(22, cy - baseScale * 1.38));
 
           ctx.fillStyle = isDark ? "#34d399" : "#047857";
-          ctx.font = "800 11px 'Hind Siliguri', 'Outfit', sans-serif";
+          ctx.font = "800 11px 'Outfit', 'Noto Sans Bengali', sans-serif";
           ctx.fillText(
             `${sym} (${name})  •  Z = ${pCount}, N = ${nCount}, A = ${totalA}`,
             cx,

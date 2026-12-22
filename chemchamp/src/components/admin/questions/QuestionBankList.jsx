@@ -31,11 +31,14 @@ import {
   Filter,
   X,
   Tag,
+  FolderInput,
 } from "lucide-react";
 import KaTeXMath from "../../common/KaTeXMath";
 import SingleQuestionModal from "./SingleQuestionModal";
+import BulkMoveQuestionsModal from "./BulkMoveQuestionsModal";
 import { cacheService } from "../../../services/cacheService";
 import { contentVersionService } from "../../../services/contentVersionService";
+import { logAdminAction } from "../../../services/adminAuditService";
 import { useAdminToast } from "../AdminUxContext";
 
 export default function QuestionBankList({
@@ -43,45 +46,28 @@ export default function QuestionBankList({
   selectedTopic,
   selectedSubtopic,
   selectedPaper,
+  isReady = true,
+  subtopics: externalSubtopics,
 }) {
   const toast = useAdminToast();
   const [questions, setQuestions] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState("ALL"); // ALL | MCQ | CQ | SQ
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTagFilter, setSelectedTagFilter] = useState("ALL");
+  const [compactView, setCompactView] = useState(false);
   const [editModal, setEditModal] = useState({ open: false, data: null });
 
   // Bulk Selection State
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [moveModalOpen, setMoveModalOpen] = useState(false);
 
-  // Subtopics for the current topic (for modal assignment)
-  const [subtopics, setSubtopics] = useState([]);
+  const subtopics = Array.isArray(externalSubtopics) ? externalSubtopics : [];
 
-  // Fetch Subtopics for SingleQuestionModal assignment
-  useEffect(() => {
-    const fetchSubtopics = async () => {
-      if (!selectedTopic?.id) {
-        setSubtopics([]);
-        return;
-      }
-      try {
-        const snap = await getDocs(
-          query(collection(db, "subtopics"), where("topicId", "==", selectedTopic.id))
-        );
-        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        list.sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0));
-        setSubtopics(list);
-      } catch {
-        setSubtopics([]);
-      }
-    };
-    fetchSubtopics();
-  }, [selectedTopic?.id]);
-
-  // Fetch Questions from Firestore
+  // Fetch Questions from Firestore (only after selector finishes hydrating — zero waterfall!)
   const fetchQuestions = async () => {
+    if (!isReady) return;
     setLoading(true);
     setSelectedIds(new Set());
     try {
@@ -95,7 +81,9 @@ export default function QuestionBankList({
       } else if (selectedChapter?.id) {
         qConstraint = query(qColl, where("chapterId", "==", selectedChapter.id));
       } else {
-        qConstraint = query(qColl, limit(80));
+        setQuestions([]);
+        setLoading(false);
+        return;
       }
 
       const snap = await getDocs(qConstraint);
@@ -103,14 +91,16 @@ export default function QuestionBankList({
       setQuestions(list);
     } catch (err) {
       console.error("Fetch questions error:", err);
+      toast.error("প্রশ্ন লোড করতে সমস্যা হয়েছে।");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
+    if (!isReady) return;
     fetchQuestions();
-  }, [selectedChapter?.id, selectedTopic?.id, selectedSubtopic?.id]);
+  }, [isReady, selectedChapter?.id, selectedTopic?.id, selectedSubtopic?.id]);
 
   // Create / Update Question
   const handleSaveQuestion = async (formData) => {
@@ -189,11 +179,51 @@ export default function QuestionBankList({
       setSelectedIds(new Set());
       cacheService.remove("chemchamp_all_questions");
       contentVersionService.bumpVersion("questions");
+      logAdminAction("BULK_DELETE_QUESTIONS", `${idList.length}টি প্রশ্ন`, selectedTopic?.title || "");
       toast.success(`${idList.length}টি প্রশ্ন মুছে ফেলা হয়েছে।`);
     } catch (err) {
       toast.error("বাল্ক ডিলিট ব্যর্থ: " + err.message);
     } finally {
       setBulkDeleting(false);
+    }
+  };
+
+  // Bulk Move to another Chapter/Topic/Subtopic
+  const handleBulkMove = async (target) => {
+    if (selectedIds.size === 0) return;
+    try {
+      const idList = Array.from(selectedIds);
+      const CHUNK_SIZE = 400;
+      for (let i = 0; i < idList.length; i += CHUNK_SIZE) {
+        const chunk = idList.slice(i, i + CHUNK_SIZE);
+        const batch = writeBatch(db);
+        chunk.forEach((id) => {
+          batch.set(
+            doc(db, "questions", id),
+            {
+              paper: target.paper,
+              chapterId: target.chapterId,
+              chapterTitle: target.chapterTitle,
+              topicId: target.topicId,
+              topicTitle: target.topicTitle,
+              subtopicId: target.subtopicId || "",
+              subtopicTitle: target.subtopicTitle || "",
+              updatedAt: serverTimestamp(),
+            },
+            { merge: true }
+          );
+        });
+        await batch.commit();
+      }
+      cacheService.remove("chemchamp_all_questions");
+      contentVersionService.bumpVersion("questions");
+      logAdminAction("BULK_MOVE_QUESTIONS", `${idList.length}টি প্রশ্ন ➔ ${target.topicTitle}`, target.chapterTitle);
+      setMoveModalOpen(false);
+      setSelectedIds(new Set());
+      toast.success(`${idList.length}টি প্রশ্ন "${target.topicTitle}"-এ মুভ করা হয়েছে!`);
+      fetchQuestions();
+    } catch (err) {
+      toast.error("মুভ ব্যর্থ: " + err.message);
     }
   };
 
@@ -302,78 +332,85 @@ export default function QuestionBankList({
   };
 
   return (
-    <div className="p-4 sm:p-5 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl space-y-4">
-      {/* ১. হেডার ও স্ট্যাটাস বার */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-800">
-        <div>
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <span>প্রশ্ন ব্যাংক ব্যবস্থাপনা (CRUD Desk)</span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-teal-300">
-              {selectedTopic
-                ? `${selectedTopic.title}${selectedSubtopic ? ` ➔ ${selectedSubtopic.title}` : ""}`
-                : selectedChapter?.title || "সকল অধ্যায়"}
-            </span>
-          </h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">
-            প্রশ্ন তৈরি (Create), অনুসন্ধান (Read), পরিবর্তন (Update) ও মুছে ফেলার (Delete) সম্পূর্ণ নিয়ন্ত্রণ
-          </p>
+    <div className="p-4 sm:p-5 bg-slate-900/60 border border-slate-800 rounded-2xl space-y-4">
+      {/* ১. ইউনিফাইড কন্ট্রোল বার (টাইপ+কাউন্ট পিলস + প্রধান অ্যাকশনস) */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-slate-800">
+        {/* ক্লিকেবল টাইপ + লাইভ কাউন্ট পিলস (একই ব্র্যান্ড প্যালেটে) */}
+        <div className="inline-flex items-center gap-1 p-1 bg-slate-950/75 rounded-xl flex-wrap self-start">
+          {[
+            { id: "ALL", label: "সকল", count: stats.total },
+            { id: "MCQ", label: "MCQ", count: stats.mcq },
+            { id: "CQ", label: "CQ", count: stats.cq },
+            { id: "SQ", label: "SQ", count: stats.sq },
+          ].map((pill) => (
+            <button
+              key={pill.id}
+              type="button"
+              onClick={() => setFilterType(pill.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 ${
+                filterType === pill.id
+                  ? "bg-emerald-500/18 text-emerald-400"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <span>{pill.label}</span>
+              <span
+                className={`font-mono text-[11px] px-1.5 rounded ${
+                  filterType === pill.id ? "bg-emerald-500/20 text-emerald-300" : "bg-white/[0.04] text-slate-400"
+                }`}
+              >
+                {pill.count}
+              </span>
+            </button>
+          ))}
         </div>
 
-        {/* প্রাইমারি অ্যাকশন বাটনস */}
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        {/* অ্যাকশন বাটনস (ক্লিন হায়ারার্কি: Ghost Secondary + Emerald Primary CTA) */}
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={handleExportJSON}
-            className="flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-white bg-slate-950 hover:bg-slate-800 border border-slate-800 px-3 py-1.5 rounded-xl transition-all"
-            title="বর্তমান প্রশ্ন তালিকা JSON আকারে ডাউনলোড করুন"
+            onClick={() => setCompactView((v) => !v)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${
+              compactView
+                ? "bg-emerald-500/15 text-emerald-400"
+                : "bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-white"
+            }`}
           >
-            <Download className="w-3.5 h-3.5 text-amber-400" />
-            <span>JSON ব্যাকআপ</span>
+            {compactView ? "বিস্তারিত ভিউ" : "সংক্ষিপ্ত তালিকা"}
           </button>
 
           <button
             type="button"
-            onClick={() => setEditModal({ open: true, data: null })}
-            className="flex items-center gap-1.5 text-xs font-black text-slate-950 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 px-3.5 py-1.5 rounded-xl shadow-lg shadow-emerald-500/20 transition-all active:scale-95"
+            onClick={handleExportJSON}
+            className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] px-3 py-1.5 rounded-xl"
+            title="JSON ব্যাকআপ ডাউনলোড"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>নতুন প্রশ্ন তৈরি</span>
+            <Download className="w-3.5 h-3.5 text-slate-400" />
+            <span>ব্যাকআপ</span>
           </button>
 
           <button
             type="button"
             onClick={fetchQuestions}
-            className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-all active:scale-95"
+            className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-400 hover:text-white"
             title="রিফ্রেশ করুন"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-teal-400" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-emerald-400" : ""}`} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setEditModal({ open: true, data: null })}
+            className="flex items-center gap-1.5 text-xs font-bold text-slate-950 bg-emerald-500 hover:bg-emerald-400 px-4 py-2 rounded-xl"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>নতুন প্রশ্ন</span>
           </button>
         </div>
       </div>
 
-      {/* ২. লাইভ স্ট্যাটস মাইক্রো-স্ট্রিপ */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-        <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 flex items-center justify-between">
-          <span className="text-slate-400 font-medium">মোট প্রশ্ন:</span>
-          <span className="font-mono font-bold text-white text-sm">{stats.total}</span>
-        </div>
-        <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 flex items-center justify-between">
-          <span className="text-emerald-400 font-medium">MCQ:</span>
-          <span className="font-mono font-bold text-emerald-300 text-sm">{stats.mcq}</span>
-        </div>
-        <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 flex items-center justify-between">
-          <span className="text-teal-400 font-medium">CQ (সৃজনশীল):</span>
-          <span className="font-mono font-bold text-teal-300 text-sm">{stats.cq}</span>
-        </div>
-        <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 flex items-center justify-between">
-          <span className="text-amber-400 font-medium">SQ (সংক্ষিপ্ত):</span>
-          <span className="font-mono font-bold text-amber-300 text-sm">{stats.sq}</span>
-        </div>
-      </div>
-
-      {/* ৩. সার্চ ও ফিল্টার বার */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 pt-1">
-        {/* রিয়েল-টাইম সার্চ ইনপুট */}
+      {/* ২. সার্চ ও ট্যাগ ফিল্টার বার */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
         <div className="relative flex-1">
           <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -394,41 +431,20 @@ export default function QuestionBankList({
           )}
         </div>
 
-        {/* টাইপ নির্বাচক পিলস */}
-        <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto scrollbar-none">
-          <div className="flex items-center p-1 bg-slate-950 rounded-xl border border-slate-800 text-xs font-bold">
-            {["ALL", "MCQ", "CQ", "SQ"].map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setFilterType(t)}
-                className={`px-3 py-1 rounded-lg transition-all ${
-                  filterType === t
-                    ? "bg-teal-500 text-slate-950 shadow-sm"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                {t === "ALL" ? "সকল" : t}
-              </button>
+        {availableTags.length > 0 && (
+          <select
+            value={selectedTagFilter}
+            onChange={(e) => setSelectedTagFilter(e.target.value)}
+            className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-amber-300 font-mono focus:outline-none focus:border-amber-500 shrink-0"
+          >
+            <option value="ALL">সকল ট্যাগ ({availableTags.length})</option>
+            {availableTags.map((t) => (
+              <option key={t} value={t}>
+                ★ {t}
+              </option>
             ))}
-          </div>
-
-          {/* ট্যাগ ফিল্টার ড্রপডাউন (যদি একাধিক ট্যাগ থাকে) */}
-          {availableTags.length > 0 && (
-            <select
-              value={selectedTagFilter}
-              onChange={(e) => setSelectedTagFilter(e.target.value)}
-              className="bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-amber-300 font-mono focus:outline-none focus:border-amber-500"
-            >
-              <option value="ALL">সকল ট্যাগ</option>
-              {availableTags.map((t) => (
-                <option key={t} value={t}>
-                  ★ {t}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
+          </select>
+        )}
       </div>
 
       {/* ৪. বাল্ক সিলেকশন অ্যাকশন বার (যখন কোনো প্রশ্ন সিলেক্ট করা থাকবে) */}
@@ -452,10 +468,18 @@ export default function QuestionBankList({
           </button>
 
           {selectedIds.size > 0 && (
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-emerald-400 font-bold">
-                {selectedIds.size} টি প্রশ্ন নির্বাচিত
+                {selectedIds.size} টি নির্বাচিত
               </span>
+              <button
+                type="button"
+                onClick={() => setMoveModalOpen(true)}
+                className="px-3 py-1 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold flex items-center gap-1 active:scale-95 transition-all"
+              >
+                <FolderInput className="w-3.5 h-3.5" />
+                <span>অন্য টপিকে মুভ</span>
+              </button>
               <button
                 type="button"
                 disabled={bulkDeleting}
@@ -566,12 +590,16 @@ export default function QuestionBankList({
                 </div>
 
                 {/* মূল প্রশ্নের বাক্য (KaTeX সহ) */}
-                <div className="text-xs sm:text-sm font-bold text-white leading-relaxed">
+                <div
+                  className={`text-xs sm:text-sm font-bold text-white leading-relaxed ${
+                    compactView ? "line-clamp-2" : ""
+                  }`}
+                >
                   <KaTeXMath math={q.stem} />
                 </div>
 
                 {/* চিত্র (যদি থাকে) */}
-                {q.imageUrl && (
+                {!compactView && q.imageUrl && (
                   <div className="my-1.5 text-center">
                     <img
                       src={q.imageUrl}
@@ -582,7 +610,7 @@ export default function QuestionBankList({
                 )}
 
                 {/* MCQ অপশনসমূহ (গ্রিড ডিসপ্লে) */}
-                {qType === "MCQ" && q.options && (
+                {!compactView && qType === "MCQ" && q.options && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
                     {q.options.map((opt, oIdx) => (
                       <div
@@ -610,7 +638,7 @@ export default function QuestionBankList({
                 )}
 
                 {/* MCQ সমাধান ও ব্যাখ্যা */}
-                {qType === "MCQ" && q.explanation && (
+                {!compactView && qType === "MCQ" && q.explanation && (
                   <div className="mt-1 p-2.5 rounded-lg bg-slate-900/80 border border-slate-800 text-xs leading-relaxed text-slate-300">
                     <span className="text-amber-400 font-bold block mb-0.5 flex items-center gap-1">
                       <span>💡 সমাধান ও ব্যাখ্যা:</span>
@@ -620,7 +648,7 @@ export default function QuestionBankList({
                 )}
 
                 {/* CQ সৃজনশীল প্রশ্ন ও উত্তর */}
-                {qType === "CQ" && q.subQuestions && (
+                {!compactView && qType === "CQ" && q.subQuestions && (
                   <div className="space-y-2 text-xs bg-slate-900/60 p-3 rounded-xl border border-slate-800">
                     {q.subQuestions.map((sub, sIdx) => (
                       <div
@@ -641,7 +669,7 @@ export default function QuestionBankList({
                 )}
 
                 {/* SQ সংক্ষিপ্ত উত্তর */}
-                {qType === "SQ" && (
+                {!compactView && qType === "SQ" && (
                   <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800 text-xs">
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 mb-2 inline-block">
                       {q.subCategory || "জ্ঞানমূলক"} ({q.marks || 1} নম্বর)
@@ -657,6 +685,15 @@ export default function QuestionBankList({
           })}
         </div>
       )}
+
+      {/* বাল্ক মুভ মডাল */}
+      <BulkMoveQuestionsModal
+        isOpen={moveModalOpen}
+        selectedCount={selectedIds.size}
+        initialPaper={selectedPaper}
+        onClose={() => setMoveModalOpen(false)}
+        onConfirmMove={handleBulkMove}
+      />
 
       {/* এডিট / তৈরি মডাল */}
       {editModal.open && (

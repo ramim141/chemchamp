@@ -1,13 +1,143 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Hind Siliguri', 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: 'Outfit', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Hind Siliguri', monospace;
+  --font-sans: 'Outfit', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: 'Outfit', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Noto Sans Bengali', monospace;
 }
 
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
-/* Prevent per-node transition lag/desync during theme switch */
+/* ============================================================================
+   ADMIN STUDIO — COHESIVE, BORDERLESS, CALM LINEAR-STYLE DESIGN SYSTEM
+   Unifies surfaces, hairline borders, emerald CTA hierarchy & silky clicks
+   across every single Admin page (Dark & Light mode).
+   ============================================================================ */
+.admin-studio {
+  --admin-canvas: #070b14;
+  --admin-surface: #0f172a;
+  --admin-surface-subtle: #152038;
+  --admin-hairline: rgba(148, 163, 184, 0.18);
+  --admin-hairline-hover: rgba(16, 185, 129, 0.45);
+  background-color: var(--admin-canvas);
+}
+
+html[data-theme="light"] .admin-studio {
+  --admin-canvas: #f8fafc;
+  --admin-surface: #ffffff;
+  --admin-surface-subtle: #f1f5f9;
+  --admin-hairline: rgba(15, 23, 42, 0.1);
+  --admin-hairline-hover: rgba(5, 150, 105, 0.4);
+  background-color: var(--admin-canvas);
+}
+
+/* Dark mode readability boost: keep labels, icons, placeholders & secondary text crisp */
+html:not([data-theme="light"]) .admin-studio .text-slate-400 {
+  color: #cbd5e1;
+}
+html:not([data-theme="light"]) .admin-studio .text-slate-500 {
+  color: #94a3b8;
+}
+html:not([data-theme="light"]) .admin-studio .placeholder-slate-500::placeholder,
+html:not([data-theme="light"]) .admin-studio .placeholder-slate-600::placeholder {
+  color: #94a3b8;
+}
+
+.admin-studio main {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Soften heavy box-in-box slate borders into calm hairline dividers */
+.admin-studio .border-slate-800,
+.admin-studio .border-slate-800\/80,
+.admin-studio .border-slate-800\/90,
+.admin-studio .border-slate-800\/70,
+.admin-studio .border-slate-800\/60,
+.admin-studio .border-slate-700 {
+  border-color: var(--admin-hairline) !important;
+}
+
+/* Calm, unified surface hierarchy across ALL admin pages (eliminates heavy box-in-box look) */
+.admin-studio main .bg-slate-900,
+.admin-studio main .bg-slate-900\/90,
+.admin-studio main .bg-slate-900\/80,
+.admin-studio main .bg-slate-900\/70,
+.admin-studio main .bg-slate-900\/60 {
+  background-color: var(--admin-surface);
+}
+
+.admin-studio main .bg-slate-950\/90,
+.admin-studio main .bg-slate-950\/80,
+.admin-studio main .bg-slate-950\/75,
+.admin-studio main .bg-slate-950\/70,
+.admin-studio main .bg-slate-950\/60,
+.admin-studio main .bg-slate-950\/40 {
+  background-color: var(--admin-surface-subtle);
+}
+
+/* Remove heavy drop-shadows on flat admin cards so UI feels light & airy */
+.admin-studio .shadow-xl,
+.admin-studio .shadow-lg,
+.admin-studio .shadow-md {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
+}
+html[data-theme="light"] .admin-studio .shadow-xl,
+html[data-theme="light"] .admin-studio .shadow-lg,
+html[data-theme="light"] .admin-studio .shadow-md {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.025) !important;
+}
+
+/* Clean, calm inputs & selects with soft focus halo */
+.admin-studio input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.admin-studio select,
+.admin-studio textarea {
+  font-size: 13.5px;
+  line-height: 1.5;
+  border-color: var(--admin-hairline);
+  transition: border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.admin-studio input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover,
+.admin-studio select:hover,
+.admin-studio textarea:hover {
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.admin-studio input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+.admin-studio select:focus,
+.admin-studio textarea:focus {
+  border-color: rgba(16, 185, 129, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12) !important;
+  outline: none;
+}
+
+/* Silky, tactile click feel on every admin button & link */
+.admin-studio button,
+.admin-studio a {
+  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms ease,
+    border-color 160ms ease,
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms ease,
+    opacity 150ms ease;
+}
+
+.admin-studio button:not(:disabled) {
+  cursor: pointer;
+}
+
+.admin-studio button:not(:disabled):active {
+  transform: scale(0.975);
+}
+
+.admin-studio table th,
+.admin-studio table td {
+  font-size: 13px;
+}
+
+/* Smooth transition disabled during active theme switch */
 html.theme-switching,
 html.theme-switching *,
 html.theme-switching *::before,
@@ -40,7 +170,7 @@ html.theme-switching *::after {
   }
 
   body {
-    font-family: 'Hind Siliguri', 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: 'Outfit', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: var(--color-slate-950, #020617);
     color: var(--color-slate-100, #f8fafc);
     /* overflow-x: clip ensures horizontal safety without breaking position: sticky */
@@ -395,7 +525,7 @@ button:not(:disabled), [role="button"] {
 /* বাংলা অক্ষর KaTeX \text{} এর ভেতরে সুন্দর দেখাতে ও কার্নিং বজায় রাখতে */
 .katex .mord.text,
 .katex .text {
-  font-family: 'Hind Siliguri', 'Outfit', sans-serif;
+  font-family: 'Outfit', 'Noto Sans Bengali', sans-serif;
   letter-spacing: 0.01em;
 }
 

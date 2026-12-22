@@ -1,9 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { db } from "../../../services/firebase";
 import {
   collection,
-  query,
-  where,
   getDocs,
   doc,
   setDoc,
@@ -12,17 +10,17 @@ import {
 import {
   BookOpen,
   FolderPlus,
-  Layers,
   Plus,
   FileText,
   X,
-  Sparkles,
+  RefreshCw,
 } from "lucide-react";
 import ChapterModal from "../curriculum/ChapterModal";
 import TopicModal from "../curriculum/TopicModal";
 import { cacheService } from "../../../services/cacheService";
+import { contentVersionService } from "../../../services/contentVersionService";
+import { useAdminToast, useEscClose } from "../AdminUxContext";
 
-// কুইক সাব-টপিক অ্যাড মোডাল
 function SubtopicQuickModal({
   isOpen,
   chapterTitle,
@@ -31,11 +29,20 @@ function SubtopicQuickModal({
   onClose,
   onSave,
 }) {
-  if (!isOpen) return null;
-
+  useEscClose(isOpen, onClose);
   const [title, setTitle] = useState("");
   const [sequenceOrder, setSequenceOrder] = useState(defaultSequence || 1);
   const [videoUrl, setVideoUrl] = useState("");
+
+  useEffect(() => {
+    if (isOpen) {
+      setTitle("");
+      setSequenceOrder(defaultSequence || 1);
+      setVideoUrl("");
+    }
+  }, [isOpen, defaultSequence]);
+
+  if (!isOpen) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -48,8 +55,14 @@ function SubtopicQuickModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl relative">
+    <div
+      className="fixed inset-0 z-[120] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in"
+      onClick={onClose}
+    >
+      <div
+        className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl relative"
+        onClick={(e) => e.stopPropagation()}
+      >
         <button
           type="button"
           onClick={onClose}
@@ -63,13 +76,12 @@ function SubtopicQuickModal({
           <span>নতুন সাব-টপিক তৈরি</span>
         </h3>
         <p className="text-[11px] text-slate-400 mb-3 truncate">
-          অধ্যায়: <span className="text-amber-400">{chapterTitle}</span> ➔ টপিক:{" "}
-          <span className="text-teal-400">{topicTitle}</span>
+          {chapterTitle} ➔ {topicTitle}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-3 text-xs">
           <div>
-            <label className="text-slate-400 block mb-1 font-medium">সাব-টপিকের শিরোনাম</label>
+            <label className="text-slate-300 block mb-1 font-semibold">সাব-টপিকের শিরোনাম</label>
             <input
               type="text"
               required
@@ -81,7 +93,7 @@ function SubtopicQuickModal({
           </div>
 
           <div>
-            <label className="text-slate-400 block mb-1 font-medium">ক্রম নম্বর (Sequence)</label>
+            <label className="text-slate-300 block mb-1 font-semibold">ক্রম নম্বর</label>
             <input
               type="number"
               required
@@ -92,9 +104,7 @@ function SubtopicQuickModal({
           </div>
 
           <div>
-            <label className="text-slate-400 block mb-1 font-medium">
-              ভিডিও লেকচার লিংক (ঐচ্ছিক)
-            </label>
+            <label className="text-slate-300 block mb-1 font-semibold">ভিডিও লিংক (ঐচ্ছিক)</label>
             <input
               type="url"
               value={videoUrl}
@@ -114,7 +124,7 @@ function SubtopicQuickModal({
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-bold transition-all shadow-md active:scale-95"
+              className="px-4 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-bold shadow-md active:scale-95"
             >
               সংরক্ষণ করুন ✓
             </button>
@@ -125,6 +135,10 @@ function SubtopicQuickModal({
   );
 }
 
+/**
+ * Zero-Waterfall Parallel Chapter / Topic / Subtopic Selector.
+ * Loads the full curriculum tree once in parallel so switching Paper/Chapter/Topic is 0ms instant.
+ */
 export default function ChapterTopicSelector({
   selectedPaper,
   onChangePaper,
@@ -134,276 +148,284 @@ export default function ChapterTopicSelector({
   onSelectTopic,
   selectedSubtopic,
   onSelectSubtopic,
+  onReadyChange,
+  onSubtopicsChange,
 }) {
-  const [chapters, setChapters] = useState([]);
-  const [topics, setTopics] = useState([]);
-  const [subtopics, setSubtopics] = useState([]);
+  const toast = useAdminToast();
+  const [allChapters, setAllChapters] = useState([]);
+  const [allTopics, setAllTopics] = useState([]);
+  const [allSubtopics, setAllSubtopics] = useState([]);
+  const [loadingTree, setLoadingTree] = useState(true);
 
-  const [loadingChapters, setLoadingChapters] = useState(false);
-  const [loadingTopics, setLoadingTopics] = useState(false);
-  const [loadingSubtopics, setLoadingSubtopics] = useState(false);
-
-  // Quick Add Modal States
   const [showAddChapter, setShowAddChapter] = useState(false);
   const [showAddTopic, setShowAddTopic] = useState(false);
   const [showAddSubtopic, setShowAddSubtopic] = useState(false);
 
-  // ১. অধ্যায় লোড করা
-  const fetchChapters = async () => {
-    setLoadingChapters(true);
+  const loadCurriculumTree = async () => {
+    setLoadingTree(true);
     try {
-      const q = query(
-        collection(db, "chapters"),
-        where("paper", "==", Number(selectedPaper))
-      );
-      const snap = await getDocs(q);
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      list.sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0));
-      setChapters(list);
+      const [chapSnap, topSnap, subSnap] = await Promise.all([
+        getDocs(collection(db, "chapters")),
+        getDocs(collection(db, "topics")),
+        getDocs(collection(db, "subtopics")),
+      ]);
 
-      if (list.length > 0) {
-        // Keep current selected if valid, else pick first
-        const currentMatch = selectedChapter ? list.find((c) => c.id === selectedChapter.id) : null;
-        onSelectChapter(currentMatch || list[0]);
-      } else {
-        onSelectChapter(null);
-        setTopics([]);
-        onSelectTopic(null);
-        setSubtopics([]);
-        if (onSelectSubtopic) onSelectSubtopic(null);
-      }
+      const chList = chapSnap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0));
+      const topList = topSnap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0));
+      const subList = subSnap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0));
+
+      setAllChapters(chList);
+      setAllTopics(topList);
+      setAllSubtopics(subList);
     } catch (err) {
-      console.error("Chapters fetch error:", err);
+      console.error("Curriculum tree load error:", err);
+      toast.error("সিলেবাস লোড করতে সমস্যা হয়েছে।");
     } finally {
-      setLoadingChapters(false);
+      setLoadingTree(false);
+      if (onReadyChange) onReadyChange(true);
     }
   };
 
   useEffect(() => {
-    fetchChapters();
-  }, [selectedPaper]);
+    loadCurriculumTree();
+  }, []);
 
-  // ২. নির্বাচিত অধ্যায়ের টপিক লোড করা
-  const fetchTopics = async () => {
-    if (!selectedChapter) {
-      setTopics([]);
+  const chapters = useMemo(
+    () => allChapters.filter((c) => Number(c.paper) === Number(selectedPaper)),
+    [allChapters, selectedPaper]
+  );
+
+  const topics = useMemo(
+    () => (selectedChapter?.id ? allTopics.filter((t) => t.chapterId === selectedChapter.id) : []),
+    [allTopics, selectedChapter?.id]
+  );
+
+  const subtopics = useMemo(
+    () => (selectedTopic?.id ? allSubtopics.filter((s) => s.topicId === selectedTopic.id) : []),
+    [allSubtopics, selectedTopic?.id]
+  );
+
+  // Sync subtopics upward so QuestionBankList doesn't need to re-fetch them
+  useEffect(() => {
+    if (onSubtopicsChange) onSubtopicsChange(subtopics);
+  }, [subtopics, onSubtopicsChange]);
+
+  // Auto-select saved or first chapter when paper or tree changes
+  useEffect(() => {
+    if (loadingTree) return;
+    if (chapters.length === 0) {
+      onSelectChapter(null);
       onSelectTopic(null);
-      setSubtopics([]);
       if (onSelectSubtopic) onSelectSubtopic(null);
       return;
     }
+    const stillValid = selectedChapter && chapters.find((c) => c.id === selectedChapter.id);
+    if (stillValid) return;
 
-    setLoadingTopics(true);
+    let savedChId = "";
     try {
-      const q = query(
-        collection(db, "topics"),
-        where("chapterId", "==", selectedChapter.id)
-      );
-      const snap = await getDocs(q);
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      list.sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0));
-      setTopics(list);
-
-      if (list.length > 0) {
-        const currentMatch = selectedTopic ? list.find((t) => t.id === selectedTopic.id) : null;
-        onSelectTopic(currentMatch || list[0]);
-      } else {
-        onSelectTopic(null);
-        setSubtopics([]);
-        if (onSelectSubtopic) onSelectSubtopic(null);
-      }
-    } catch (err) {
-      console.error("Topics fetch error:", err);
-    } finally {
-      setLoadingTopics(false);
+      savedChId = localStorage.getItem(`cc_admin_q_ch_${selectedPaper}`) || "";
+    } catch {
+      // ignore
     }
-  };
+    const nextCh = chapters.find((c) => c.id === savedChId) || chapters[0];
+    onSelectChapter(nextCh);
+  }, [loadingTree, selectedPaper, chapters]);
 
+  // Auto-select saved or first topic when chapter changes
   useEffect(() => {
-    fetchTopics();
-  }, [selectedChapter?.id]);
-
-  // ৩. নির্বাচিত টপিকের সাব-টপিক লোড করা
-  const fetchSubtopics = async () => {
-    if (!selectedTopic) {
-      setSubtopics([]);
+    if (loadingTree) return;
+    if (!selectedChapter?.id || topics.length === 0) {
+      onSelectTopic(null);
       if (onSelectSubtopic) onSelectSubtopic(null);
       return;
     }
+    const stillValid = selectedTopic && topics.find((t) => t.id === selectedTopic.id);
+    if (stillValid) return;
 
-    setLoadingSubtopics(true);
+    let savedTopId = "";
     try {
-      const q = query(
-        collection(db, "subtopics"),
-        where("topicId", "==", selectedTopic.id)
-      );
-      const snap = await getDocs(q);
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      list.sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0));
-      setSubtopics(list);
-
-      if (selectedSubtopic && list.some((s) => s.id === selectedSubtopic.id)) {
-        // Keep currently selected subtopic
-      } else {
-        // Default to all/null or null
-        if (onSelectSubtopic) onSelectSubtopic(null);
-      }
-    } catch (err) {
-      console.error("Subtopics fetch error:", err);
-    } finally {
-      setLoadingSubtopics(false);
+      savedTopId = localStorage.getItem(`cc_admin_q_top_${selectedChapter.id}`) || "";
+    } catch {
+      // ignore
     }
-  };
+    const nextTop = topics.find((t) => t.id === savedTopId) || topics[0];
+    onSelectTopic(nextTop);
+  }, [loadingTree, selectedChapter?.id, topics]);
 
+  // Reset subtopic if it no longer belongs to current topic
   useEffect(() => {
-    fetchSubtopics();
-  }, [selectedTopic?.id]);
+    if (selectedSubtopic && !subtopics.some((s) => s.id === selectedSubtopic.id)) {
+      if (onSelectSubtopic) onSelectSubtopic(null);
+    }
+  }, [subtopics, selectedSubtopic]);
 
   // Quick Add Handlers
   const handleSaveNewChapter = async (formData) => {
     try {
-      const newId = formData.id || `chap_${Date.now()}`;
-      const payload = {
-        title: formData.title,
-        sequenceOrder: Number(formData.sequenceOrder) || 1,
+      const id = `ch_${Date.now()}`;
+      const newCh = {
+        id,
         paper: Number(selectedPaper),
+        title: formData.title,
+        sequenceOrder: Number(formData.sequenceOrder) || chapters.length + 1,
         description: formData.description || "",
-        updatedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
       };
-      await setDoc(doc(db, "chapters", newId), payload, { merge: true });
-      cacheService.remove("chemchamp_all_chapters");
+      await setDoc(doc(db, "chapters", id), newCh);
+      cacheService.invalidatePattern("chapter_");
+      contentVersionService.bumpVersion("curriculum");
+      setAllChapters((prev) =>
+        [...prev, newCh].sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0))
+      );
+      onSelectChapter(newCh);
       setShowAddChapter(false);
-      await fetchChapters();
-      onSelectChapter({ id: newId, ...payload });
+      toast.success(`"${newCh.title}" অধ্যায় তৈরি হয়েছে!`);
     } catch (err) {
-      alert("অধ্যায় তৈরিতে সমস্যা: " + err.message);
+      toast.error("অধ্যায় তৈরি ব্যর্থ: " + err.message);
     }
   };
 
   const handleSaveNewTopic = async (formData) => {
-    if (!selectedChapter) {
-      alert("আগে একটি অধ্যায় নির্বাচন করুন।");
-      return;
-    }
+    if (!selectedChapter) return;
     try {
-      const newId = formData.id || `top_${Date.now()}`;
-      const payload = {
+      const id = `top_${Date.now()}`;
+      const newTop = {
+        id,
         chapterId: selectedChapter.id,
+        paper: Number(selectedPaper),
         title: formData.title,
-        sequenceOrder: Number(formData.sequenceOrder) || 1,
-        estimatedMinutes: 20,
-        summary: "",
-        updatedAt: serverTimestamp(),
+        sequenceOrder: Number(formData.sequenceOrder) || topics.length + 1,
+        createdAt: serverTimestamp(),
       };
-      await setDoc(doc(db, "topics", newId), payload, { merge: true });
-      cacheService.remove(`chapter_topics_${selectedChapter.id}`);
+      await setDoc(doc(db, "topics", id), newTop);
+      cacheService.invalidatePattern("chapter_");
+      contentVersionService.bumpVersion("curriculum");
+      setAllTopics((prev) =>
+        [...prev, newTop].sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0))
+      );
+      onSelectTopic(newTop);
       setShowAddTopic(false);
-      await fetchTopics();
-      onSelectTopic({ id: newId, ...payload });
+      toast.success(`"${newTop.title}" টপিক তৈরি হয়েছে!`);
     } catch (err) {
-      alert("টপিক তৈরিতে সমস্যা: " + err.message);
+      toast.error("টপিক তৈরি ব্যর্থ: " + err.message);
     }
   };
 
   const handleSaveNewSubtopic = async (formData) => {
-    if (!selectedTopic || !selectedChapter) {
-      alert("আগে একটি অধ্যায় ও টপিক নির্বাচন করুন।");
-      return;
-    }
+    if (!selectedChapter || !selectedTopic) return;
     try {
-      const newId = `sub_${Date.now()}`;
-      const payload = {
+      const id = `sub_${Date.now()}`;
+      const newSub = {
+        id,
         chapterId: selectedChapter.id,
         topicId: selectedTopic.id,
+        paper: Number(selectedPaper),
         title: formData.title,
-        sequenceOrder: Number(formData.sequenceOrder) || 1,
+        sequenceOrder: Number(formData.sequenceOrder) || subtopics.length + 1,
         videoUrl: formData.videoUrl || "",
-        notesMarkdown: `## ${formData.title}\nএখানে লেকচার নোট লিখুন...`,
-        examTags: [],
-        bookHighlights: [],
-        updatedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
       };
-      await setDoc(doc(db, "subtopics", newId), payload, { merge: true });
-      cacheService.remove(`chapter_subtopics_${selectedChapter.id}`);
+      await setDoc(doc(db, "subtopics", id), newSub);
+      cacheService.invalidatePattern("chapter_");
+      contentVersionService.bumpVersion("curriculum");
+      setAllSubtopics((prev) =>
+        [...prev, newSub].sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0))
+      );
+      if (onSelectSubtopic) onSelectSubtopic(newSub);
       setShowAddSubtopic(false);
-      await fetchSubtopics();
-      if (onSelectSubtopic) {
-        onSelectSubtopic({ id: newId, ...payload });
-      }
+      toast.success(`"${newSub.title}" সাব-টপিক তৈরি হয়েছে!`);
     } catch (err) {
-      alert("সাব-টপিক তৈরিতে সমস্যা: " + err.message);
+      toast.error("সাব-টপিক তৈরি ব্যর্থ: " + err.message);
     }
   };
 
   return (
     <>
-      <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-lg space-y-4">
-        {/* Header Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-800">
-          <span className="text-xs font-bold text-white flex items-center gap-2">
-            <Layers className="w-4 h-4 text-amber-400" />
-            <span>১. পেপার, অধ্যায়, টপিক ও সাব-টপিক নির্বাচন করুন</span>
-          </span>
+      <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-2xl space-y-3.5">
+        {/* Compact Top Strip: Paper Switch + Breadcrumb + Quick Refresh */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-1 p-1 bg-slate-950/80 rounded-xl">
+            {[1, 2].map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => onChangePaper(p)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${
+                  selectedPaper === p
+                    ? "bg-emerald-500 text-slate-950"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                রসায়ন {p === 1 ? "১ম" : "২য়"} পত্র
+              </button>
+            ))}
+          </div>
 
-          {/* পেপার সুইচ বাটন */}
-          <div className="flex items-center gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800 self-start sm:self-auto">
+          <div className="flex items-center gap-2 text-xs">
+            {selectedChapter && (
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-slate-400 truncate max-w-md">
+                <span className="text-slate-200 font-semibold truncate">{selectedChapter.title}</span>
+                {selectedTopic && (
+                  <>
+                    <span className="text-slate-600">/</span>
+                    <span className="text-emerald-400 font-semibold truncate">{selectedTopic.title}</span>
+                  </>
+                )}
+              </span>
+            )}
             <button
               type="button"
-              onClick={() => onChangePaper(1)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all active:scale-95 ${
-                selectedPaper === 1
-                  ? "bg-amber-500 text-slate-950 font-black shadow-sm"
-                  : "text-slate-400 hover:text-white"
-              }`}
+              onClick={loadCurriculumTree}
+              title="সিলেবাস রিফ্রেশ"
+              className="p-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] text-slate-400 hover:text-white"
             >
-              রসায়ন ১ম পত্র
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangePaper(2)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all active:scale-95 ${
-                selectedPaper === 2
-                  ? "bg-amber-500 text-slate-950 font-black shadow-sm"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              রসায়ন ২য় পত্র
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingTree ? "animate-spin text-emerald-400" : ""}`} />
             </button>
           </div>
         </div>
 
-        {/* ৩-কলাম রেসপনসিভ সিলেক্টর গ্রিড (অধ্যায়, টপিক ও সাব-টপিক) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs">
-          {/* ১. অধ্যায় ড্রপডাউন */}
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-slate-300 font-bold flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-amber-400" />
-                <span>অধ্যায় নির্বাচন</span>
+        {/* 3 Clean Inline Selectors */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {/* অধ্যায় */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between px-0.5">
+              <label className="text-[11px] text-slate-400 font-semibold flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5 text-slate-400" />
+                <span>অধ্যায়</span>
               </label>
               <button
                 type="button"
                 onClick={() => setShowAddChapter(true)}
-                className="text-[11px] text-amber-400 hover:text-amber-300 font-bold flex items-center gap-0.5 hover:underline"
-                title="নতুন অধ্যায় যোগ করুন"
+                className="text-[11px] text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-0.5"
               >
-                <Plus className="w-3 h-3" />
-                <span>নতুন অধ্যায়</span>
+                <Plus className="w-3 h-3" /> নতুন
               </button>
             </div>
             <select
               value={selectedChapter?.id || ""}
               onChange={(e) => {
-                const ch = chapters.find((c) => c.id === e.target.value);
-                onSelectChapter(ch || null);
+                const ch = chapters.find((c) => c.id === e.target.value) || null;
+                try {
+                  if (ch?.id) localStorage.setItem(`cc_admin_q_ch_${selectedPaper}`, ch.id);
+                } catch {
+                  // ignore
+                }
+                onSelectChapter(ch);
               }}
-              disabled={loadingChapters || chapters.length === 0}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-200 focus:outline-none focus:border-amber-500 disabled:opacity-50"
+              disabled={loadingTree || chapters.length === 0}
+              className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 disabled:opacity-50"
             >
-              {loadingChapters ? (
-                <option>অধ্যায় লোড হচ্ছে...</option>
+              {loadingTree ? (
+                <option>লোড হচ্ছে...</option>
               ) : chapters.length === 0 ? (
-                <option value="">কোনো অধ্যায় পাওয়া যায়নি</option>
+                <option value="">কোনো অধ্যায় নেই</option>
               ) : (
                 chapters.map((ch) => (
                   <option key={ch.id} value={ch.id}>
@@ -414,37 +436,42 @@ export default function ChapterTopicSelector({
             </select>
           </div>
 
-          {/* ২. টপিক ড্রপডাউন */}
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-slate-300 font-bold flex items-center gap-1.5">
-                <FolderPlus className="w-3.5 h-3.5 text-teal-400" />
-                <span>টপিক নির্বাচন</span>
+          {/* টপিক */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between px-0.5">
+              <label className="text-[11px] text-slate-400 font-semibold flex items-center gap-1.5">
+                <FolderPlus className="w-3.5 h-3.5 text-slate-400" />
+                <span>টপিক</span>
               </label>
               <button
                 type="button"
                 disabled={!selectedChapter}
                 onClick={() => setShowAddTopic(true)}
-                className="text-[11px] text-teal-400 hover:text-teal-300 disabled:text-slate-600 font-bold flex items-center gap-0.5 hover:underline"
-                title="এই অধ্যায়ে নতুন টপিক যোগ করুন"
+                className="text-[11px] text-emerald-400 hover:text-emerald-300 disabled:text-slate-600 font-semibold flex items-center gap-0.5"
               >
-                <Plus className="w-3 h-3" />
-                <span>নতুন টপিক</span>
+                <Plus className="w-3 h-3" /> নতুন
               </button>
             </div>
             <select
               value={selectedTopic?.id || ""}
               onChange={(e) => {
-                const top = topics.find((t) => t.id === e.target.value);
-                onSelectTopic(top || null);
+                const top = topics.find((t) => t.id === e.target.value) || null;
+                try {
+                  if (selectedChapter?.id && top?.id) {
+                    localStorage.setItem(`cc_admin_q_top_${selectedChapter.id}`, top.id);
+                  }
+                } catch {
+                  // ignore
+                }
+                onSelectTopic(top);
               }}
-              disabled={loadingTopics || topics.length === 0}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-200 focus:outline-none focus:border-teal-500 disabled:opacity-50"
+              disabled={loadingTree || topics.length === 0}
+              className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 disabled:opacity-50"
             >
-              {loadingTopics ? (
-                <option>টপিক লোড হচ্ছে...</option>
+              {loadingTree ? (
+                <option>লোড হচ্ছে...</option>
               ) : topics.length === 0 ? (
-                <option value="">এই অধ্যায়ে কোনো টপিক নেই</option>
+                <option value="">কোনো টপিক নেই</option>
               ) : (
                 topics.map((top) => (
                   <option key={top.id} value={top.id}>
@@ -455,59 +482,44 @@ export default function ChapterTopicSelector({
             </select>
           </div>
 
-          {/* ৩. সাব-টপিক ড্রপডাউন */}
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-slate-300 font-bold flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-purple-400" />
-                <span>সাব-টপিক নির্বাচন</span>
+          {/* সাব-টপিক */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between px-0.5">
+              <label className="text-[11px] text-slate-400 font-semibold flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-slate-400" />
+                <span>সাব-টপিক (ঐচ্ছিক)</span>
               </label>
               <button
                 type="button"
                 disabled={!selectedTopic}
                 onClick={() => setShowAddSubtopic(true)}
-                className="text-[11px] text-purple-400 hover:text-purple-300 disabled:text-slate-600 font-bold flex items-center gap-0.5 hover:underline"
-                title="এই টপিকে নতুন সাব-টপিক যোগ করুন"
+                className="text-[11px] text-emerald-400 hover:text-emerald-300 disabled:text-slate-600 font-semibold flex items-center gap-0.5"
               >
-                <Plus className="w-3 h-3" />
-                <span>নতুন সাব-টপিক</span>
+                <Plus className="w-3 h-3" /> নতুন
               </button>
             </div>
             <select
               value={selectedSubtopic?.id || ""}
               onChange={(e) => {
-                if (!e.target.value) {
-                  if (onSelectSubtopic) onSelectSubtopic(null);
-                } else {
-                  const sub = subtopics.find((s) => s.id === e.target.value);
-                  if (onSelectSubtopic) onSelectSubtopic(sub || null);
-                }
+                const sub = e.target.value
+                  ? subtopics.find((s) => s.id === e.target.value) || null
+                  : null;
+                if (onSelectSubtopic) onSelectSubtopic(sub);
               }}
-              disabled={loadingSubtopics || !selectedTopic}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-200 focus:outline-none focus:border-purple-500 disabled:opacity-50"
+              disabled={loadingTree || !selectedTopic}
+              className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 disabled:opacity-50"
             >
-              {loadingSubtopics ? (
-                <option>সাব-টপিক লোড হচ্ছে...</option>
-              ) : !selectedTopic ? (
-                <option value="">আগে টপিক নির্বাচন করুন</option>
-              ) : subtopics.length === 0 ? (
-                <option value="">সাধারণ টপিক (কোনো সাব-টপিক নেই)</option>
-              ) : (
-                <>
-                  <option value="">-- সাধারণ / সকল সাব-টপিক --</option>
-                  {subtopics.map((sub) => (
-                    <option key={sub.id} value={sub.id}>
-                      {sub.sequenceOrder || 1}. {sub.title}
-                    </option>
-                  ))}
-                </>
-              )}
+              <option value="">সকল সাব-টপিক ({subtopics.length})</option>
+              {subtopics.map((sub) => (
+                <option key={sub.id} value={sub.id}>
+                  {sub.sequenceOrder || 1}. {sub.title}
+                </option>
+              ))}
             </select>
           </div>
         </div>
       </div>
 
-      {/* কুইক অ্যাড মোডালসমূহ */}
       <ChapterModal
         isOpen={showAddChapter}
         defaultSequence={chapters.length + 1}
@@ -517,7 +529,7 @@ export default function ChapterTopicSelector({
 
       <TopicModal
         isOpen={showAddTopic}
-        chapterTitle={selectedChapter?.title || "অধ্যায়"}
+        chapterTitle={selectedChapter?.title || "অধ্যায়"}
         defaultSequence={topics.length + 1}
         onClose={() => setShowAddTopic(false)}
         onSave={handleSaveNewTopic}
@@ -525,7 +537,7 @@ export default function ChapterTopicSelector({
 
       <SubtopicQuickModal
         isOpen={showAddSubtopic}
-        chapterTitle={selectedChapter?.title || "অধ্যায়"}
+        chapterTitle={selectedChapter?.title || "অধ্যায়"}
         topicTitle={selectedTopic?.title || "টপিক"}
         defaultSequence={subtopics.length + 1}
         onClose={() => setShowAddSubtopic(false)}

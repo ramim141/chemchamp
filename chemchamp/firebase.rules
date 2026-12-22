@@ -95,6 +95,25 @@ service cloud.firestore {
       allow update, delete: if isAuthenticated();
     }
 
+    // প্রশ্ন ভুল/টাইপো রিপোর্ট ইনবক্স
+    match /questionReports/{reportId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update, delete: if isAdmin();
+    }
+
+    // প্রোমো কুপন ও অ্যাক্সেস কোড
+    match /coupons/{couponId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // অ্যাডমিন অ্যাক্টিভিটি অডিট লগ
+    match /adminAuditLogs/{logId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
     // ৫. নোটিশ ও ব্রডকাস্ট এনাউন্সমেন্ট
     match /announcements/{announcementId} {
       allow read: if true;
@@ -111,6 +130,11 @@ service cloud.firestore {
     match /meta/{metaId} {
       allow read: if true;
       allow write: if isAuthenticated();
+    }
+
+    // ৮. ১v১ লাইভ কুইজ ডুয়েল রুম
+    match /duelRooms/{roomId} {
+      allow read, write: if isAuthenticated();
     }
   }
 }

@@ -264,21 +264,21 @@ export default function AdminOverview() {
         </button>
       </div>
 
-      {/* ১. প্রধান মেট্রিক্স ৪টি কার্ড (4-Grid) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* ১. প্রধান মেট্রিক্স ৪টি কার্ড (Clean Minimal Flat Grid) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         {metricCards.map((card, idx) => {
           const Icon = card.icon;
           return (
             <div
               key={idx}
               onClick={card.action ? card.action : undefined}
-              className={`p-5 rounded-2xl bg-gradient-to-br ${card.bg} border ${card.border} shadow-lg relative overflow-hidden flex flex-col justify-between transition-all ${
-                card.action ? "cursor-pointer hover:scale-[1.02] hover:border-amber-500/50" : ""
+              className={`p-4 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col justify-between transition-all ${
+                card.action ? "cursor-pointer hover:border-emerald-500/35 hover:-translate-y-0.5" : ""
               }`}
             >
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold text-slate-300">{card.title}</span>
-                <div className={`p-2 rounded-xl bg-slate-950/80 border border-slate-800 ${card.text}`}>
+                <span className="text-xs font-semibold text-slate-400">{card.title}</span>
+                <div className={`p-2 rounded-xl bg-white/[0.04] ${card.text}`}>
                   <Icon className="w-4 h-4" />
                 </div>
               </div>
@@ -289,21 +289,59 @@ export default function AdminOverview() {
                     {loading ? "..." : card.value}
                   </span>
                   {card.badge && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400">
                       {card.badge}
                     </span>
                   )}
                 </div>
                 <div className="flex items-center justify-between mt-1">
-                  <p className="text-[11px] text-slate-400 font-medium">{card.subtitle}</p>
+                  <p className="text-[11px] text-slate-500 font-medium">{card.subtitle}</p>
                   {card.action && (
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-500 hover:text-white transition-colors" />
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
                   )}
                 </div>
               </div>
             </div>
           );
         })}
+      </div>
+
+      {/* ১.৫ এক ক্লিকে দৈনিক কাজ শুরু করুন */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between px-0.5">
+          <span className="text-xs font-bold text-slate-400">এক ক্লিকে কাজ শুরু করুন</span>
+          <span className="text-[11px] text-slate-500 hidden sm:inline">কুইক জাম্প: Ctrl+K</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          {[
+            { to: "/admin/questions", label: "প্রশ্ন আপলোড", sub: "MCQ / CQ / SQ", icon: FileQuestion },
+            { to: "/admin/curriculum", label: "সিলেবাস ও নোট", sub: "অধ্যায় ও টপিক", icon: BookOpen },
+            { to: "/admin/mock-exams", label: "মক টেস্ট", sub: "মডেল পরীক্ষা", icon: GraduationCap },
+            { to: "/admin/doubts", label: "ডাউট ডেস্ক", sub: `${metrics.pendingDoubts}টি পেন্ডিং`, icon: HelpCircle },
+            { to: "/admin/media", label: "ইমেজ হাব", sub: "Ctrl+V আপলোড", icon: ImageIcon },
+            { to: "/admin/announcements", label: "নোটিশ দিন", sub: "লাইভ ব্রডকাস্ট", icon: Megaphone },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.to}
+                type="button"
+                onClick={() => navigate(item.to)}
+                className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/35 text-left flex flex-col gap-2.5 group"
+              >
+                <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                  <Icon className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-xs font-bold text-white group-hover:text-emerald-400 transition-colors block">
+                    {item.label}
+                  </span>
+                  <span className="text-[11px] text-slate-500 block">{item.sub}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* ২. সেকেন্ডারি গ্রিড: সাম্প্রতিক শিক্ষার্থী ও কুইক অ্যাকশন হাব */}

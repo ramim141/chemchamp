@@ -15,12 +15,13 @@ import {
   ShieldCheck,
   Volume2,
   VolumeX,
+  FileQuestion,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import ThemeToggle from "./ThemeToggle";
 import { soundService } from "../../services/soundService";
 
-const MORE_ROUTES = ["/vault", "/leaderboard", "/profile"];
+const MORE_ROUTES = ["/question-bank", "/vault", "/leaderboard", "/profile"];
 
 export default function BottomNav() {
   const location = useLocation();
@@ -76,6 +77,13 @@ export default function BottomNav() {
   const isMoreActive = MORE_ROUTES.includes(location.pathname);
 
   const moreApps = [
+    {
+      label: "প্রশ্ন ব্যাংক",
+      sub: "সব MCQ, CQ ও SQ",
+      icon: FileQuestion,
+      accent: "bg-indigo-500/15 text-indigo-400 border-indigo-500/30",
+      onClick: () => navigate("/question-bank"),
+    },
     {
       label: "ফর্মুলা ভল্ট",
       sub: "বিক্রিয়া ও সূত্র",

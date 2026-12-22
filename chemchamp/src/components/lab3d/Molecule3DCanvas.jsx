@@ -491,7 +491,7 @@ export default function Molecule3DCanvas({
           renderQueue.push({
             z: -1.9,
             draw: () => {
-              ctx.font = "600 9px 'Hind Siliguri', Outfit, sans-serif";
+              ctx.font = "600 9px Outfit, 'Noto Sans Bengali', sans-serif";
               ctx.textAlign = "left";
               ctx.textBaseline = "middle";
               tickLevels.forEach((lvl, idx) => {
@@ -663,7 +663,7 @@ export default function Molecule3DCanvas({
                   : gType === "dalton"
                   ? `X(N₂) = ${(0.1 + gVal * 0.8).toFixed(2)}`
                   : `P = ${Math.round(10 + gVal * 590)} atm`;
-              ctx.font = "800 11px 'Hind Siliguri', Outfit, sans-serif";
+              ctx.font = "800 11px Outfit, 'Noto Sans Bengali', sans-serif";
               const tw = ctx.measureText(labelTxt).width;
               const bw = tw + 16;
               const bh = 20;
@@ -711,7 +711,7 @@ export default function Molecule3DCanvas({
               ctx.stroke();
               ctx.setLineDash([]);
               ctx.fillStyle = ax.color;
-              ctx.font = "bold 12px 'Hind Siliguri', Outfit, sans-serif";
+              ctx.font = "bold 12px Outfit, 'Noto Sans Bengali', sans-serif";
               ctx.fillText(ax.label, b.sx + 6, b.sy + 4);
             },
           });
@@ -747,7 +747,7 @@ export default function Molecule3DCanvas({
               ctx.stroke();
               if (showLabels && phaseText) {
                 ctx.fillStyle = isDark ? "#ffffff" : "#0f172a";
-                ctx.font = "bold 14px 'Hind Siliguri', Outfit, sans-serif";
+                ctx.font = "bold 14px Outfit, 'Noto Sans Bengali', sans-serif";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
                 ctx.fillText(phaseText, p.sx, p.sy);
@@ -1009,7 +1009,7 @@ export default function Molecule3DCanvas({
             if (showLabels) {
               ctx.fillStyle = a.el === "H" ? "#0f172a" : "#ffffff";
               const fontSize = Math.max(9, Math.min(13, Math.round(radius * 0.62)));
-              ctx.font = `800 ${fontSize}px 'Hind Siliguri', Outfit, sans-serif`;
+              ctx.font = `800 ${fontSize}px Outfit, 'Noto Sans Bengali', sans-serif`;
               ctx.textAlign = "center";
               ctx.textBaseline = "middle";
               ctx.fillText(a.el, a.sx, a.sy + 0.5);

@@ -36,8 +36,10 @@ const TARGET_AUDIENCES = [
   { id: "all", label: "সকল শিক্ষার্থী" },
   { id: "hsc25", label: "HSC 2025 ব্যাচ" },
   { id: "hsc26", label: "HSC 2026 ব্যাচ" },
+  { id: "hsc27", label: "HSC 2027 ব্যাচ" },
   { id: "pro_only", label: "শুধুমাত্র PRO মেম্বার" },
   { id: "free_only", label: "ফ্রি ইউজারদের জন্য" },
+  { id: "inactive_3d", label: "৩+ দিন ইনঅ্যাক্টিভ শিক্ষার্থী" },
 ];
 
 export default function AdminAnnouncementManager() {

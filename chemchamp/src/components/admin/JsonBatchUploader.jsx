@@ -16,14 +16,16 @@ export default function JsonBatchUploader() {
   const [selectedChapter, setSelectedChapter] = useState(null);
   const [selectedTopic, setSelectedTopic] = useState(null);
   const [selectedSubtopic, setSelectedSubtopic] = useState(null);
+  const [treeReady, setTreeReady] = useState(false);
+  const [subtopics, setSubtopics] = useState([]);
 
-  // সাব-ট্যাব: "batch" = JSON আপলোড | "bank" = বিদ্যমান প্রশ্ন ব্যাংক CRUD
+  // সাব-ট্যাব: "bank" = প্রশ্ন ব্যাংক | "batch" = JSON বাল্ক আপলোড
   const [activeTab, setActiveTab] = useState(() => {
     try {
       const saved = localStorage.getItem("cc_admin_q_tab");
-      return saved === "bank" ? "bank" : "batch";
+      return saved === "batch" ? "batch" : "bank";
     } catch {
-      return "batch";
+      return "bank";
     }
   });
 
@@ -44,9 +46,8 @@ export default function JsonBatchUploader() {
   }, [activeTab]);
 
   return (
-    <div className="space-y-5 animate-in fade-in duration-200">
-      
-      {/* ১. অধ্যায়, টপিক ও সাব-টপিক ক্যাসকেডিং নির্বাচক */}
+    <div className="space-y-4 animate-in fade-in duration-200">
+      {/* ১. কমপ্যাক্ট ও তাৎক্ষণিক অধ্যায়-টপিক সিলেক্টর */}
       <ChapterTopicSelector
         selectedPaper={selectedPaper}
         onChangePaper={setSelectedPaper}
@@ -56,38 +57,42 @@ export default function JsonBatchUploader() {
         onSelectTopic={setSelectedTopic}
         selectedSubtopic={selectedSubtopic}
         onSelectSubtopic={setSelectedSubtopic}
+        onReadyChange={setTreeReady}
+        onSubtopicsChange={setSubtopics}
       />
 
-      {/* ২. সাব-ট্যাব সুইচ (JSON বাল্ক বনাম প্রশ্ন ব্যাংক) */}
-      <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab("batch")}
-          className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            activeTab === "batch"
-              ? "bg-teal-500 text-slate-950 shadow-md shadow-teal-500/20"
-              : "text-slate-400 hover:text-white bg-slate-900 border border-slate-800"
-          }`}
-        >
-          <FileJson className="w-3.5 h-3.5" />
-          <span>JSON বাল্ক আপলোড ও প্রিভিউ</span>
-        </button>
+      {/* ২. ক্লিন সেগমেন্টেড মোড সুইচ */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1 p-1 bg-slate-900/70 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setActiveTab("bank")}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold ${
+              activeTab === "bank"
+                ? "bg-emerald-500 text-slate-950"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            <ListFilter className="w-3.5 h-3.5" />
+            <span>প্রশ্ন ব্যাংক</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab("bank")}
-          className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            activeTab === "bank"
-              ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20"
-              : "text-slate-400 hover:text-white bg-slate-900 border border-slate-800"
-          }`}
-        >
-          <ListFilter className="w-3.5 h-3.5" />
-          <span>বিদ্যমান প্রশ্ন ব্যাংক ও ফুল CRUD</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("batch")}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold ${
+              activeTab === "batch"
+                ? "bg-emerald-500 text-slate-950"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            <FileJson className="w-3.5 h-3.5" />
+            <span>JSON বাল্ক আপলোড</span>
+          </button>
+        </div>
       </div>
 
-      {/* ৩. সক্রিয় ট্যাবের কনটেন্ট */}
+      {/* ৩. সক্রিয় মোডের কনটেন্ট */}
       {activeTab === "batch" ? (
         <JsonBatchEditor
           selectedChapter={selectedChapter}
@@ -102,6 +107,8 @@ export default function JsonBatchUploader() {
           selectedTopic={selectedTopic}
           selectedSubtopic={selectedSubtopic}
           selectedPaper={selectedPaper}
+          isReady={treeReady}
+          subtopics={subtopics}
         />
       )}
     </div>

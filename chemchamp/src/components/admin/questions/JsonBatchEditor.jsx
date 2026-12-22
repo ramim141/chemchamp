@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import KaTeXMath from "../../common/KaTeXMath";
 import SingleQuestionModal from "./SingleQuestionModal";
+import AiPromptBuilderModal from "./AiPromptBuilderModal";
 import { useAdminToast } from "../AdminUxContext";
 
 const TEMPLATES = {
@@ -125,6 +126,27 @@ const getQuestionSignature = (q) => {
   return `${qType}:::${normStem}`;
 };
 
+// Helper: স্মার্ট JSON + LaTeX অটো-ফিক্স পার্সার (markdown fence, trailing comma, unescaped LaTeX backslash ঠিক করে)
+const smartParseQuestionsJson = (rawInput) => {
+  let cleaned = String(rawInput || "").trim();
+  // Remove ```json ... ``` fences if pasted from AI
+  cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+
+  try {
+    return { data: JSON.parse(cleaned), autoFixed: false };
+  } catch {
+    // 1. Remove trailing commas before ] or }
+    let repaired = cleaned.replace(/,\s*([}\]])/g, "$1");
+    // 2. Escape single backslashes that are NOT valid JSON escapes (\" \\ \/ \b \f \n \r \t \uXXXX)
+    //    Also catch common LaTeX commands starting with b, f, n, r, t like \frac, \text, \times, \beta, \neq, \rightarrow, \rightleftharpoons
+    repaired = repaired.replace(
+      /(?<!\\)\\(?=(frac|text|textbf|mathrm|mathbf|times|to|theta|tau|therefore|beta|binom|bar|big|neq|nu|nabla|rightarrow|rightleftharpoons|rho|quad|cdot|implies|approx|propto|Delta|alpha|gamma|pi|le|ge|pm|circ|sqrt|left|right|xrightarrow|over|underline|[^"\\/bfnrtu]))/g,
+      "\\\\"
+    );
+    return { data: JSON.parse(repaired), autoFixed: true };
+  }
+};
+
 export default function JsonBatchEditor({
   selectedChapter,
   selectedTopic,
@@ -141,6 +163,7 @@ export default function JsonBatchEditor({
   const [status, setStatus] = useState({ type: "", message: "" });
   const [editingIndex, setEditingIndex] = useState(null);
   const [removedDuplicateCount, setRemovedDuplicateCount] = useState(0);
+  const [promptBuilderOpen, setPromptBuilderOpen] = useState(false);
 
   const handleCopyTemplate = () => {
     navigator.clipboard.writeText(JSON.stringify(TEMPLATES[selectedType], null, 2));
@@ -169,7 +192,10 @@ export default function JsonBatchEditor({
     setRemovedDuplicateCount(0);
 
     try {
-      const parsed = JSON.parse(jsonText);
+      const { data: parsed, autoFixed } = smartParseQuestionsJson(jsonText);
+      if (autoFixed) {
+        toast.info("LaTeX/JSON সিনট্যাক্স স্বয়ংক্রিয়ভাবে ঠিক করে পার্স করা হয়েছে!");
+      }
       const rawList = Array.isArray(parsed) ? parsed : [parsed];
 
       if (rawList.length === 0) {
@@ -236,7 +262,7 @@ export default function JsonBatchEditor({
     } catch (err) {
       setStatus({
         type: "error",
-        message: "JSON সিনট্যাক্স ভুল! দয়া করে সঠিক কোটেশন ও কমা চেক করুন।",
+        message: `JSON সিনট্যাক্স ভুল! (${err.message || "দয়া করে কোটেশন ও কমা চেক করুন"})`,
       });
     }
   };
@@ -412,7 +438,16 @@ export default function JsonBatchEditor({
               * নির্বাচিত ফরম্যাট: <strong>{selectedType}</strong> (বাংলা স্পেস ও KaTeX সমীকরণ সমর্থিত)
             </span>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPromptBuilderOpen(true)}
+                className="flex items-center gap-1 px-2.5 py-1 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold rounded-lg border border-amber-500/35 transition-all active:scale-95 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>AI প্রম্পট</span>
+              </button>
+
               <button
                 type="button"
                 onClick={handlePasteClipboard}
@@ -644,6 +679,17 @@ export default function JsonBatchEditor({
           </div>
         </div>
       )}
+
+      {/* AI প্রম্পট বিল্ডার মডাল */}
+      <AiPromptBuilderModal
+        isOpen={promptBuilderOpen}
+        onClose={() => setPromptBuilderOpen(false)}
+        selectedPaper={selectedPaper}
+        selectedChapter={selectedChapter}
+        selectedTopic={selectedTopic}
+        selectedSubtopic={selectedSubtopic}
+        selectedType={selectedType}
+      />
 
       {/* প্রি-আপলোড এডিট মডাল */}
       {editingIndex !== null && (

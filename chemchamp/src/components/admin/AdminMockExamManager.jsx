@@ -54,6 +54,9 @@ export default function AdminMockExamManager() {
   const [negativeMarking, setNegativeMarking] = useState(0.25);
   const [xpReward, setXpReward] = useState(150);
   const [isPublished, setIsPublished] = useState(true);
+  const [isLiveContest, setIsLiveContest] = useState(false);
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
 
   // Question Picker State
   const [selectedQuestionIds, setSelectedQuestionIds] = useState([]);
@@ -354,6 +357,9 @@ export default function AdminMockExamManager() {
       negativeMarking: Number(negativeMarking),
       xpReward: Number(xpReward),
       published: isPublished,
+      isLiveContest: Boolean(isLiveContest),
+      startsAt: isLiveContest ? startsAt : "",
+      endsAt: isLiveContest ? endsAt : "",
       questions: selectedQuestions,
       questionsCount: selectedQuestions.length,
       duration: `${durationMinutes} মিনিট`,
@@ -778,6 +784,42 @@ export default function AdminMockExamManager() {
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-white focus:outline-none focus:border-emerald-500 font-mono"
                   />
                 </div>
+              </div>
+
+              {/* ৩.৬ উইকলি লাইভ কনটেস্ট শিডিউলার */}
+              <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
+                <label className="flex items-center gap-2 text-xs text-amber-300 font-bold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isLiveContest}
+                    onChange={(e) => setIsLiveContest(e.target.checked)}
+                    className="rounded border-slate-700 accent-amber-500"
+                  />
+                  <span>📅 লাইভ কনটেস্ট / শিডিউল্ড এক্সাম (নির্দিষ্ট সময়ে শুরু ও শেষ)</span>
+                </label>
+
+                {isLiveContest && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <div>
+                      <label className="text-slate-400 font-semibold block mb-1">শুরুর সময় (Start)</label>
+                      <input
+                        type="datetime-local"
+                        value={startsAt}
+                        onChange={(e) => setStartsAt(e.target.value)}
+                        className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-slate-400 font-semibold block mb-1">শেষের সময় (End)</label>
+                      <input
+                        type="datetime-local"
+                        value={endsAt}
+                        onChange={(e) => setEndsAt(e.target.value)}
+                        className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-white focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* ৪. প্রশ্ন নির্বাচনের সেকশন */}

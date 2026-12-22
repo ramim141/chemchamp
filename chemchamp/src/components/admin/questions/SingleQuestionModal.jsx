@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   Save,
@@ -200,14 +201,14 @@ export default function SingleQuestionModal({
     onSave(payload);
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in"
+      className="fixed inset-0 z-[120] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 animate-in fade-in"
       onClick={onClose}
       onPaste={handleModalPaste}
     >
       <div
-        className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl max-h-[92vh] shadow-2xl flex flex-col overflow-hidden relative"
+        className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-4xl max-h-[92dvh] shadow-2xl flex flex-col overflow-hidden relative"
         onClick={(e) => e.stopPropagation()}
       >
         {/* হেডার ও টাইপ সুইচ */}
@@ -308,7 +309,7 @@ export default function SingleQuestionModal({
 
             <textarea
               required
-              rows={type === "CQ" ? 3 : 2}
+              rows={type === "CQ" ? 5 : 3}
               value={stem}
               onChange={(e) => setStem(e.target.value)}
               placeholder={type === "CQ" ? "উদ্দীপক লিখুন..." : "প্রশ্ন লিখুন..."}
@@ -482,11 +483,11 @@ export default function SingleQuestionModal({
                   />
 
                   <textarea
-                    rows={2}
+                    rows={3}
                     value={sub.answer}
                     onChange={(e) => handleSubQCChange(idx, "answer", e.target.value)}
                     placeholder={`উত্তর (${sub.part})... (ঐচ্ছিক)`}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-slate-300 text-xs focus:outline-none focus:border-teal-500"
+                    className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-slate-300 text-xs focus:outline-none focus:border-teal-500"
                   />
                 </div>
               ))}
@@ -590,6 +591,7 @@ export default function SingleQuestionModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
