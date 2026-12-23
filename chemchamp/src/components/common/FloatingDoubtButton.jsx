@@ -16,6 +16,7 @@ import {
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../../services/firebase";
 import { useAuth } from "../../context/AuthContext";
+import { useSubscription } from "../../context/SubscriptionContext";
 import { uploadToImgBB } from "../../utils/imgbb";
 import { soundService } from "../../services/soundService";
 import { cacheService } from "../../services/cacheService";
@@ -35,6 +36,13 @@ const CHAPTER_OPTIONS = [
 
 export default function FloatingDoubtButton() {
   const { user, profile } = useAuth();
+  const {
+    isPro,
+    freeLimits,
+    monthlyDoubtsUsed,
+    incrementMonthlyDoubt,
+    openUpgradeModal,
+  } = useSubscription();
   const [isOpen, setIsOpen] = useState(false);
   const [chapter, setChapter] = useState(CHAPTER_OPTIONS[0]);
   const [doubtText, setDoubtText] = useState("");
@@ -145,6 +153,15 @@ export default function FloatingDoubtButton() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!isPro && monthlyDoubtsUsed >= (freeLimits?.monthlyDoubtsLimit ?? 2)) {
+      setIsOpen(false);
+      openUpgradeModal({
+        featureName: "আনলিমিটেড ডাউট সাপোর্ট",
+        reason: `ফ্রি প্ল্যানে মাসে সর্বোচ্চ ${freeLimits?.monthlyDoubtsLimit ?? 2}টি ডাউট স্যারকে পাঠানো যায়। আনলিমিটেড ডাউট সাপোর্টের জন্য PRO আনলক করুন।`,
+      });
+      return;
+    }
+
     if (!doubtText.trim() && !selectedFile) {
       setErrorMessage("দয়া করে প্রশ্নের বিবরণ লিখুন অথবা খাতার ছবি যুক্ত করুন।");
       return;
@@ -181,6 +198,7 @@ export default function FloatingDoubtButton() {
       };
 
       await addDoc(collection(db, "doubtBox"), doubtPayload);
+      incrementMonthlyDoubt(1);
 
       // Clear cached doubt list so Profile Doubt Box shows the new submission immediately
       if (user?.uid) {

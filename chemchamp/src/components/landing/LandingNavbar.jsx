@@ -40,6 +40,7 @@ export default function LandingNavbar({ toggles = {} }) {
     toggles.showTracks !== false && { name: "টার্গেট ট্র্যাক", href: "#tracks" },
     { name: "লাইভ প্রিভিউ", href: "#product-showcase" },
     toggles.showSyllabus !== false && { name: "সিলেবাস", href: "#syllabus" },
+    { name: "প্রাইসিং (PRO)", href: "#pricing" },
     Boolean(toggles.showTestimonials) && { name: "সাফল্যের গল্প", href: "#testimonials" },
     toggles.showFAQ !== false && { name: "প্রশ্নোত্তর", href: "#faq" },
   ].filter(Boolean);
@@ -86,7 +87,7 @@ export default function LandingNavbar({ toggles = {} }) {
           <ThemeToggle />
           <button
             onClick={handleAction}
-            className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black py-2 px-4 rounded-lg transition-colors active:scale-[0.98] cursor-pointer"
+            className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white preserve-white text-xs font-black py-2 px-4 rounded-lg transition-colors active:scale-[0.98] cursor-pointer"
           >
             {user ? (
               <>

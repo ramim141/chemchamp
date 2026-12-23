@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import Seo from "../components/common/Seo";
 import { useAuth, getRpgRankInfo } from "../context/AuthContext";
+import { useSubscription } from "../context/SubscriptionContext";
 import {
   Flame,
   ChevronRight,
@@ -30,6 +31,8 @@ import {
   FlaskConical,
   CheckCircle2,
   CalendarClock,
+  Crown,
+  Lock,
 } from "lucide-react";
 import ExamCountdownBanner from "../components/dashboard/ExamCountdownBanner";
 import DailyHabitChecklist from "../components/dashboard/DailyHabitChecklist";
@@ -49,6 +52,19 @@ import { ScrollReveal } from "../components/common/MotionScroll";
 
 export default function Dashboard() {
   const { user, profile, syncUserProfile } = useAuth();
+  const {
+    isPro,
+    isPaidPro,
+    isTrial,
+    daysLeft,
+    paywallEnabled,
+    freeLimits,
+    monthlyDoubtsUsed,
+    canUseFeature,
+    openUpgradeModal,
+    isPreviewFreeMode,
+    togglePreviewFreeMode,
+  } = useSubscription();
 
   const [showShareModal, setShowShareModal] = useState(false);
   const [showPlanModal, setShowPlanModal] = useState(false);
@@ -494,6 +510,87 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Non-PRO Student Plan & Live Free-Tier Quota Card */}
+        {paywallEnabled && !isPaidPro && (
+          <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 space-y-3 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                  <Crown className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm font-black text-white">
+                      {isTrial
+                        ? `ফ্রি PRO ট্রায়াল চলছে (${daysLeft} দিন বাকি)`
+                        : "আপনি ফ্রি টিয়ার প্ল্যানে আছেন"}
+                    </h2>
+                    {isPreviewFreeMode && (
+                      <button
+                        type="button"
+                        onClick={togglePreviewFreeMode}
+                        className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-[10px] font-black text-amber-400 hover:bg-amber-500/25 cursor-pointer"
+                      >
+                        প্রিভিউ বন্ধ করুন ×
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                    {isTrial
+                      ? "ট্রায়াল চলাকালীন সব PRO অধ্যায়, মডেল টেস্ট, বস ফাইট ও ৩ডি ল্যাব আনলক আছে।"
+                      : "ফ্রি লিমিট দিয়ে প্রস্তুতি শুরু করুন, আর সব অধ্যায় ও আনলিমিটেড মক টেস্টের জন্য PRO নিন।"}
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                to="/pricing"
+                onClick={() => soundService.playClick()}
+                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white preserve-white font-black text-xs flex items-center justify-center gap-1.5 shrink-0 shadow-md shadow-emerald-500/20 transition active:scale-95"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{isTrial ? "PRO প্ল্যান দেখুন" : "PRO আনলক করুন"}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {!isPro && (
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2.5 border-t border-slate-800 text-[11px]">
+                <div className="px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800/80 flex items-center justify-between gap-1">
+                  <span className="text-slate-400">অধ্যায়/পত্র</span>
+                  <span className="font-mono font-black text-emerald-400">
+                    {freeLimits.chaptersPerPaper}টি
+                  </span>
+                </div>
+                <div className="px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800/80 flex items-center justify-between gap-1">
+                  <span className="text-slate-400">প্রশ্ন ব্যাংক</span>
+                  <span className="font-mono font-black text-emerald-400">
+                    {freeLimits.dailyMcqLimit}টি
+                  </span>
+                </div>
+                <div className="px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800/80 flex items-center justify-between gap-1">
+                  <span className="text-slate-400">মক টেস্ট</span>
+                  <span className="font-mono font-black text-emerald-400">
+                    {freeLimits.mockExamLimit}টি
+                  </span>
+                </div>
+                <div className="px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800/80 flex items-center justify-between gap-1">
+                  <span className="text-slate-400">৩ডি মডেল</span>
+                  <span className="font-mono font-black text-emerald-400">
+                    {freeLimits.lab3dModelsLimit}টি
+                  </span>
+                </div>
+                <div className="col-span-2 sm:col-span-1 px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800/80 flex items-center justify-between gap-1">
+                  <span className="text-slate-400">ডাউট/মাস</span>
+                  <span className="font-mono font-black text-amber-400">
+                    {monthlyDoubtsUsed}/{freeLimits.monthlyDoubtsLimit}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Minimal Mobile 2-Tab View Switcher (Borderless Soft Pill) */}
         <div className="lg:hidden grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-900/70">
           <button
@@ -774,7 +871,42 @@ export default function Dashboard() {
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                   >
-                    <WeaknessHeatmapCard />
+                    {canUseFeature("weaknessHeatmap") ? (
+                      <WeaknessHeatmapCard />
+                    ) : (
+                      <div className="relative rounded-2xl overflow-hidden border border-amber-500/25 bg-slate-950/70">
+                        <div className="pointer-events-none select-none blur-[5px] opacity-40">
+                          <WeaknessHeatmapCard />
+                        </div>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-slate-950/60 backdrop-blur-[2px] space-y-3">
+                          <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-400 flex items-center justify-center">
+                            <Lock className="w-5 h-5" />
+                          </div>
+                          <div className="space-y-1 max-w-sm">
+                            <h3 className="text-sm font-black text-white">
+                              অধ্যায়ভিত্তিক উইকনেস হিটম্যাপ (PRO)
+                            </h3>
+                            <p className="text-xs text-slate-300 leading-relaxed">
+                              কোন অধ্যায়ে আপনার দুর্বলতা বেশি এবং কোথায় বেশি রিভিশন দরকার—তা অটোমেটিক ট্র্যাক করতে PRO আনলক করুন।
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openUpgradeModal({
+                                featureName: "উইকনেস হিটম্যাপ অ্যানালিটিক্স",
+                                reason:
+                                  "আপনার দুর্বল অধ্যায় ও টপিকগুলোর লাইভ হিটম্যাপ দেখতে ChemChamp PRO আনলক করুন।",
+                              })
+                            }
+                            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white preserve-white font-black text-xs flex items-center gap-1.5 transition cursor-pointer shadow-md"
+                          >
+                            <Crown className="w-3.5 h-3.5" />
+                            <span>হিটম্যাপ আনলক করুন</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </motion.div>
                 )}
 

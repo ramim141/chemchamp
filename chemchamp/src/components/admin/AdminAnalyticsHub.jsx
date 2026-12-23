@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { SkeletonList } from "../common/SkeletonLoader";
 import { useAdminToast } from "./AdminUxContext";
+import { isUserActivePro } from "../../utils/subscriptionHelpers";
 
 export default function AdminAnalyticsHub() {
   const toast = useAdminToast();
@@ -37,7 +38,7 @@ export default function AdminAnalyticsHub() {
       userSnap.docs.forEach((d) => {
         const u = d.data();
         total += 1;
-        if (u.isPro) pro += 1;
+        if (isUserActivePro(u)) pro += 1;
         const batch = String(u.batch || "").toUpperCase();
         if (batch.includes("25")) hsc25 += 1;
         else if (batch.includes("26")) hsc26 += 1;

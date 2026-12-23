@@ -161,25 +161,25 @@ export default function HeroSection() {
 
             {/* Subtitle */}
             <p className="text-sm sm:text-base text-slate-400 leading-relaxed mb-7 max-w-xl mx-auto lg:mx-0">
-              হাজারী-নাগ ও সঞ্জিত স্যারের দাগানো বই, ৫০টি ইন্টারেক্টিভ ৩ডি কেমিস্ট্রি ল্যাব, জৈব বিক্রিয়া ফ্লিপকার্ড এবং অটোমেটিক উইকনেস হিটম্যাপ—সবকিছু এক জায়গায়, সম্পূর্ণ বিনামূল্যে।
+              হাজারী-নাগ ও সঞ্জিত স্যারের দাগানো বই, ৫০টি ইন্টারেক্টিভ ৩ডি কেমিস্ট্রি ল্যাব, জৈব বিক্রিয়া ফ্লিপকার্ড এবং অটোমেটিক উইকনেস হিটম্যাপ—ফ্রিতেই শুরু করুন, আর আনলিমিটেড প্রস্তুতির জন্য রয়েছে পকেট-ফ্রেন্ডলি <span className="text-emerald-400 font-bold">ChemChamp PRO</span>।
             </p>
 
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-2.5 mb-7">
               <button
                 onClick={handleStart}
-                className="w-full sm:w-auto px-6 py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm active:scale-[0.98] transition-colors flex items-center justify-center gap-2 group cursor-pointer"
+                className="w-full sm:w-auto px-6 py-3 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white preserve-white font-black text-xs sm:text-sm active:scale-[0.98] transition-colors flex items-center justify-center gap-2 group cursor-pointer"
               >
                 <span>{user ? "ড্যাশবোর্ডে প্রবেশ করুন" : "গুগল দিয়ে বিনামূল্যে শুরু করুন"}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </button>
 
               <a
-                href="#product-showcase"
+                href="#pricing"
                 className="w-full sm:w-auto px-5 py-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 hover:text-white font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2"
               >
-                <Play className="w-3.5 h-3.5 fill-emerald-400 text-emerald-400" />
-                <span>অ্যাপের ভেতরটা দেখুন</span>
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>PRO প্ল্যান দেখুন</span>
               </a>
 
               <Link
@@ -195,15 +195,15 @@ export default function HeroSection() {
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 pt-5 border-t border-slate-800/80 text-xs text-slate-400">
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                লগইন ছাড়াই নোটস ও ৩ডি ল্যাব
+                ফ্রি ট্রায়াল ও ফ্রি নোটস
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                বিকাশ/নগদ সহজ সাবস্ক্রিপশন
               </span>
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 ১০০% বিজ্ঞাপনমুক্ত
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                মোবাইল ও ডেস্কটপ ফ্রেন্ডলি
               </span>
             </div>
           </motion.div>

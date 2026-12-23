@@ -27,11 +27,13 @@ import LessonReaderModal from "../components/study/LessonReaderModal";
 import { getExamBadgeStyle } from "../utils/examTagUtils";
 import { cacheService } from "../services/cacheService";
 import { useAuth } from "../context/AuthContext";
+import { useSubscription } from "../context/SubscriptionContext";
 import { soundService } from "../services/soundService";
 import { LessonReaderSkeleton } from "../components/common/SkeletonLoader";
 
 export default function StudyHub() {
   const { user } = useAuth();
+  const { isPro, freeLimits, openUpgradeModal } = useSubscription();
   const [selectedPaper, setSelectedPaper] = useState(1);
   const initialCachedChapters = cacheService.getSync(`chapters_paper_1`) || [];
   const [chapters, setChapters] = useState(initialCachedChapters);
@@ -286,7 +288,16 @@ export default function StudyHub() {
       const currentMatch = prevSelectedForPaper
         ? cached.find((c) => c.id === prevSelectedForPaper.id)
         : null;
-      handleOpenChapter(currentMatch || cached[0], null, false);
+      const freeCap = freeLimits?.chaptersPerPaper ?? 2;
+      const targetCh = currentMatch || cached[0];
+      const targetIdx = cached.findIndex((c) => c.id === targetCh?.id);
+      if (isPro || (freeCap > 0 && targetIdx >= 0 && targetIdx < freeCap)) {
+        handleOpenChapter(targetCh, null, false);
+      } else if (freeCap > 0 && cached[0]) {
+        handleOpenChapter(cached[0], null, false);
+      } else {
+        setSelectedChapter(null);
+      }
       return; // Cache hit: 0 Firestore reads for chapters!
     }
 
@@ -310,7 +321,16 @@ export default function StudyHub() {
         const currentMatch = prevSelectedForPaper
           ? remoteList.find((c) => c.id === prevSelectedForPaper.id)
           : null;
-        handleOpenChapter(currentMatch || remoteList[0], null, forceRefresh);
+        const freeCap = freeLimits?.chaptersPerPaper ?? 2;
+        const targetCh = currentMatch || remoteList[0];
+        const targetIdx = remoteList.findIndex((c) => c.id === targetCh?.id);
+        if (isPro || (freeCap > 0 && targetIdx >= 0 && targetIdx < freeCap)) {
+          handleOpenChapter(targetCh, null, forceRefresh);
+        } else if (freeCap > 0 && remoteList[0]) {
+          handleOpenChapter(remoteList[0], null, forceRefresh);
+        } else {
+          setSelectedChapter(null);
+        }
       } else {
         setSelectedChapter(null);
         setChapterTopics([]);
@@ -475,6 +495,7 @@ export default function StudyHub() {
         ) : (
           filteredChapters.map((ch, cIdx) => {
             const isSelectedChapter = selectedChapter?.id === ch.id;
+            const isChapterLocked = !isPro && cIdx >= (freeLimits?.chaptersPerPaper ?? 2);
             const chProg = isSelectedChapter
               ? { introCompleted, completedTopicIds }
               : readChapterProgress(ch.id);
@@ -485,13 +506,23 @@ export default function StudyHub() {
                 <button
                   type="button"
                   onClick={() => {
+                    if (isChapterLocked) {
+                      soundService.playClick();
+                      openUpgradeModal({
+                        featureName: ch.title || "PRO অধ্যায়",
+                        reason: `ফ্রি প্ল্যানে প্রতি পত্রে প্রথম ${freeLimits?.chaptersPerPaper ?? 2}টি অধ্যায় খোলা থাকে। সব অধ্যায়ের নোট ও লেসন আনলক করতে PRO নিন।`,
+                      });
+                      return;
+                    }
                     if (!isSelectedChapter) {
                       handleOpenChapter(ch);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }
                   }}
                   className={`w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 transition-all active:scale-[0.98] ${
-                    isSelectedChapter
+                    isChapterLocked
+                      ? "text-slate-500 hover:bg-amber-500/10 hover:text-amber-300"
+                      : isSelectedChapter
                       ? "bg-slate-900 text-white font-bold"
                       : "text-slate-400 hover:bg-slate-900/50 hover:text-slate-200"
                   }`}
@@ -499,26 +530,36 @@ export default function StudyHub() {
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
                       className={`w-5 h-5 rounded-md text-[10px] font-mono font-bold flex items-center justify-center shrink-0 ${
-                        isSelectedChapter
+                        isChapterLocked
+                          ? "bg-amber-500/15 text-amber-400"
+                          : isSelectedChapter
                           ? "bg-emerald-500/20 text-emerald-400"
                           : "bg-slate-900 text-slate-500"
                       }`}
                     >
-                      {ch.sequenceOrder || cIdx + 1}
+                      {isChapterLocked ? <Lock className="w-3 h-3" /> : ch.sequenceOrder || cIdx + 1}
                     </span>
                     <span className="text-xs truncate">{ch.title}</span>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {chProg.completedTopicIds.length > 0 && (
-                      <span className="text-[10px] font-mono text-emerald-400">
-                        ✓{chProg.completedTopicIds.length}
+                    {isChapterLocked ? (
+                      <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-[9px] font-black text-amber-300">
+                        PRO
                       </span>
-                    )}
-                    {isSelectedChapter ? (
-                      <ChevronDown className="w-3.5 h-3.5 text-emerald-400" />
                     ) : (
+                      <>
+                        {chProg.completedTopicIds.length > 0 && (
+                          <span className="text-[10px] font-mono text-emerald-400">
+                            ✓{chProg.completedTopicIds.length}
+                          </span>
+                        )}
+                        {isSelectedChapter ? (
+                          <ChevronDown className="w-3.5 h-3.5 text-emerald-400" />
+                        ) : (
                       <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
+                    )}
+                      </>
                     )}
                   </div>
                 </button>

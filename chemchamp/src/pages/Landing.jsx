@@ -13,6 +13,7 @@ const ProductShowcaseSection = lazy(() => import("../components/landing/ProductS
 const FeaturesGrid = lazy(() => import("../components/landing/FeaturesGrid"));
 const TargetTracksSection = lazy(() => import("../components/landing/TargetTracksSection"));
 const SyllabusSection = lazy(() => import("../components/landing/SyllabusSection"));
+const PricingSection = lazy(() => import("../components/landing/PricingSection"));
 const TestimonialsSection = lazy(() => import("../components/landing/TestimonialsSection"));
 const FAQSection = lazy(() => import("../components/landing/FAQSection"));
 const CTASection = lazy(() => import("../components/landing/CTASection"));
@@ -95,6 +96,13 @@ export default function Landing() {
               </ScrollReveal>
             </div>
           )}
+
+          {/* 4.5. ফ্রি বনাম ChemChamp PRO প্রাইসিং সেকশন (Admin Controlled Live Plans & Limits) */}
+          <div className="cv-auto">
+            <ScrollReveal delay={0.08}>
+              <PricingSection onStartClick={handleRegisterAction} user={user} />
+            </ScrollReveal>
+          </div>
 
           {/* 5. শিক্ষার্থীদের অভিজ্ঞতা (Admin Controlled - Default OFF as requested) */}
           {Boolean(toggles.showTestimonials) && (

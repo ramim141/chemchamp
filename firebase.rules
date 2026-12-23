@@ -1,116 +1,187 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
     // হেল্পার ফাংশন
     function isAuthenticated() {
       return request.auth != null;
     }
+
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
+
     function isAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'super_admin'];
+    }
+
+    function isRecordOwner(data) {
       return isAuthenticated() && (
-        !exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin" ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "super_admin"
+        ('uid' in data && data.uid == request.auth.uid) ||
+        ('userId' in data && data.userId == request.auth.uid) ||
+        ('studentId' in data && data.studentId == request.auth.uid)
       );
     }
 
-    // ১. সিস্টেম সেটিংস ও ল্যান্ডিং পেজ কনফিগ (পাবলিক পড়তে পারবে, লিখবে অ্যাডমিন/অথোরাইজড)
+    // ১. সিস্টেম সেটিংস ও ল্যান্ডিং পেজ কনফিগ (পাবলিক রিড, শুধুমাত্র অ্যাডমিন রাইট)
     match /system_settings/{settingId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
     }
 
-    // ২. মক ও মডেল টেস্ট (পাবলিক ও শিক্ষার্থী পড়তে পারবে, লিখবে অ্যাডমিন)
+    // ২. মক ও মডেল টেস্ট (পাবলিক রিড, শুধুমাত্র অ্যাডমিন রাইট)
     match /mockExams/{examId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
     }
 
-    // ৩. অ্যাডমিশন স্পেশাল এজ (পাবলিক ও শিক্ষার্থী পড়তে পারবে, লিখবে অ্যাডমিন)
+    // ৩. অ্যাডমিশন স্পেশাল এজ (পাবলিক রিড, শুধুমাত্র অ্যাডমিন রাইট)
     match /admissionEdge/{docId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
     }
 
-    // ৪. ফিচার ফ্ল্যাগস
+    // ৪. ফিচার ফ্ল্যাগস (পাবলিক রিড, শুধুমাত্র অ্যাডমিন রাইট)
     match /featureFlags/{flagId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
     }
 
-    // ইউজার প্রোফাইল: যে কেউ নিজেরটা পড়তে ও আপডেট করতে পারবে
+    // ইউজার প্রোফাইল: নিজের প্রোফাইল তৈরি/আপডেট করা যাবে, কিন্তু role/isPro/isBanned বদলানো যাবে না
     match /users/{userId} {
       allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update: if isOwner(userId) || isAdmin();
-      
+      allow create: if isAdmin() || (
+        isOwner(userId) &&
+        (!('role' in request.resource.data) || request.resource.data.role == 'student') &&
+        (!('isPro' in request.resource.data) || request.resource.data.isPro == false) &&
+        (!('isBanned' in request.resource.data) || request.resource.data.isBanned == false)
+      );
+      allow update: if isAdmin() || (
+        isOwner(userId) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'role',
+          'isPro',
+          'isBanned',
+          'banReason',
+          'proExpiresAt',
+          'proPlanId',
+          'proPlanName'
+        ])
+      );
+      allow delete: if isAdmin();
+
       // সাবকালেকশন (mistakeBox, dailyMissions)
       match /{subcollection}/{docId} {
-        allow read, write: if isOwner(userId);
+        allow read, write: if isOwner(userId) || isAdmin();
       }
     }
 
-    // চ্যাপ্টার, টপিক, সাব-টপিক, প্রশ্ন, ফ্ল্যাশকার্ড, ফর্মুলা ও পর্যায় সারণি
+    // চ্যাপ্টার, টপিক, সাব-টপিক, প্রশ্ন, ফ্ল্যাশকার্ড, ফর্মুলা ও পর্যায় সারণি (পাবলিক রিড, শুধুমাত্র অ্যাডমিন রাইট)
     match /chapters/{chapterId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
 
       match /topics/{topicId} {
         allow read: if true;
-        allow write: if isAuthenticated();
+        allow write: if isAdmin();
       }
     }
     match /topics/{topicId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
     }
     match /subtopics/{subtopicId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
     }
     match /questions/{questionId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
     }
     match /flashcards/{cardId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
     }
     match /formulas/{formulaId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
     }
     match /periodicElements/{elementId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
     }
 
-    // ডাউট বক্স: স্টুডেন্ট ক্রিয়েট করবে, অ্যাডমিন সমাধান দেবে
+    // ডাউট বক্স: স্টুডেন্ট নিজের ডাউট তৈরি/পড়তে পারবে, অ্যাডমিন সব সমাধান/এডিট করতে পারবে
     match /doubtBox/{doubtId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update, delete: if isAuthenticated();
+      allow read: if isAdmin() || isRecordOwner(resource.data);
+      allow create: if isAuthenticated() && isRecordOwner(request.resource.data);
+      allow update, delete: if isAdmin() || isRecordOwner(resource.data);
     }
 
-    // ৫. নোটিশ ও ব্রডকাস্ট এনাউন্সমেন্ট
+    // প্রশ্ন ভুল/টাইপো রিপোর্ট ইনবক্স
+    match /questionReports/{reportId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.reporterUid == request.auth.uid);
+      allow create: if isAuthenticated() && request.resource.data.reporterUid == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // প্রোমো কুপন ও অ্যাক্সেস কোড
+    match /coupons/{couponId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // সাবস্ক্রিপশন পেমেন্ট রিকোয়েস্ট (স্টুডেন্ট নিজের pending রিকোয়েস্ট তৈরি ও দেখতে পারবে, অ্যাপ্রুভ/রিজেক্ট শুধু অ্যাডমিন)
+    match /paymentRequests/{requestId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.uid == request.auth.uid);
+      allow create: if isAuthenticated() &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
+    }
+
+    // অ্যাডমিন অ্যাক্টিভিটি অডিট লগ (অপরিবর্তনীয়)
+    match /adminAuditLogs/{logId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // ৫. নোটিশ ও ব্রডকাস্ট এনাউন্সমেন্ট (পাবলিক রিড, শুধুমাত্র অ্যাডমিন রাইট)
     match /announcements/{announcementId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
     }
 
-    // ৬. পরীক্ষার রেজাল্ট ও অ্যাটেম্পট লগ
+    // ৬. পরীক্ষার রেজাল্ট ও অ্যাটেম্পট লগ (নিজের রেজাল্ট তৈরি/পড়া যাবে, পরিবর্তন শুধু অ্যাডমিন)
     match /examAttempts/{attemptId} {
-      allow read: if isAuthenticated();
-      allow write: if isAuthenticated();
+      allow read: if isAdmin() || isRecordOwner(resource.data);
+      allow create: if isAuthenticated() && isRecordOwner(request.resource.data);
+      allow update, delete: if isAdmin();
     }
 
-    // ৭. মেটাডাটা ও কন্টেন্ট ভার্সন (ক্যাশ সিঙ্কের জন্য পাবলিক রিড, রাইট অ্যাডমিন/অথ)
+    // ৭. মেটাডাটা ও কন্টেন্ট ভার্সন (পাবলিক রিড, শুধুমাত্র অ্যাডমিন রাইট)
     match /meta/{metaId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // ৮. ১v১ লাইভ কুইজ ডুয়েল রুম (শুধুমাত্র হোস্ট/গেস্ট বা ওয়েটিং রুমে জয়েনকারী আপডেট করতে পারবে)
+    match /duelRooms/{roomId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.host.uid == request.auth.uid;
+      allow update: if isAuthenticated() && (
+        resource.data.host.uid == request.auth.uid ||
+        (resource.data.guest != null && resource.data.guest.uid == request.auth.uid) ||
+        (
+          resource.data.guest == null &&
+          resource.data.status == 'waiting' &&
+          request.resource.data.guest != null &&
+          request.resource.data.guest.uid == request.auth.uid
+        )
+      );
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.host.uid == request.auth.uid);
     }
   }
 }

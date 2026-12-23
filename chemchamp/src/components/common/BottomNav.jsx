@@ -16,12 +16,13 @@ import {
   Volume2,
   VolumeX,
   FileQuestion,
+  Crown,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import ThemeToggle from "./ThemeToggle";
 import { soundService } from "../../services/soundService";
 
-const MORE_ROUTES = ["/question-bank", "/vault", "/leaderboard", "/profile"];
+const MORE_ROUTES = ["/question-bank", "/vault", "/leaderboard", "/profile", "/pricing"];
 
 export default function BottomNav() {
   const location = useLocation();
@@ -77,6 +78,13 @@ export default function BottomNav() {
   const isMoreActive = MORE_ROUTES.includes(location.pathname);
 
   const moreApps = [
+    {
+      label: "ChemChamp PRO",
+      sub: "সাবস্ক্রিপশন ও প্ল্যান",
+      icon: Crown,
+      accent: "bg-amber-500/20 text-amber-300 border-amber-500/40",
+      onClick: () => navigate("/pricing"),
+    },
     {
       label: "প্রশ্ন ব্যাংক",
       sub: "সব MCQ, CQ ও SQ",

@@ -22,6 +22,8 @@ import { cacheService } from "../services/cacheService";
 import { soundService } from "../services/soundService";
 import Seo from "../components/common/Seo";
 import TopicPracticeZone from "../components/study/TopicPracticeZone";
+import { useSubscription } from "../context/SubscriptionContext";
+import { Crown, Lock } from "lucide-react";
 
 const CACHE_KEY_QB_DATA = "chemchamp_student_question_bank_v2";
 
@@ -37,6 +39,7 @@ const SMART_PRESETS = [
 ];
 
 export default function QuestionBank() {
+  const { isPro, freeLimits, canUseFeature, openUpgradeModal } = useSubscription();
   const cached = cacheService.getSync(CACHE_KEY_QB_DATA);
   const [chapters, setChapters] = useState(cached?.chapters || []);
   const [topics, setTopics] = useState(cached?.topics || []);
@@ -105,6 +108,13 @@ export default function QuestionBank() {
   useEffect(() => {
     fetchQuestionBank();
   }, [fetchQuestionBank]);
+
+  // Auto-clear smart preset if admin disables smartFilters for free users
+  useEffect(() => {
+    if (activePreset && !canUseFeature("smartFilters")) {
+      setActivePreset("");
+    }
+  }, [activePreset, canUseFeature]);
 
   // Close popup on Escape key
   useEffect(() => {
@@ -512,14 +522,44 @@ export default function QuestionBank() {
       </section>
 
       {/* Borderless Full-Width Questions Area */}
-      <section className="pt-0.5 md:p-5 md:rounded-2xl md:bg-slate-900/40 md:border md:border-slate-800/70">
+      <section className="pt-0.5 md:p-5 md:rounded-2xl md:bg-slate-900/40 md:border md:border-slate-800/70 space-y-4">
         <TopicPracticeZone
-          questions={filteredQuestions}
+          questions={
+            isPro
+              ? filteredQuestions
+              : filteredQuestions.slice(0, freeLimits?.dailyMcqLimit ?? 15)
+          }
           topicTitle={activeTopicTitle}
           loading={loading}
           controlledType={selectedType}
           hideTypeBar={true}
         />
+
+        {!isPro && filteredQuestions.length > (freeLimits?.dailyMcqLimit ?? 15) && (
+          <div className="p-5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-slate-900 to-emerald-500/15 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-sm font-black text-white flex items-center gap-2">
+                <Crown className="w-4 h-4 text-amber-400" />
+                আরও {filteredQuestions.length - (freeLimits?.dailyMcqLimit ?? 15)}টি প্রশ্ন PRO-তে লক করা আছে
+              </p>
+              <p className="text-xs text-slate-300">
+                ফ্রি প্ল্যানে সর্বোচ্চ {freeLimits?.dailyMcqLimit ?? 15}টি প্রশ্ন প্রিভিউ দেখা যায়। সব বোর্ড ও এডমিশন প্রশ্ন আনলক করতে ChemChamp PRO নিন।
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                openUpgradeModal({
+                  featureName: "আনলিমিটেড প্রশ্ন ব্যাংক",
+                  reason: `ফ্রি প্ল্যানে ${freeLimits?.dailyMcqLimit ?? 15}টি প্রশ্ন খোলা থাকে। সম্পূর্ণ প্রশ্ন ব্যাংক আনলক করতে PRO সাবস্ক্রিপশন নিন।`,
+                })
+              }
+              className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white preserve-white font-black text-xs shrink-0 transition cursor-pointer shadow-sm"
+            >
+              সব প্রশ্ন আনলক করুন →
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Smart Filter Popup / Mobile Bottom Sheet */}
@@ -630,17 +670,29 @@ export default function QuestionBank() {
                       const Icon = preset.icon;
                       const count = presetCounts[preset.id] || 0;
                       const isActive = activePreset === preset.id;
+                      const isPresetLocked = !canUseFeature("smartFilters");
                       return (
                         <button
                           key={preset.id}
                           type="button"
-                          disabled={count === 0 && !isActive}
+                          disabled={count === 0 && !isActive && !isPresetLocked}
                           onClick={() => {
                             soundService.playClick();
+                            if (isPresetLocked) {
+                              setShowFilterModal(false);
+                              openUpgradeModal({
+                                featureName: `${preset.label} স্মার্ট ফিল্টার`,
+                                reason:
+                                  "বোর্ড, এডমিশন, গাণিতিক ও চিত্র-ভিত্তিক স্মার্ট ফিল্টার ব্যবহার করতে ChemChamp PRO আনলক করুন।",
+                              });
+                              return;
+                            }
                             setActivePreset(isActive ? "" : preset.id);
                           }}
                           className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all active:scale-[0.98] ${
-                            isActive
+                            isPresetLocked
+                              ? "bg-amber-500/5 border-amber-500/25 text-slate-300 hover:border-amber-500/50 cursor-pointer"
+                              : isActive
                               ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-300"
                               : count === 0
                               ? "bg-slate-950/40 border-slate-800/50 text-slate-600 cursor-not-allowed"
@@ -651,9 +703,16 @@ export default function QuestionBank() {
                             <Icon className="w-3.5 h-3.5 shrink-0" />
                             <span>{preset.label}</span>
                           </span>
-                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400 shrink-0">
-                            {count}
-                          </span>
+                          {isPresetLocked ? (
+                            <span className="inline-flex items-center gap-0.5 text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-amber-300 shrink-0">
+                              <Lock className="w-2.5 h-2.5" />
+                              PRO
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400 shrink-0">
+                              {count}
+                            </span>
+                          )}
                         </button>
                       );
                     })}

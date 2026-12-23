@@ -19,6 +19,8 @@ import FormulaCard from "../components/vault/FormulaCard";
 import { db } from "../services/firebase";
 import { collection, getDocs, limit, query } from "firebase/firestore";
 import { cacheService } from "../services/cacheService";
+import { useSubscription } from "../context/SubscriptionContext";
+import { Crown } from "lucide-react";
 
 const FORMULA_CATEGORIES = [
   { id: "all", label: "সকল সূত্র" },
@@ -29,6 +31,7 @@ const FORMULA_CATEGORIES = [
 ];
 
 export default function Vault() {
+  const { isPro, freeLimits, openUpgradeModal } = useSubscription();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get("tab") || "reactions";
   const [activeTab, setActiveTab] = useState(initialTab); // reactions | periodic | formulas
@@ -451,7 +454,36 @@ export default function Vault() {
                   </p>
                 </div>
               ) : (
-                <ReactionFlipCard cards={filteredReactions} hideControls />
+                <div className="space-y-4">
+                  <ReactionFlipCard
+                    cards={
+                      isPro
+                        ? filteredReactions
+                        : filteredReactions.slice(0, freeLimits?.vaultCardsLimit ?? 10)
+                    }
+                    hideControls
+                  />
+                  {!isPro && filteredReactions.length > (freeLimits?.vaultCardsLimit ?? 10) && (
+                    <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <p className="text-xs font-bold text-amber-200 flex items-center gap-2">
+                        <Crown className="w-4 h-4 text-amber-400 shrink-0" />
+                        ফ্রি প্ল্যানে প্রথম {freeLimits?.vaultCardsLimit ?? 10}টি বিক্রিয়া কার্ড খোলা আছে (মোট {filteredReactions.length}টি)।
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openUpgradeModal({
+                            featureName: "সম্পূর্ণ বিক্রিয়া ভল্ট",
+                            reason: `সব ${filteredReactions.length}টি নেম রিঅ্যাকশন ফ্লিপকার্ড আনলক করতে ChemChamp PRO নিন।`,
+                          })
+                        }
+                        className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white preserve-white font-black text-xs shrink-0 cursor-pointer shadow-sm"
+                      >
+                        সব আনলক করুন
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
             </motion.div>
           )}
@@ -515,7 +547,36 @@ export default function Vault() {
                   </p>
                 </div>
               ) : (
-                <FormulaCard formulas={filteredFormulas} hideSearch />
+                <div className="space-y-4">
+                  <FormulaCard
+                    formulas={
+                      isPro
+                        ? filteredFormulas
+                        : filteredFormulas.slice(0, freeLimits?.vaultCardsLimit ?? 10)
+                    }
+                    hideSearch
+                  />
+                  {!isPro && filteredFormulas.length > (freeLimits?.vaultCardsLimit ?? 10) && (
+                    <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <p className="text-xs font-bold text-amber-200 flex items-center gap-2">
+                        <Crown className="w-4 h-4 text-amber-400 shrink-0" />
+                        ফ্রি প্ল্যানে প্রথম {freeLimits?.vaultCardsLimit ?? 10}টি সূত্র খোলা আছে (মোট {filteredFormulas.length}টি)।
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openUpgradeModal({
+                            featureName: "সম্পূর্ণ ফর্মুলা ব্যাংক",
+                            reason: `সব ${filteredFormulas.length}টি গাণিতিক সূত্র ও শর্টকাট আনলক করতে ChemChamp PRO নিন।`,
+                          })
+                        }
+                        className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white preserve-white font-black text-xs shrink-0 cursor-pointer shadow-sm"
+                      >
+                        সব আনলক করুন
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
             </motion.div>
           )}

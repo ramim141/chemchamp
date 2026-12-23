@@ -30,6 +30,7 @@ import {
   Stethoscope,
   ChevronDown,
   X,
+  Lock,
 } from "lucide-react";
 import MockExamCard from "../components/exams/MockExamCard";
 import BossFightArena from "../components/exams/BossFightArena";
@@ -45,6 +46,7 @@ import { examHistoryService } from "../services/examHistoryService";
 import { cacheService } from "../services/cacheService";
 import { getExamBadgeStyle } from "../utils/examTagUtils";
 import { useAuth } from "../context/AuthContext";
+import { useSubscription } from "../context/SubscriptionContext";
 import { db } from "../services/firebase";
 import { collection, getDocs, limit, query } from "firebase/firestore";
 
@@ -154,6 +156,7 @@ function getDynamicBossMeta(chapterTitle = "") {
 
 export default function Exams() {
   const { user } = useAuth();
+  const { isPro, freeLimits, canUseFeature, openUpgradeModal } = useSubscription();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get("tab") || "tests";
   const [activeTab, setActiveTab] = useState(initialTab); // tests | cq | boss | mistakes
@@ -273,7 +276,26 @@ export default function Exams() {
     refreshAllData();
   }, [user?.uid]);
 
+  // Prevent URL bypass (e.g. /exams?tab=boss) for non-PRO users
+  useEffect(() => {
+    if (activeTab === "boss" && !canUseFeature("bossFight")) {
+      setActiveTab("tests");
+      setSearchParams({ tab: "tests" }, { replace: true });
+      openUpgradeModal({
+        featureName: "চ্যাপ্টার বস ফাইট (Boss Fight)",
+        reason: "অধ্যায়ভিত্তিক বস ফাইট চ্যালেঞ্জ শুধুমাত্র ChemChamp PRO শিক্ষার্থীদের জন্য।",
+      });
+    }
+  }, [activeTab, canUseFeature, openUpgradeModal, setSearchParams]);
+
   const handleTabChange = (tab) => {
+    if (tab === "boss" && !canUseFeature("bossFight")) {
+      openUpgradeModal({
+        featureName: "চ্যাপ্টার বস ফাইট (Boss Fight)",
+        reason: "অধ্যায়ভিত্তিক বস ফাইট চ্যালেঞ্জ শুধুমাত্র ChemChamp PRO শিক্ষার্থীদের জন্য।",
+      });
+      return;
+    }
     setActiveTab(tab);
     setSearchParams({ tab });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -384,6 +406,15 @@ export default function Exams() {
 
   // Handle start admin mock exam
   const handleStartExam = (exam) => {
+    const examIndex = filteredExams.findIndex((e) => e.id === exam.id);
+    if (!isPro && examIndex >= (freeLimits?.mockExamLimit ?? 1)) {
+      openUpgradeModal({
+        featureName: exam.title || "PRO মডেল টেস্ট",
+        reason: `ফ্রি প্ল্যানে প্রথম ${freeLimits?.mockExamLimit ?? 1}টি মডেল টেস্ট ফ্রি দেওয়া যায়। আনলিমিটেড OMR মক টেস্ট দিতে PRO আনলক করুন।`,
+      });
+      return;
+    }
+
     let questions = Array.isArray(exam.questions) ? exam.questions : [];
 
     if (questions.length === 0 && exam.chapterId) {
@@ -411,6 +442,14 @@ export default function Exams() {
 
   // Handle start custom exam (Pulls real MCQs from database)
   const handleStartCustomExam = ({ paper, chapterId, target, questionCount, durationMinutes, title }) => {
+    if (!canUseFeature("customExam")) {
+      setIsCustomExamOpen(false);
+      openUpgradeModal({
+        featureName: "কাস্টম এক্সাম বিল্ডার",
+        reason: "নিজের পছন্দমতো অধ্যায় ও সময় বেছে কাস্টম এক্সাম তৈরি করতে ChemChamp PRO আনলক করুন।",
+      });
+      return;
+    }
     setIsCustomExamOpen(false);
 
     let pool = [...mcqPool];
@@ -816,9 +855,16 @@ export default function Exams() {
             </span>
             <span className="sm:hidden leading-none">বস ফাইট</span>
             <span className="hidden sm:inline">অধ্যায় বস ফাইট</span>
-            <span className="hidden sm:inline-flex px-1.5 py-0.2 rounded-md text-[10px] bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono">
-              {databaseChapterBosses.length}
-            </span>
+            {!canUseFeature("bossFight") ? (
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[9px] font-black bg-amber-500/15 text-amber-300 border border-amber-500/35">
+                <Lock className="w-2.5 h-2.5" />
+                PRO
+              </span>
+            ) : (
+              <span className="hidden sm:inline-flex px-1.5 py-0.2 rounded-md text-[10px] bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono">
+                {databaseChapterBosses.length}
+              </span>
+            )}
           </button>
 
           <button
@@ -944,8 +990,13 @@ export default function Exams() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {filteredExams.map((exam) => (
-                    <MockExamCard key={exam.id} exam={exam} onStart={handleStartExam} />
+                  {filteredExams.map((exam, examIdx) => (
+                    <MockExamCard
+                      key={exam.id}
+                      exam={exam}
+                      onStart={handleStartExam}
+                      isLocked={!isPro && examIdx >= (freeLimits?.mockExamLimit ?? 1)}
+                    />
                   ))}
                 </div>
               )}

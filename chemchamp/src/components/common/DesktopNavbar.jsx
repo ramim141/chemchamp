@@ -20,8 +20,10 @@ import {
   Box,
   FlaskConical,
   FileQuestion,
+  Crown,
 } from "lucide-react";
 import { useAuth, getRpgRankInfo } from "../../context/AuthContext";
+import { useSubscription } from "../../context/SubscriptionContext";
 import ThemeToggle from "./ThemeToggle";
 import BrandLogo, { BrandMark } from "./BrandLogo";
 import { soundService } from "../../services/soundService";
@@ -31,6 +33,7 @@ const GlobalSearchModal = lazy(() => import("./GlobalSearchModal"));
 
 export default function DesktopNavbar() {
   const { user, profile, logout } = useAuth();
+  const { isPaidPro, isTrial, daysLeft, isPreviewFreeMode, togglePreviewFreeMode } = useSubscription();
   const navigate = useNavigate();
   const location = useLocation();
   const isAdmin = profile?.role === "admin";
@@ -44,6 +47,7 @@ export default function DesktopNavbar() {
     "/3d-lab": "৩ডি ল্যাব",
     "/leaderboard": "লিডারবোর্ড",
     "/profile": "আমার প্রোফাইল",
+    "/pricing": "ChemChamp PRO",
   };
   const currentMobileTitle = mobilePageTitles[location.pathname] || null;
   const streak = profile?.streakCount || profile?.gamification?.streakCount || 1;
@@ -250,6 +254,20 @@ export default function DesktopNavbar() {
                       <span>আমার প্রোফাইল</span>
                     </Link>
 
+                    <Link
+                      to="/pricing"
+                      onClick={() => {
+                        soundService.playClick();
+                        setShowMobileMenu(false);
+                      }}
+                      className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-amber-300 hover:bg-amber-500/10 transition-colors"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Crown className="w-4 h-4 text-amber-400" />
+                        <span>{isPaidPro ? "আমার PRO সাবস্ক্রিপশন" : "ChemChamp PRO নিন"}</span>
+                      </span>
+                    </Link>
+
                     {isAdmin && (
                       <Link
                         to="/admin"
@@ -288,14 +306,14 @@ export default function DesktopNavbar() {
 
       {/* 2. Desktop Premium Top Navbar */}
       <header className="desktop-navbar-container hidden md:block sticky top-0 z-40 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 lg:gap-6">
+        <div className="max-w-[1440px] mx-auto px-3 lg:px-5 h-16 flex items-center justify-between gap-2 lg:gap-4 min-w-0">
           {/* Left: Logo & Brand */}
           <Link to="/dashboard" className="shrink-0">
-            <BrandLogo size="md" badge="PRO" />
+            <BrandLogo size="md" badge={isPaidPro ? "PRO" : ""} />
           </Link>
 
-          {/* Center Navigation Links - Guaranteed Space & Zero Overlap */}
-          <nav className="flex items-center gap-1 bg-slate-900/60 p-1.5 rounded-full border border-slate-800/80 shrink-0 shadow-inner shadow-black/20">
+          {/* Center Navigation Links - Balanced & Zero Overflow */}
+          <nav className="flex items-center gap-0.5 lg:gap-1 bg-slate-900/60 p-1 rounded-full border border-slate-800/80 min-w-0 overflow-x-auto no-scrollbar shadow-inner shadow-black/20">
             {navLinks.map((item) => {
               const Icon = item.icon;
               return (
@@ -303,87 +321,69 @@ export default function DesktopNavbar() {
                   key={item.to}
                   to={item.to}
                   className={({ isActive }) =>
-                    `px-3 lg:px-3.5 xl:px-4 py-1.5 rounded-full text-xs lg:text-[13px] font-medium flex items-center gap-1.5 xl:gap-2 whitespace-nowrap border transition-colors duration-150 select-none ${
+                    `px-2.5 lg:px-3 xl:px-3.5 py-1.5 rounded-full text-xs lg:text-[13px] font-medium flex items-center gap-1.5 whitespace-nowrap border transition-colors duration-150 select-none shrink-0 ${
                       isActive
                         ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.12)]"
                         : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border-transparent"
                     }`
                   }
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon className="w-3.5 h-3.5 lg:w-4 lg:h-4 shrink-0" />
                   <span>{item.label}</span>
                 </NavLink>
               );
             })}
           </nav>
 
-          {/* Right Action Cluster - Compact & Harmonious Circles (No Overlap) */}
+          {/* Right Action Cluster - Clean, Compact & Guaranteed Inside Viewport */}
           <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
-            {/* Quick Search Button (Cmd+K) - Compact Circle Icon */}
+            {/* Quick Search Button (Cmd+K) */}
             <button
               type="button"
               onClick={() => {
                 soundService.playClick();
                 setShowSearch(true);
               }}
-              className="w-8 h-8 rounded-full bg-slate-900/80 border border-slate-800 text-slate-400 hover:text-emerald-400 hover:border-slate-700 flex items-center justify-center transition-colors shrink-0"
+              className="w-8 h-8 rounded-full bg-slate-900/80 border border-slate-800 text-slate-400 hover:text-emerald-400 hover:border-slate-700 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               title="কুইক স্পটলাইট সার্চ (Ctrl+K বা Cmd+K)"
             >
               <Search className="w-4 h-4 text-emerald-400 shrink-0" />
             </button>
 
+            {/* PRO / Upgrade CTA (Hidden if already paid PRO since BrandLogo displays PRO) */}
+            {!isPaidPro && (
+              <Link
+                to="/pricing"
+                onClick={() => soundService.playClick()}
+                className="flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-full text-xs font-black transition-all shrink-0 whitespace-nowrap bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white preserve-white shadow-sm shadow-emerald-500/25"
+                title={isTrial ? `ফ্রি ট্রায়াল চলছে (${daysLeft} দিন বাকি)` : "ChemChamp PRO আনলক করুন"}
+              >
+                <Crown className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden xl:inline">
+                  {isTrial ? `ট্রায়াল (${daysLeft}দি)` : "PRO নিন"}
+                </span>
+                <span className="xl:hidden">PRO</span>
+              </Link>
+            )}
+
             {/* Streak Counter Pill */}
             <div
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/25 text-amber-300 text-xs font-bold font-mono shadow-sm shrink-0 whitespace-nowrap"
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-400 text-xs font-bold font-mono shrink-0 whitespace-nowrap"
               title={`আপনার বর্তমান স্ট্রিক ${streak} দিন`}
             >
-              <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400 animate-pulse shrink-0" />
-              <span>{streak} দিন</span>
+              <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
+              <span>{streak}</span>
+              <span className="hidden xl:inline">দিন</span>
             </div>
 
-            {/* Sound Toggle */}
+            {/* Theme Toggle */}
             <ThemeToggle />
 
-            <button
-              type="button"
-              onClick={handleToggleSound}
-              title={soundEnabled ? "সাউন্ড বন্ধ করুন" : "সাউন্ড চালু করুন"}
-              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors shrink-0 ${
-                soundEnabled
-                  ? "bg-slate-900/80 border-slate-800 text-emerald-400 hover:border-emerald-500/40"
-                  : "bg-slate-900/40 border-slate-800/80 text-slate-500 hover:text-slate-300"
-              }`}
-            >
-              {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-            </button>
-
-            {/* Notification Bell */}
-            <button
-              type="button"
-              onClick={handleToggleNotif}
-              title={
-                notifPermission === "granted"
-                  ? "ডেইলি স্টাডি রিমাইন্ডার সক্রিয় আছে"
-                  : "স্টাডি ও স্ট্রিক পুশ নোটিফিকেশন চালু করুন"
-              }
-              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors shrink-0 ${
-                notifPermission === "granted"
-                  ? "bg-amber-500/10 border-amber-500/30 text-amber-400"
-                  : "bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white"
-              }`}
-            >
-              {notifPermission === "granted" ? (
-                <BellRing className="w-4 h-4" />
-              ) : (
-                <Bell className="w-4 h-4" />
-              )}
-            </button>
-
-            {/* Admin Quick Icon (if Admin) */}
+            {/* Admin Quick Icon (only on xl+ to keep bar spacious; always available in profile menu) */}
             {isAdmin && (
               <Link
                 to="/admin"
-                className="w-8 h-8 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 hover:bg-amber-500/20 flex items-center justify-center transition-colors shrink-0"
+                className="hidden xl:flex w-8 h-8 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 hover:bg-amber-500/20 items-center justify-center transition-colors shrink-0"
                 title="অ্যাডমিন স্টুডিও"
               >
                 <ShieldCheck className="w-4 h-4" />
@@ -466,15 +466,79 @@ export default function DesktopNavbar() {
                       <span>আমার প্রোফাইল ও স্ট্যাটস</span>
                     </Link>
 
-                    {isAdmin && (
-                      <Link
-                        to="/admin"
-                        onClick={() => setShowUserMenu(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-amber-300 hover:bg-amber-500/10 transition-all"
+                    <Link
+                      to="/pricing"
+                      onClick={() => setShowUserMenu(false)}
+                      className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-amber-300 hover:bg-amber-500/10 transition-all"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Crown className="w-4 h-4 text-amber-400" />
+                        <span>{isPaidPro ? "আমার PRO সাবস্ক্রিপশন" : "ChemChamp PRO নিন"}</span>
+                      </span>
+                      {isPaidPro && (
+                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
+                          ACTIVE
+                        </span>
+                      )}
+                    </Link>
+
+                    <div className="grid grid-cols-2 gap-1 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={handleToggleSound}
+                        className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800 text-[11px] text-slate-300 hover:text-white transition cursor-pointer"
                       >
-                        <ShieldCheck className="w-4 h-4 text-amber-400" />
-                        <span>অ্যাডমিন স্টুডিও</span>
-                      </Link>
+                        {soundEnabled ? (
+                          <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
+                        ) : (
+                          <VolumeX className="w-3.5 h-3.5 text-slate-500" />
+                        )}
+                        <span>{soundEnabled ? "সাউন্ড চালু" : "মিউট"}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleToggleNotif}
+                        className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800 text-[11px] text-slate-300 hover:text-white transition cursor-pointer"
+                      >
+                        {notifPermission === "granted" ? (
+                          <BellRing className="w-3.5 h-3.5 text-amber-400" />
+                        ) : (
+                          <Bell className="w-3.5 h-3.5 text-slate-400" />
+                        )}
+                        <span>রিমাইন্ডার</span>
+                      </button>
+                    </div>
+
+                    {isAdmin && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundService.playClick();
+                            togglePreviewFreeMode();
+                          }}
+                          className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                            isPreviewFreeMode
+                              ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                              : "text-slate-300 hover:bg-slate-800/80"
+                          }`}
+                        >
+                          <span>👁️ ফ্রি ইউজার ভিউ প্রিভিউ</span>
+                          <span className="text-[10px] font-black uppercase">
+                            {isPreviewFreeMode ? "ON" : "OFF"}
+                          </span>
+                        </button>
+
+                        <Link
+                          to="/admin"
+                          onClick={() => setShowUserMenu(false)}
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-amber-300 hover:bg-amber-500/10 transition-all"
+                        >
+                          <ShieldCheck className="w-4 h-4 text-amber-400" />
+                          <span>অ্যাডমিন স্টুডিও</span>
+                        </Link>
+                      </>
                     )}
                   </div>
 

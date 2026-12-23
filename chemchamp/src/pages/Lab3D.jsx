@@ -22,6 +22,7 @@ import {
   FolderOpen,
   SlidersHorizontal,
   X,
+  Lock,
 } from "lucide-react";
 import Seo from "../components/common/Seo";
 import Molecule3DCanvas from "../components/lab3d/Molecule3DCanvas";
@@ -45,8 +46,10 @@ import {
   getModelPaperMeta,
 } from "../data/chemistry3dModels";
 import { soundService } from "../services/soundService";
+import { useSubscription } from "../context/SubscriptionContext";
 
 export default function Lab3D() {
+  const { isPro, freeLimits, openUpgradeModal } = useSubscription();
   const [selectedPaper, setSelectedPaper] = useState("all"); // "all" | "paper1" | "paper2"
   const [selectedChapter, setSelectedChapter] = useState("all"); // "all" | "p1-ch2" | ...
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -236,6 +239,15 @@ export default function Lab3D() {
 
   const handleSelectModel = (modelId, shouldScroll = false) => {
     soundService.playClick();
+    const globalIdx = CHEMISTRY_3D_MODELS.findIndex((m) => m.id === modelId);
+    if (!isPro && globalIdx >= (freeLimits?.lab3dModelsLimit ?? 3)) {
+      const targetModel = CHEMISTRY_3D_MODELS[globalIdx];
+      openUpgradeModal({
+        featureName: targetModel?.title || "৩ডি কেমিস্ট্রি ল্যাব মডেল",
+        reason: `ফ্রি প্ল্যানে প্রথম ${freeLimits?.lab3dModelsLimit ?? 3}টি ৩ডি মডেল খোলা থাকে। সব ইন্টারেক্টিভ ৩ডি সিমুলেশন দেখতে PRO আনলক করুন।`,
+      });
+      return;
+    }
     setSelectedId(modelId);
     setZoom(1);
     if (shouldScroll && stageRef.current && window.innerWidth < 1024) {
@@ -979,30 +991,42 @@ export default function Lab3D() {
           <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1 snap-x">
             {filteredModels.map((item) => {
               const isSelected = item.id === activeModel.id;
+              const globalIdx = CHEMISTRY_3D_MODELS.findIndex((m) => m.id === item.id);
+              const isModelLocked = !isPro && globalIdx >= (freeLimits?.lab3dModelsLimit ?? 3);
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectModel(item.id, false)}
                   className={`snap-start shrink-0 px-3 py-2 rounded-xl text-left transition-all active:scale-95 flex items-center gap-2 cursor-pointer ${
-                    isSelected
+                    isModelLocked
+                      ? "bg-slate-900/50 border border-amber-500/20 text-slate-400 hover:border-amber-500/45"
+                      : isSelected
                       ? "bg-emerald-500/20 ring-1 ring-emerald-400/70 text-white"
                       : "bg-slate-900/70 text-slate-300 hover:bg-slate-900"
                   }`}
                 >
                   <span
-                    className={`text-[10px] font-mono font-black px-1.5 py-0.5 rounded-md ${
-                      isSelected ? "bg-emerald-500 text-slate-950" : "bg-slate-950/70 text-slate-400"
+                    className={`text-[10px] font-mono font-black px-1.5 py-0.5 rounded-md flex items-center gap-0.5 ${
+                      isModelLocked
+                        ? "bg-amber-500/15 text-amber-300"
+                        : isSelected
+                        ? "bg-emerald-500 text-slate-950"
+                        : "bg-slate-950/70 text-slate-400"
                     }`}
                   >
-                    #{item.number}
+                    {isModelLocked ? <Lock className="w-2.5 h-2.5" /> : `#${item.number}`}
                   </span>
                   <div className="min-w-0 max-w-[125px]">
                     <span className="text-[11.5px] font-bold block truncate leading-tight">
                       {item.title}
                     </span>
-                    <span className="text-[10px] font-mono text-emerald-400 block truncate leading-tight">
-                      {item.formula}
+                    <span
+                      className={`text-[10px] font-mono block truncate leading-tight ${
+                        isModelLocked ? "text-amber-400 font-bold" : "text-emerald-400"
+                      }`}
+                    >
+                      {isModelLocked ? "PRO লকড" : item.formula}
                     </span>
                   </div>
                 </button>

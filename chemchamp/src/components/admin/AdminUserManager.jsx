@@ -32,8 +32,15 @@ import {
   updateDoc,
   deleteDoc,
   serverTimestamp,
+  Timestamp,
 } from "firebase/firestore";
 import { soundService } from "../../services/soundService";
+import { logAdminAction } from "../../services/adminAuditService";
+import {
+  isUserActivePro,
+  getUserProBadgeMeta,
+  computeStackedExpiryDate,
+} from "../../utils/subscriptionHelpers";
 
 export default function AdminUserManager() {
   const [users, setUsers] = useState([]);
@@ -126,23 +133,69 @@ export default function AdminUserManager() {
     fetchUsers();
   }, []);
 
-  // 2. Toggle PRO Status
-  const handleTogglePro = async (userObj) => {
+  // 2. Grant / Extend / Revoke PRO with duration & Audit Logging
+  const [proModalUser, setProModalUser] = useState(null);
+
+  const handleSetProDuration = async (userObj, durationDays) => {
     soundService.playClick();
-    const newPro = !userObj.isPro;
-    // Optimistic UI
+    setProModalUser(null);
+
+    const isRevoke = durationDays === 0;
+    const isLifetime = durationDays === -1;
+    const nextExpiryDate =
+      !isRevoke && !isLifetime ? computeStackedExpiryDate(userObj, durationDays) : null;
+
+    const planLabel = isRevoke
+      ? "Free"
+      : isLifetime
+      ? "Admin Lifetime PRO"
+      : `Admin PRO (${durationDays} দিন)`;
+
+    const optimisticPatch = isRevoke
+      ? { isPro: false, proExpiresAt: null, proPlanName: "Free", proPlanId: "free" }
+      : {
+          isPro: true,
+          proExpiresAt: nextExpiryDate ? nextExpiryDate.getTime() : null,
+          proPlanName: planLabel,
+          proPlanId: isLifetime ? "lifetime" : `admin_${durationDays}d`,
+        };
+
     setUsers((prev) =>
-      prev.map((u) => (u.id === userObj.id ? { ...u, isPro: newPro } : u))
+      prev.map((u) => (u.id === userObj.id ? { ...u, ...optimisticPatch } : u))
     );
-    showNotification(`${userObj.name || userObj.email}-এর PRO স্ট্যাটাস ${newPro ? "সক্রিয়" : "নিষ্ক্রিয়"} করা হয়েছে!`);
+
+    showNotification(
+      isRevoke
+        ? `${userObj.name || userObj.email}-এর PRO অ্যাক্সেস বাতিল করা হয়েছে!`
+        : `${userObj.name || userObj.email}-কে ${planLabel} দেওয়া হয়েছে!`
+    );
 
     try {
-      await updateDoc(doc(db, "users", userObj.id), {
-        isPro: newPro,
-        proUpdatedAt: serverTimestamp(),
-      });
+      const firestorePayload = isRevoke
+        ? {
+            isPro: false,
+            proExpiresAt: null,
+            proPlanName: "Free",
+            proPlanId: "free",
+            proUpdatedAt: serverTimestamp(),
+          }
+        : {
+            isPro: true,
+            proExpiresAt: nextExpiryDate ? Timestamp.fromDate(nextExpiryDate) : null,
+            proPlanName: planLabel,
+            proPlanId: isLifetime ? "lifetime" : `admin_${durationDays}d`,
+            proUpdatedAt: serverTimestamp(),
+          };
+
+      await updateDoc(doc(db, "users", userObj.id), firestorePayload);
+      await logAdminAction(
+        isRevoke ? "USER_PRO_REVOKED" : "USER_PRO_GRANTED",
+        userObj.email || userObj.id,
+        planLabel
+      );
     } catch (err) {
       console.warn("Could not update PRO status:", err);
+      fetchUsers();
     }
   };
 
@@ -206,7 +259,7 @@ export default function AdminUserManager() {
 
       const matchPro =
         proFilter === "all" ||
-        (proFilter === "pro" ? Boolean(u.isPro) : !u.isPro);
+        (proFilter === "pro" ? isUserActivePro(u) : !isUserActivePro(u));
 
       const matchRole =
         roleFilter === "all" || (u.role || "student") === roleFilter;
@@ -217,7 +270,7 @@ export default function AdminUserManager() {
 
   // Aggregate Stats
   const totalStudents = users.length;
-  const proStudents = users.filter((u) => u.isPro).length;
+  const proStudents = users.filter((u) => isUserActivePro(u)).length;
   const bannedCount = users.filter((u) => u.isBanned).length;
 
   return (
@@ -458,20 +511,27 @@ export default function AdminUserManager() {
                         </div>
                       </td>
 
-                      {/* PRO Toggle */}
+                      {/* PRO Status & Duration Grant/Revoke Control */}
                       <td className="py-3.5 px-4">
-                        <button
-                          type="button"
-                          onClick={() => handleTogglePro(u)}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 border cursor-pointer ${
-                            u.isPro
-                              ? "bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30"
-                              : "bg-slate-800/80 text-slate-400 border-slate-700 hover:text-white"
-                          }`}
-                        >
-                          <Crown className="w-3 h-3" />
-                          <span>{u.isPro ? "PRO Active" : "Free User"}</span>
-                        </button>
+                        {(() => {
+                          const proMeta = getUserProBadgeMeta(u);
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => setProModalUser(u)}
+                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 border cursor-pointer whitespace-nowrap ${
+                                proMeta.state === "active"
+                                  ? "bg-amber-500/15 text-amber-400 border-amber-500/40 hover:bg-amber-500/25"
+                                  : proMeta.state === "expired"
+                                  ? "bg-rose-500/15 text-rose-400 border-rose-500/35 hover:bg-rose-500/25"
+                                  : "bg-slate-800/80 text-slate-400 border-slate-700 hover:text-white"
+                              }`}
+                            >
+                              <Crown className="w-3 h-3" />
+                              <span>{proMeta.label}</span>
+                            </button>
+                          );
+                        })()}
                       </td>
 
                       {/* Role Dropdown */}
@@ -527,6 +587,77 @@ export default function AdminUserManager() {
           </table>
         </div>
       </div>
+
+      {/* PRO Duration Grant / Revoke Modal (Never clips inside table overflow) */}
+      {proModalUser && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setProModalUser(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-800 p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-black text-white flex items-center gap-1.5">
+                  <Crown className="w-4 h-4 text-amber-400" />
+                  PRO সাবস্ক্রিপশন ম্যানেজ করুন
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5 truncate">
+                  {proModalUser.name || proModalUser.email}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProModalUser(null)}
+                className="p-1 rounded-lg hover:bg-slate-800 text-slate-400"
+              >
+                <XCircle className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => handleSetProDuration(proModalUser, 30)}
+                className="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-400 cursor-pointer"
+              >
+                +৩০ দিন PRO
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetProDuration(proModalUser, 180)}
+                className="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-400 cursor-pointer"
+              >
+                +৬ মাস (১৮০ দিন)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetProDuration(proModalUser, 365)}
+                className="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-400 cursor-pointer"
+              >
+                +১ বছর (৩৬৫ দিন)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetProDuration(proModalUser, -1)}
+                className="py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-400 cursor-pointer"
+              >
+                ★ Lifetime PRO
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleSetProDuration(proModalUser, 0)}
+              className="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-400 text-xs font-black cursor-pointer"
+            >
+              × PRO অ্যাক্সেস বাতিল করুন (Free User)
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ৪. ইউজার ডিটেইলস মডাল */}
       {selectedUser && (

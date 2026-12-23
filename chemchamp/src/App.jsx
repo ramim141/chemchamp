@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
+import { SubscriptionProvider } from "./context/SubscriptionContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ProtectedRoute, AdminRoute } from "./components/common/ProtectedRoute";
 import BottomNav from "./components/common/BottomNav";
 import DesktopNavbar from "./components/common/DesktopNavbar";
 import FloatingDoubtButton from "./components/common/FloatingDoubtButton";
+import UpgradeModal from "./components/common/UpgradeModal";
 import ScrollToTop from "./components/common/ScrollToTop";
 import { RouteSkeleton, PageSkeletonByPath } from "./components/common/SkeletonLoader";
 
@@ -27,6 +29,7 @@ const Vault = lazy(() => import("./pages/Vault"));
 const Lab3D = lazy(() => import("./pages/Lab3D"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Profile = lazy(() => import("./pages/Profile"));
+const Pricing = lazy(() => import("./pages/Pricing"));
 
 // লেজি-লোড: অ্যাডমিন লেআউট ও মডিউলসমূহ (সাধারণ ব্যবহারকারীদের থেকে সম্পূর্ণ আলাদা চাঙ্কে)
 const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
@@ -45,6 +48,7 @@ const AdminExamResultsManager = lazy(() => import("./components/admin/AdminExamR
 const AdminContentHealth = lazy(() => import("./components/admin/AdminContentHealth"));
 const AdminQuestionReports = lazy(() => import("./components/admin/AdminQuestionReports"));
 const AdminCouponManager = lazy(() => import("./components/admin/AdminCouponManager"));
+const AdminSubscriptionManager = lazy(() => import("./components/admin/AdminSubscriptionManager"));
 const AdminAnalyticsHub = lazy(() => import("./components/admin/AdminAnalyticsHub"));
 const AdminBackupAudit = lazy(() => import("./components/admin/AdminBackupAudit"));
 
@@ -156,9 +160,11 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
+        <SubscriptionProvider>
         <BrowserRouter>
         {/* Route smooth auto scroll-to-top */}
         <ScrollToTop />
+        <UpgradeModal />
 
         <Suspense fallback={<RouteLoader />}>
           <Routes>
@@ -180,6 +186,7 @@ export default function App() {
                 <Route path="/3d-lab" element={<></>} />
                 <Route path="/profile" element={<></>} />
                 <Route path="/leaderboard" element={<></>} />
+                <Route path="/pricing" element={<Pricing />} />
               </Route>
             </Route>
 
@@ -200,7 +207,8 @@ export default function App() {
                 <Route path="doubts" element={<AdminDoubtDesk />} />
                 <Route path="content-health" element={<AdminContentHealth />} />
                 <Route path="reports" element={<AdminQuestionReports />} />
-                <Route path="coupons" element={<AdminCouponManager />} />
+                <Route path="coupons" element={<Navigate to="/admin/subscriptions?tab=coupons" replace />} />
+                <Route path="subscriptions" element={<AdminSubscriptionManager />} />
                 <Route path="analytics" element={<AdminAnalyticsHub />} />
                 <Route path="backup-audit" element={<AdminBackupAudit />} />
                 <Route path="media" element={<ImgBBUploader />} />
@@ -212,6 +220,7 @@ export default function App() {
           </Routes>
         </Suspense>
       </BrowserRouter>
+      </SubscriptionProvider>
     </AuthProvider>
     </ThemeProvider>
   );

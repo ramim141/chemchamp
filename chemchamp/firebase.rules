@@ -65,7 +65,9 @@ service cloud.firestore {
           'isPro',
           'isBanned',
           'banReason',
-          'proExpiresAt'
+          'proExpiresAt',
+          'proPlanId',
+          'proPlanName'
         ])
       );
       allow delete: if isAdmin();
@@ -129,6 +131,15 @@ service cloud.firestore {
     match /coupons/{couponId} {
       allow read: if isAuthenticated();
       allow write: if isAdmin();
+    }
+
+    // সাবস্ক্রিপশন পেমেন্ট রিকোয়েস্ট (স্টুডেন্ট নিজের pending রিকোয়েস্ট তৈরি ও দেখতে পারবে, অ্যাপ্রুভ/রিজেক্ট শুধু অ্যাডমিন)
+    match /paymentRequests/{requestId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.uid == request.auth.uid);
+      allow create: if isAuthenticated() &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
     }
 
     // অ্যাডমিন অ্যাক্টিভিটি অডিট লগ (অপরিবর্তনীয়)

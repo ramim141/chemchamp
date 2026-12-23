@@ -32,6 +32,7 @@ import {
   Activity,
   Flag,
   Ticket,
+  Crown,
   LineChart,
   Database,
 } from "lucide-react";
@@ -70,6 +71,12 @@ const PRIMARY_NAV_ITEMS = [
     keywords: "doubts ask teacher reply ডাউট প্রশ্ন",
     icon: HelpCircle,
   },
+  {
+    to: "/admin/subscriptions",
+    label: "সাবস্ক্রিপশন হাব",
+    keywords: "subscription pro free tier limit pricing bkash nagad coupons promo code discount সাবস্ক্রিপশন ফ্রি লিমিট পেমেন্ট কুপন প্রোমো",
+    icon: Crown,
+  },
 ];
 
 const SECONDARY_NAV_ITEMS = [
@@ -84,12 +91,6 @@ const SECONDARY_NAV_ITEMS = [
     label: "প্রশ্ন রিপোর্ট ইনবক্স",
     keywords: "reports bug typo flag wrong answer রিপোর্ট ভুল",
     icon: Flag,
-  },
-  {
-    to: "/admin/coupons",
-    label: "কুপন ও PRO কোড",
-    keywords: "coupons promo code discount pro কুপন প্রোমো",
-    icon: Ticket,
   },
   {
     to: "/admin/analytics",
