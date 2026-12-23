@@ -16,7 +16,7 @@ import {
   Award,
   RotateCcw,
 } from "lucide-react";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, query, limit } from "firebase/firestore";
 import { db } from "../services/firebase";
 import { cacheService } from "../services/cacheService";
 import { soundService } from "../services/soundService";
@@ -70,7 +70,7 @@ export default function QuestionBank() {
           const [chSnap, tSnap, qSnap] = await Promise.all([
             getDocs(collection(db, "chapters")),
             getDocs(collection(db, "topics")),
-            getDocs(collection(db, "questions")),
+            getDocs(query(collection(db, "questions"), limit(250))),
           ]);
 
           const loadedChapters = chSnap.docs
@@ -92,7 +92,7 @@ export default function QuestionBank() {
             questions: loadedQuestions,
           };
         },
-        10 * 60 * 1000
+        60 * 60 * 1000
       );
 
       setChapters(data?.chapters || []);

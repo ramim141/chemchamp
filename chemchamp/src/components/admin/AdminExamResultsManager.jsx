@@ -18,7 +18,8 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import { db } from "../../services/firebase";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, query, limit } from "firebase/firestore";
+import { cacheService } from "../../services/cacheService";
 import { soundService } from "../../services/soundService";
 
 export default function AdminExamResultsManager() {
@@ -28,23 +29,34 @@ export default function AdminExamResultsManager() {
   const [searchQuery, setSearchQuery] = useState("");
   const [cheatFilterOnly, setCheatFilterOnly] = useState(false);
 
-  // 1. Fetch live exam attempts from Firestore
-  const fetchAttempts = async () => {
+  // 1. Fetch live exam attempts from Firestore (Capped + 5-min cache)
+  const fetchAttempts = async (forceRefresh = false) => {
     setLoading(true);
     try {
-      const snap = await getDocs(collection(db, "examAttempts"));
-      const list = snap.docs.map((d) => ({
-        id: d.id,
-        ...d.data(),
-      }));
+      const fetcher = async () => {
+        const snap = await getDocs(query(collection(db, "examAttempts"), limit(150)));
+        const list = snap.docs.map((d) => ({
+          id: d.id,
+          ...d.data(),
+        }));
 
-      // Sort by score descending, then time taken ascending
-      list.sort((a, b) => {
-        if ((b.finalScore || 0) !== (a.finalScore || 0)) {
-          return (b.finalScore || 0) - (a.finalScore || 0);
-        }
-        return (a.timeTakenSeconds || 0) - (b.timeTakenSeconds || 0);
-      });
+        // Sort by score descending, then time taken ascending
+        list.sort((a, b) => {
+          if ((b.finalScore || 0) !== (a.finalScore || 0)) {
+            return (b.finalScore || 0) - (a.finalScore || 0);
+          }
+          return (a.timeTakenSeconds || 0) - (b.timeTakenSeconds || 0);
+        });
+        return list;
+      };
+
+      const list = forceRefresh
+        ? await fetcher()
+        : await cacheService.getOrFetch("admin_exam_attempts_v1", fetcher, 5 * 60 * 1000);
+
+      if (forceRefresh) {
+        await cacheService.set("admin_exam_attempts_v1", list, 5 * 60 * 1000);
+      }
 
       setAttempts(list);
     } catch (err) {

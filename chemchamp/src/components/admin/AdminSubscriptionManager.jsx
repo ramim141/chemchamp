@@ -8,6 +8,8 @@ import {
   doc,
   updateDoc,
   increment,
+  query,
+  limit,
   serverTimestamp,
   Timestamp,
 } from "firebase/firestore";
@@ -275,10 +277,14 @@ export default function AdminSubscriptionManager() {
     }
   };
 
-  const loadPaymentRequests = async () => {
+  const [usersLoaded, setUsersLoaded] = useState(false);
+  const [requestsLoaded, setRequestsLoaded] = useState(false);
+
+  const loadPaymentRequests = async (force = false) => {
+    if (requestsLoaded && !force) return;
     setLoadingRequests(true);
     try {
-      const snap = await getDocs(collection(db, "paymentRequests"));
+      const snap = await getDocs(query(collection(db, "paymentRequests"), limit(150)));
       const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       list.sort(
         (a, b) =>
@@ -286,6 +292,7 @@ export default function AdminSubscriptionManager() {
           (a.createdAt?.toMillis?.() || a.createdAtMs || 0)
       );
       setRequests(list);
+      setRequestsLoaded(true);
     } catch (err) {
       console.warn("Payment requests fetch error:", err);
       toast.error("পেমেন্ট রিকোয়েস্ট লোড করতে সমস্যা হয়েছে।");
@@ -294,10 +301,11 @@ export default function AdminSubscriptionManager() {
     }
   };
 
-  const loadUsers = async () => {
+  const loadUsers = async (force = false) => {
+    if (usersLoaded && !force) return;
     setLoadingUsers(true);
     try {
-      const snap = await getDocs(collection(db, "users"));
+      const snap = await getDocs(query(collection(db, "users"), limit(200)));
       const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       list.sort(
         (a, b) =>
@@ -305,6 +313,7 @@ export default function AdminSubscriptionManager() {
           (parseTimestampMillis(a.proUpdatedAt) || parseTimestampMillis(a.createdAt) || 0)
       );
       setUsers(list);
+      setUsersLoaded(true);
     } catch (err) {
       console.warn("Users fetch error:", err);
       toast.error("শিক্ষার্থী তালিকা লোড করা যায়নি।");
@@ -316,8 +325,14 @@ export default function AdminSubscriptionManager() {
   useEffect(() => {
     loadConfig();
     loadPaymentRequests();
-    loadUsers();
   }, []);
+
+  // Lazy-load users only when opening PRO User Management tab (saves 200+ reads per admin visit)
+  useEffect(() => {
+    if (activeTab === "pro_users" && !usersLoaded) {
+      loadUsers();
+    }
+  }, [activeTab, usersLoaded]);
 
   // --- Free Limits & Config Handlers ---
   const updateLimit = (key, nextVal) => {
@@ -629,8 +644,8 @@ export default function AdminSubscriptionManager() {
             type="button"
             onClick={() => {
               loadConfig();
-              loadPaymentRequests();
-              loadUsers();
+              loadPaymentRequests(true);
+              if (activeTab === "pro_users" || usersLoaded) loadUsers(true);
             }}
             className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
           >

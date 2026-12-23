@@ -165,6 +165,8 @@ export function normalizeSubscriptionConfig(raw = {}) {
   };
 }
 
+let inFlightConfigPromise = null;
+
 export const subscriptionConfigService = {
   getLocalConfig() {
     try {
@@ -191,31 +193,39 @@ export const subscriptionConfigService = {
       try {
         const tsRaw = localStorage.getItem(`${LOCAL_STORAGE_KEY}_ts`);
         const ts = tsRaw ? Number(tsRaw) : 0;
-        // 5-minute TTL so admin free-tier limit changes propagate quickly without excess reads
-        if (ts && Date.now() - ts < 5 * 60 * 1000) {
+        // 15-minute TTL reduces repeated Firestore reads across tabs/reloads while staying responsive
+        if (ts && Date.now() - ts < 15 * 60 * 1000) {
           return this.getLocalConfig();
         }
       } catch {
         // ignore
       }
+      if (inFlightConfigPromise) return inFlightConfigPromise;
     }
 
-    try {
-      const ref = doc(db, SETTINGS_COLLECTION, SETTINGS_DOC);
-      const snap = await getDoc(ref);
-      if (snap.exists()) {
-        const normalized = normalizeSubscriptionConfig(snap.data());
-        this.saveLocalConfig(normalized);
-        try {
-          localStorage.setItem(`${LOCAL_STORAGE_KEY}_ts`, String(Date.now()));
-        } catch {}
-        return normalized;
+    const req = (async () => {
+      try {
+        const ref = doc(db, SETTINGS_COLLECTION, SETTINGS_DOC);
+        const snap = await getDoc(ref);
+        if (snap.exists()) {
+          const normalized = normalizeSubscriptionConfig(snap.data());
+          this.saveLocalConfig(normalized);
+          try {
+            localStorage.setItem(`${LOCAL_STORAGE_KEY}_ts`, String(Date.now()));
+          } catch {}
+          return normalized;
+        }
+        return DEFAULT_SUBSCRIPTION_CONFIG;
+      } catch (err) {
+        console.warn("Could not fetch subscription config:", err);
+        return this.getLocalConfig();
+      } finally {
+        inFlightConfigPromise = null;
       }
-      return DEFAULT_SUBSCRIPTION_CONFIG;
-    } catch (err) {
-      console.warn("Could not fetch subscription config:", err);
-      return this.getLocalConfig();
-    }
+    })();
+
+    if (!forceRefresh) inFlightConfigPromise = req;
+    return req;
   },
 
   async saveConfig(nextConfig) {

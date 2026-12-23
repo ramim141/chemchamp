@@ -9,8 +9,10 @@ import {
   doc,
   setDoc,
   deleteDoc,
+  limit,
   serverTimestamp,
 } from "firebase/firestore";
+import { cacheService } from "../../services/cacheService";
 import {
   HelpCircle,
   RefreshCw,
@@ -29,18 +31,29 @@ export default function AdminDoubtDesk() {
   const [filter, setFilter] = useState("pending"); // pending | resolved | all
   const [searchQuery, setSearchQuery] = useState("");
 
-  const fetchDoubts = async () => {
+  const fetchDoubts = async (forceRefresh = false) => {
     setLoading(true);
     try {
-      const snap = await getDocs(collection(db, "doubtBox"));
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const fetcher = async () => {
+        const snap = await getDocs(query(collection(db, "doubtBox"), limit(100)));
+        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
-      // তারিখ অনুযায়ী সর্ট (নতুন ডাউট আগে)
-      list.sort((a, b) => {
-        const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-        const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-        return timeB - timeA;
-      });
+        // তারিখ অনুযায়ী সর্ট (নতুন ডাউট আগে)
+        list.sort((a, b) => {
+          const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+          const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+          return timeB - timeA;
+        });
+        return list;
+      };
+
+      const list = forceRefresh
+        ? await fetcher()
+        : await cacheService.getOrFetch("admin_doubt_box_v1", fetcher, 5 * 60 * 1000);
+
+      if (forceRefresh) {
+        await cacheService.set("admin_doubt_box_v1", list, 5 * 60 * 1000);
+      }
 
       setDoubts(list);
     } catch (err) {

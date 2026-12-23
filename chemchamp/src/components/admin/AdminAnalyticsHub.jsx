@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { db } from "../../services/firebase";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, query, limit } from "firebase/firestore";
+import { cacheService } from "../../services/cacheService";
 import {
   BarChart3,
   RefreshCw,
@@ -21,29 +22,42 @@ export default function AdminAnalyticsHub() {
   const [attempts, setAttempts] = useState([]);
   const [usersCount, setUsersCount] = useState({ total: 0, pro: 0, hsc25: 0, hsc26: 0 });
 
-  const loadAnalytics = async () => {
+  const loadAnalytics = async (forceRefresh = false) => {
     setLoading(true);
     try {
-      const [attSnap, userSnap] = await Promise.all([
-        getDocs(collection(db, "examAttempts")),
-        getDocs(collection(db, "users")),
-      ]);
+      const fetcher = async () => {
+        const [attSnap, userSnap] = await Promise.all([
+          getDocs(query(collection(db, "examAttempts"), limit(250))),
+          getDocs(query(collection(db, "users"), limit(250))),
+        ]);
 
-      setAttempts(attSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        const attList = attSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        let total = 0;
+        let pro = 0;
+        let hsc25 = 0;
+        let hsc26 = 0;
+        userSnap.docs.forEach((d) => {
+          const u = d.data();
+          total += 1;
+          if (isUserActivePro(u)) pro += 1;
+          const batch = String(u.batch || "").toUpperCase();
+          if (batch.includes("25")) hsc25 += 1;
+          else if (batch.includes("26")) hsc26 += 1;
+        });
 
-      let total = 0;
-      let pro = 0;
-      let hsc25 = 0;
-      let hsc26 = 0;
-      userSnap.docs.forEach((d) => {
-        const u = d.data();
-        total += 1;
-        if (isUserActivePro(u)) pro += 1;
-        const batch = String(u.batch || "").toUpperCase();
-        if (batch.includes("25")) hsc25 += 1;
-        else if (batch.includes("26")) hsc26 += 1;
-      });
-      setUsersCount({ total, pro, hsc25, hsc26 });
+        return { attList, counts: { total, pro, hsc25, hsc26 } };
+      };
+
+      const res = forceRefresh
+        ? await fetcher()
+        : await cacheService.getOrFetch("admin_analytics_hub_v1", fetcher, 10 * 60 * 1000);
+
+      if (forceRefresh) {
+        await cacheService.set("admin_analytics_hub_v1", res, 10 * 60 * 1000);
+      }
+
+      setAttempts(res?.attList || []);
+      setUsersCount(res?.counts || { total: 0, pro: 0, hsc25: 0, hsc26: 0 });
     } catch (err) {
       console.error("Analytics fetch error:", err);
       toast.error("অ্যানালিটিক্স ডেটা লোড করতে সমস্যা হয়েছে।");

@@ -31,9 +31,12 @@ import {
   doc,
   updateDoc,
   deleteDoc,
+  query,
+  limit,
   serverTimestamp,
   Timestamp,
 } from "firebase/firestore";
+import { cacheService } from "../../services/cacheService";
 import { soundService } from "../../services/soundService";
 import { logAdminAction } from "../../services/adminAuditService";
 import {
@@ -59,22 +62,33 @@ export default function AdminUserManager() {
     setTimeout(() => setActionSuccessMsg(""), 3500);
   };
 
-  // 1. Fetch Users from Firestore
-  const fetchUsers = async () => {
+  // 1. Fetch Users from Firestore (Capped + 5-min cache to save Firestore reads)
+  const fetchUsers = async (forceRefresh = false) => {
     setLoading(true);
     try {
-      const snap = await getDocs(collection(db, "users"));
-      const list = snap.docs.map((d) => ({
-        id: d.id,
-        ...d.data(),
-      }));
+      const fetcher = async () => {
+        const snap = await getDocs(query(collection(db, "users"), limit(150)));
+        const list = snap.docs.map((d) => ({
+          id: d.id,
+          ...d.data(),
+        }));
 
-      // Sort by creation / last active descending
-      list.sort((a, b) => {
-        const tA = a.createdAt?.seconds || a.lastLoginAt?.seconds || 0;
-        const tB = b.createdAt?.seconds || b.lastLoginAt?.seconds || 0;
-        return tB - tA;
-      });
+        // Sort by creation / last active descending
+        list.sort((a, b) => {
+          const tA = a.createdAt?.seconds || a.lastLoginAt?.seconds || 0;
+          const tB = b.createdAt?.seconds || b.lastLoginAt?.seconds || 0;
+          return tB - tA;
+        });
+        return list;
+      };
+
+      const list = forceRefresh
+        ? await fetcher()
+        : await cacheService.getOrFetch("admin_users_list_v1", fetcher, 5 * 60 * 1000);
+
+      if (forceRefresh) {
+        await cacheService.set("admin_users_list_v1", list, 5 * 60 * 1000);
+      }
 
       setUsers(list);
     } catch (err) {
