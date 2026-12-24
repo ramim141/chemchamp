@@ -221,11 +221,11 @@ export default function TopicPracticeZone({
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                          <span className="text-[11px] font-mono font-black px-2 py-0.5 rounded-md bg-teal-500/15 text-teal-400">
+                          <span className="text-[11px] font-mono font-black px-2 py-0.5 rounded-sm bg-teal-500/15 text-teal-400">
                             #{idx + 1}
                           </span>
                           {q.tag && (
-                            <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                            <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-sm bg-amber-500/10 text-amber-400 border border-amber-500/20">
                               {q.tag}
                             </span>
                           )}

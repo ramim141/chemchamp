@@ -2,9 +2,13 @@ import React, { useState } from "react";
 import { X, FolderPlus } from "lucide-react";
 import { useEscClose } from "../AdminUxContext";
 
-export default function TopicModal({ isOpen, data, chapterTitle, defaultSequence, onClose, onSave }) {
+export default function TopicModal(props) {
+  if (!props.isOpen) return null;
+  return <TopicModalContent key={props.data?.id || "new"} {...props} />;
+}
+
+function TopicModalContent({ isOpen, data, chapterTitle, defaultSequence, onClose, onSave }) {
   useEscClose(isOpen, onClose);
-  if (!isOpen) return null;
 
   const [title, setTitle] = useState(data?.title || "");
   const [sequenceOrder, setSequenceOrder] = useState(data?.sequenceOrder || defaultSequence || 1);

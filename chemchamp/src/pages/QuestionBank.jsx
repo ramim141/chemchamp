@@ -15,6 +15,7 @@ import {
   GraduationCap,
   Award,
   RotateCcw,
+  ChevronDown,
 } from "lucide-react";
 import { collection, getDocs, query, limit } from "firebase/firestore";
 import { db } from "../services/firebase";
@@ -359,8 +360,283 @@ export default function QuestionBank() {
       ? "রসায়ন ২য় পত্র — প্রশ্ন ব্যাংক"
       : "সম্পূর্ণ রসায়ন প্রশ্ন ব্যাংক";
 
+  const renderFilterFields = (isSidebar = false) => (
+    <>
+      {/* 0. Question Type (MCQ / CQ / SQ) */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <label className="text-[11px] font-bold text-slate-400">প্রশ্নের ধরন</label>
+          <span className="text-[10px] font-mono text-slate-500">
+            মোট {filteredQuestions.length}টি
+          </span>
+        </div>
+        <div className="grid grid-cols-3 gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800/90">
+          {[
+            { id: "MCQ", label: "MCQ", count: typeCounts.MCQ },
+            { id: "CQ", label: "CQ", count: typeCounts.CQ },
+            { id: "SQ", label: "SQ", count: typeCounts.SQ },
+          ].map((t) => {
+            const isSelected = selectedType === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  soundService.playClick();
+                  setSelectedType(t.id);
+                }}
+                className={`${
+                  isSidebar ? "py-1.5" : "py-2"
+                } px-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap inline-flex items-center justify-center gap-1 cursor-pointer ${
+                  isSelected
+                    ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
+                    : "text-slate-400 hover:text-white hover:bg-slate-900/60"
+                }`}
+              >
+                <span>{t.label}</span>
+                <span
+                  className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${
+                    isSelected
+                      ? "bg-slate-950/20 text-slate-950"
+                      : "bg-slate-900/80 text-slate-500"
+                  }`}
+                >
+                  {t.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 1. Paper Selection */}
+      <div className="space-y-1.5">
+        <label className="text-[11px] font-bold text-slate-400 block">পত্র নির্বাচন</label>
+        <div className="grid grid-cols-3 gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800/90">
+          {[
+            { id: "ALL", label: "সব পত্র" },
+            { id: "1st", label: isSidebar ? "১ম পত্র" : "রসায়ন ১ম পত্র" },
+            { id: "2nd", label: isSidebar ? "২য় পত্র" : "রসায়ন ২য় পত্র" },
+          ].map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                setSelectedPaper(p.id);
+              }}
+              className={`${
+                isSidebar ? "py-1.5" : "py-2"
+              } px-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                selectedPaper === p.id
+                  ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
+                  : "text-slate-400 hover:text-white hover:bg-slate-900/60"
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 2. Smart Presets */}
+      <div className="space-y-1.5">
+        <label className="text-[11px] font-bold text-slate-400 flex items-center gap-1.5">
+          <Sparkles className="w-3 h-3 text-emerald-400" />
+          <span>স্মার্ট ক্যাটাগরি</span>
+        </label>
+        <div className="grid grid-cols-2 gap-1.5">
+          {SMART_PRESETS.map((preset) => {
+            const Icon = preset.icon;
+            const count = presetCounts[preset.id] || 0;
+            const isActive = activePreset === preset.id;
+            const isPresetLocked = !canUseFeature("smartFilters");
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                disabled={count === 0 && !isActive && !isPresetLocked}
+                onClick={() => {
+                  soundService.playClick();
+                  if (isPresetLocked) {
+                    setShowFilterModal(false);
+                    openUpgradeModal({
+                      featureName: `${preset.label} স্মার্ট ফিল্টার`,
+                      reason:
+                        "বোর্ড, এডমিশন, গাণিতিক ও চিত্র-ভিত্তিক স্মার্ট ফিল্টার ব্যবহার করতে ChemChamp PRO আনলক করুন।",
+                    });
+                    return;
+                  }
+                  setActivePreset(isActive ? "" : preset.id);
+                }}
+                className={`${
+                  isSidebar ? "px-2.5 py-2" : "p-2.5"
+                } rounded-xl border text-xs font-bold flex items-center justify-between gap-1.5 transition-all active:scale-[0.98] ${
+                  isPresetLocked
+                    ? "bg-amber-500/5 border-amber-500/25 text-slate-300 hover:border-amber-500/50 cursor-pointer"
+                    : isActive
+                    ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-300 shadow-sm cursor-pointer"
+                    : count === 0
+                    ? "bg-slate-950/40 border-slate-800/50 text-slate-600 cursor-not-allowed"
+                    : "bg-slate-950/80 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-slate-900/80 cursor-pointer"
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <Icon
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isActive ? "text-emerald-400" : "text-slate-400"
+                    }`}
+                  />
+                  <span className="truncate">{preset.label}</span>
+                </span>
+                {isPresetLocked ? (
+                  <span className="inline-flex items-center gap-0.5 text-[9px] font-black px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-amber-300 shrink-0">
+                    <Lock className="w-2.5 h-2.5" />
+                    PRO
+                  </span>
+                ) : (
+                  <span
+                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md border shrink-0 ${
+                      isActive
+                        ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-300"
+                        : "bg-slate-900 border-slate-800 text-slate-400"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 3. Chapter, Topic & Board Cascade */}
+      <div className={`${isSidebar ? "space-y-2.5 pt-3 border-t border-slate-800/60" : "space-y-3"}`}>
+        <div className={isSidebar ? "space-y-2.5" : "grid grid-cols-1 sm:grid-cols-2 gap-3"}>
+          <div className="space-y-1">
+            <label className="text-[11px] font-bold text-slate-400 flex items-center gap-1.5">
+              <BookOpen className="w-3 h-3 text-emerald-400" />
+              <span>অধ্যায়</span>
+            </label>
+            <div className="relative">
+              <select
+                value={selectedChapterId}
+                onChange={(e) => {
+                  setSelectedChapterId(e.target.value);
+                  setSelectedTopicId("ALL");
+                }}
+                className={`w-full appearance-none bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-xl pl-3 pr-8 ${
+                  isSidebar ? "py-2" : "py-2.5"
+                } text-xs text-slate-200 focus:outline-none focus:border-emerald-500 transition-colors cursor-pointer`}
+              >
+                <option value="ALL">সকল অধ্যায় ({visibleChapters.length}টি)</option>
+                {visibleChapters.map((ch) => (
+                  <option key={ch.id} value={ch.id}>
+                    {ch.title || ch.name} ({chapterCounts.get(ch.id) || 0})
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-500 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-[11px] font-bold text-slate-400 flex items-center gap-1.5">
+              <Layers className="w-3 h-3 text-cyan-400" />
+              <span>টপিক</span>
+            </label>
+            <div className="relative">
+              <select
+                value={selectedTopicId}
+                disabled={selectedChapterId === "ALL" || visibleTopics.length === 0}
+                onChange={(e) => setSelectedTopicId(e.target.value)}
+                className={`w-full appearance-none bg-slate-950 border border-slate-800 hover:border-slate-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl pl-3 pr-8 ${
+                  isSidebar ? "py-2" : "py-2.5"
+                } text-xs text-slate-200 focus:outline-none focus:border-emerald-500 transition-colors cursor-pointer`}
+              >
+                <option value="ALL">
+                  {selectedChapterId === "ALL"
+                    ? "আগে অধ্যায় নির্বাচন করুন"
+                    : visibleTopics.length === 0
+                    ? "কোনো টপিক নেই"
+                    : `সকল টপিক (${visibleTopics.length}টি)`}
+                </option>
+                {visibleTopics.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title || t.name} ({topicCounts.get(t.id) || 0})
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-500 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+            </div>
+          </div>
+        </div>
+
+        {/* 4. Board / Exam Tag */}
+        <div className="space-y-1">
+          <label className="text-[11px] font-bold text-slate-400 flex items-center gap-1.5">
+            <Tag className="w-3 h-3 text-amber-400" />
+            <span>বোর্ড / এডমিশন ট্যাগ</span>
+          </label>
+          <div className="relative">
+            <select
+              value={selectedTag}
+              onChange={(e) => setSelectedTag(e.target.value)}
+              className={`w-full appearance-none bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-xl pl-3 pr-8 ${
+                isSidebar ? "py-2" : "py-2.5"
+              } text-xs text-slate-200 focus:outline-none focus:border-emerald-500 transition-colors cursor-pointer`}
+            >
+              <option value="ALL">সকল বোর্ড / ট্যাগ ({availableTags.length}টি)</option>
+              {availableTags.map(({ tag, count }) => (
+                <option key={tag} value={tag}>
+                  {tag} ({count})
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-slate-500 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+          </div>
+        </div>
+      </div>
+
+      {/* 5. Sort / Shuffle */}
+      <div className={`space-y-1.5 ${isSidebar ? "pt-3 border-t border-slate-800/60" : ""}`}>
+        <label className="text-[11px] font-bold text-slate-400 flex items-center gap-1.5">
+          <Shuffle className="w-3 h-3 text-indigo-400" />
+          <span>সাজানোর ধরন</span>
+        </label>
+        <div className="grid grid-cols-3 gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800/90">
+          {[
+            { id: "default", label: "ডিফল্ট" },
+            { id: "boardFirst", label: "বোর্ড আগে" },
+            { id: "shuffle", label: "শাফল করুন" },
+          ].map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                setSortMode(m.id);
+                if (m.id === "shuffle") setShuffleSeed((n) => n + 1);
+              }}
+              className={`${
+                isSidebar ? "py-1.5" : "py-2"
+              } px-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                sortMode === m.id
+                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm"
+                  : "text-slate-400 hover:text-white hover:bg-slate-900/60 border border-transparent"
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+
   return (
-    <div className="text-slate-100 pb-6 md:pb-12 pt-2.5 md:pt-5 px-3 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full space-y-3 md:space-y-4 overflow-x-hidden">
+    <div className="text-slate-100 pb-6 md:pb-12 pt-2.5 md:pt-5 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full space-y-3 md:space-y-4 overflow-x-clip">
       <Seo title="প্রশ্ন ব্যাংক" noindex />
 
       {/* Desktop Title Header */}
@@ -383,51 +659,54 @@ export default function QuestionBank() {
         </div>
       </header>
 
-      {/* Clean Single-Row Toolbar: Search + Filter Popup Trigger + Refresh */}
-      <section className="space-y-2">
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1 min-w-0">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute top-1/2 -translate-y-1/2 left-3" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="প্রশ্ন, টপিক বা বোর্ড খুঁজুন..."
-              className="w-full h-10 bg-slate-900/90 border border-slate-800 rounded-xl pl-8 pr-8 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors"
-            />
-            {searchQuery && (
+      {/* Main Content + Right Filter Sidebar (Desktop Only) */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5">
+        <div className="min-w-0 space-y-3 md:space-y-4">
+          {/* Clean Single-Row Toolbar: Search + Filter Popup Trigger (Mobile/Tablet) */}
+          <section className="space-y-2">
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-3.5 h-3.5 text-slate-500 absolute top-1/2 -translate-y-1/2 left-3" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="প্রশ্ন, টপিক বা বোর্ড খুঁজুন..."
+                  className="w-full h-10 bg-slate-900/90 border border-slate-800 rounded-xl pl-8 pr-8 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute top-1/2 -translate-y-1/2 right-2.5 text-slate-400 hover:text-white p-0.5"
+                    aria-label="সার্চ মুছুন"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
               <button
                 type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute top-1/2 -translate-y-1/2 right-2.5 text-slate-400 hover:text-white p-0.5"
-                aria-label="সার্চ মুছুন"
+                onClick={() => {
+                  soundService.playClick();
+                  setShowFilterModal(true);
+                }}
+                className={`lg:hidden h-10 px-3 sm:px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-all active:scale-95 shrink-0 whitespace-nowrap ${
+                  activeFilterCount > 0
+                    ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
+                    : "bg-slate-900/90 border-slate-800 text-slate-200 hover:border-slate-700"
+                }`}
               >
-                <X className="w-3.5 h-3.5" />
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                <span>ফিল্টার</span>
+                {activeFilterCount > 0 && (
+                  <span className="w-4 h-4 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black flex items-center justify-center">
+                    {activeFilterCount}
+                  </span>
+                )}
               </button>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              soundService.playClick();
-              setShowFilterModal(true);
-            }}
-            className={`h-10 px-3 sm:px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-all active:scale-95 shrink-0 whitespace-nowrap ${
-              activeFilterCount > 0
-                ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
-                : "bg-slate-900/90 border-slate-800 text-slate-200 hover:border-slate-700"
-            }`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-            <span>ফিল্টার</span>
-            {activeFilterCount > 0 && (
-              <span className="w-4 h-4 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black flex items-center justify-center">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
-        </div>
+            </div>
 
         {/* Active Filter Chips (only visible when user applied a filter) */}
         {activeFilterCount > 0 && (
@@ -561,12 +840,65 @@ export default function QuestionBank() {
           </div>
         )}
       </section>
+        </div>
+
+        {/* Right-Side Persistent Filter Section (Large Devices Only) */}
+        <aside className="hidden lg:block lg:sticky lg:top-20">
+          <div className="rounded-2xl bg-slate-900/70 border border-slate-800/80 shadow-sm overflow-hidden flex flex-col max-h-[calc(100vh-6rem)]">
+            <div className="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
+                  <SlidersHorizontal className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-[13px] font-black text-white flex items-center gap-1.5 leading-tight">
+                    <span>স্মার্ট ফিল্টার</span>
+                    {activeFilterCount > 0 && (
+                      <span className="min-w-4 h-4 px-1 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black inline-flex items-center justify-center">
+                        {activeFilterCount}
+                      </span>
+                    )}
+                  </h2>
+                  <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                    পত্র, অধ্যায় ও বোর্ড বাছাই করুন
+                  </p>
+                </div>
+              </div>
+              {(activeFilterCount > 0 || searchQuery) && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 text-[11px] font-bold inline-flex items-center gap-1 active:scale-95 transition-colors cursor-pointer shrink-0"
+                  title="সব ফিল্টার রিসেট করুন"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>রিসেট</span>
+                </button>
+              )}
+            </div>
+
+            <div className="p-3.5 space-y-3 flex-1 min-h-0 overflow-y-auto no-scrollbar">
+              {renderFilterFields(true)}
+            </div>
+
+            <div className="px-4 py-2.5 border-t border-slate-800/80 bg-slate-950/50 flex items-center justify-between text-[11px] shrink-0">
+              <span className="text-slate-400 font-semibold inline-flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span>মোট ফলাফল</span>
+              </span>
+              <span className="font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-400">
+                {typeCounts[selectedType]}টি {selectedType}
+              </span>
+            </div>
+          </div>
+        </aside>
+      </div>
 
       {/* Smart Filter Popup / Mobile Bottom Sheet */}
       {showFilterModal &&
         createPortal(
           <div
-            className="fixed inset-0 z-[110] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
+            className="fixed inset-0 z-[110] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150 lg:hidden"
             onClick={() => setShowFilterModal(false)}
           >
             <div
@@ -603,224 +935,7 @@ export default function QuestionBank() {
 
               {/* Modal Scrollable Body */}
               <div className="p-4 sm:p-5 space-y-4 overflow-y-auto">
-                {/* 0. Question Type (MCQ / CQ / SQ) */}
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-400 block">প্রশ্নের ধরন</label>
-                  <div className="grid grid-cols-3 gap-1.5 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
-                    {[
-                      { id: "MCQ", label: `MCQ (${typeCounts.MCQ})` },
-                      { id: "CQ", label: `CQ (${typeCounts.CQ})` },
-                      { id: "SQ", label: `SQ (${typeCounts.SQ})` },
-                    ].map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => {
-                          soundService.playClick();
-                          setSelectedType(t.id);
-                        }}
-                        className={`py-2 px-2 rounded-lg text-xs font-bold transition-all ${
-                          selectedType === t.id
-                            ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
-                            : "text-slate-400 hover:text-white"
-                        }`}
-                      >
-                        {t.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 1. Paper Selection */}
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-400 block">পত্র নির্বাচন</label>
-                  <div className="grid grid-cols-3 gap-1.5 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
-                    {[
-                      { id: "ALL", label: "সব পত্র" },
-                      { id: "1st", label: "রসায়ন ১ম পত্র" },
-                      { id: "2nd", label: "রসায়ন ২য় পত্র" },
-                    ].map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => {
-                          soundService.playClick();
-                          setSelectedPaper(p.id);
-                        }}
-                        className={`py-2 px-2 rounded-lg text-xs font-bold transition-all ${
-                          selectedPaper === p.id
-                            ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
-                            : "text-slate-400 hover:text-white"
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 2. Smart Presets */}
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-emerald-400" />
-                    স্মার্ট ক্যাটাগরি
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {SMART_PRESETS.map((preset) => {
-                      const Icon = preset.icon;
-                      const count = presetCounts[preset.id] || 0;
-                      const isActive = activePreset === preset.id;
-                      const isPresetLocked = !canUseFeature("smartFilters");
-                      return (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          disabled={count === 0 && !isActive && !isPresetLocked}
-                          onClick={() => {
-                            soundService.playClick();
-                            if (isPresetLocked) {
-                              setShowFilterModal(false);
-                              openUpgradeModal({
-                                featureName: `${preset.label} স্মার্ট ফিল্টার`,
-                                reason:
-                                  "বোর্ড, এডমিশন, গাণিতিক ও চিত্র-ভিত্তিক স্মার্ট ফিল্টার ব্যবহার করতে ChemChamp PRO আনলক করুন।",
-                              });
-                              return;
-                            }
-                            setActivePreset(isActive ? "" : preset.id);
-                          }}
-                          className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all active:scale-[0.98] ${
-                            isPresetLocked
-                              ? "bg-amber-500/5 border-amber-500/25 text-slate-300 hover:border-amber-500/50 cursor-pointer"
-                              : isActive
-                              ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-300"
-                              : count === 0
-                              ? "bg-slate-950/40 border-slate-800/50 text-slate-600 cursor-not-allowed"
-                              : "bg-slate-950/80 border-slate-800 text-slate-300 hover:border-slate-700"
-                          }`}
-                        >
-                          <span className="inline-flex items-center gap-1.5 truncate">
-                            <Icon className="w-3.5 h-3.5 shrink-0" />
-                            <span>{preset.label}</span>
-                          </span>
-                          {isPresetLocked ? (
-                            <span className="inline-flex items-center gap-0.5 text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-amber-300 shrink-0">
-                              <Lock className="w-2.5 h-2.5" />
-                              PRO
-                            </span>
-                          ) : (
-                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400 shrink-0">
-                              {count}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 3. Chapter & Topic Cascade */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
-                      <BookOpen className="w-3 h-3 text-emerald-400" />
-                      অধ্যায়
-                    </label>
-                    <select
-                      value={selectedChapterId}
-                      onChange={(e) => {
-                        setSelectedChapterId(e.target.value);
-                        setSelectedTopicId("ALL");
-                      }}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 cursor-pointer"
-                    >
-                      <option value="ALL">সকল অধ্যায় ({visibleChapters.length}টি)</option>
-                      {visibleChapters.map((ch) => (
-                        <option key={ch.id} value={ch.id}>
-                          {ch.title || ch.name} ({chapterCounts.get(ch.id) || 0})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
-                      <Layers className="w-3 h-3 text-cyan-400" />
-                      টপিক
-                    </label>
-                    <select
-                      value={selectedTopicId}
-                      disabled={selectedChapterId === "ALL" || visibleTopics.length === 0}
-                      onChange={(e) => setSelectedTopicId(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 disabled:opacity-50 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 cursor-pointer"
-                    >
-                      <option value="ALL">
-                        {selectedChapterId === "ALL"
-                          ? "আগে অধ্যায় নির্বাচন করুন"
-                          : visibleTopics.length === 0
-                          ? "কোনো টপিক নেই"
-                          : `সকল টপিক (${visibleTopics.length}টি)`}
-                      </option>
-                      {visibleTopics.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.title || t.name} ({topicCounts.get(t.id) || 0})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* 4. Board / Exam Tag */}
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
-                    <Tag className="w-3 h-3 text-amber-400" />
-                    বোর্ড / এডমিশন ট্যাগ
-                  </label>
-                  <select
-                    value={selectedTag}
-                    onChange={(e) => setSelectedTag(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 cursor-pointer"
-                  >
-                    <option value="ALL">সকল বোর্ড / ট্যাগ ({availableTags.length}টি)</option>
-                    {availableTags.map(({ tag, count }) => (
-                      <option key={tag} value={tag}>
-                        {tag} ({count})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* 5. Sort / Shuffle */}
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
-                    <Shuffle className="w-3 h-3 text-indigo-400" />
-                    সাজানোর ধরন
-                  </label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {[
-                      { id: "default", label: "ডিফল্ট" },
-                      { id: "boardFirst", label: "বোর্ড আগে" },
-                      { id: "shuffle", label: "শাফল করুন" },
-                    ].map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => {
-                          soundService.playClick();
-                          setSortMode(m.id);
-                          if (m.id === "shuffle") setShuffleSeed((n) => n + 1);
-                        }}
-                        className={`py-2 px-2 rounded-xl border text-xs font-bold transition-all ${
-                          sortMode === m.id
-                            ? "bg-emerald-500/15 border-emerald-500/45 text-emerald-300"
-                            : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
-                        }`}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                {renderFilterFields(false)}
               </div>
 
               {/* Modal Footer */}

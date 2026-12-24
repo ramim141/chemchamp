@@ -2,9 +2,13 @@ import React, { useState } from "react";
 import { X, Layers } from "lucide-react";
 import { useEscClose } from "../AdminUxContext";
 
-export default function ChapterModal({ isOpen, data, defaultSequence, onClose, onSave }) {
+export default function ChapterModal(props) {
+  if (!props.isOpen) return null;
+  return <ChapterModalContent key={props.data?.id || "new"} {...props} />;
+}
+
+function ChapterModalContent({ isOpen, data, defaultSequence, onClose, onSave }) {
   useEscClose(isOpen, onClose);
-  if (!isOpen) return null;
 
   const [title, setTitle] = useState(data?.title || "");
   const [sequenceOrder, setSequenceOrder] = useState(data?.sequenceOrder || defaultSequence || 1);

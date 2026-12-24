@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { ArrowLeft, ShieldCheck, AlertCircle, Loader2, GraduationCap, Lock, Mail, User } from "lucide-react";
+import { ArrowLeft, AlertCircle, Loader2, Lock, Mail, User } from "lucide-react";
 import Seo from "../components/common/Seo";
 import ThemeToggle from "../components/common/ThemeToggle";
 import { BrandMark } from "../components/common/BrandLogo";
@@ -10,8 +10,7 @@ export default function Login() {
   const { loginWithGoogle, loginWithEmail, signupWithEmail, user, profile, loading } = useAuth();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState("student"); // "student" | "admin"
-  const [isSignUp, setIsSignUp] = useState(false); // শুধুমাত্র স্টুডেন্টের জন্য
+  const [isSignUp, setIsSignUp] = useState(false);
 
   // ফর্ম স্টেট
   const [name, setName] = useState("");
@@ -56,7 +55,7 @@ export default function Login() {
     setIsSubmitting(true);
     setErrorMessage("");
 
-    if (activeTab === "student" && isSignUp) {
+    if (isSignUp) {
       if (!name.trim()) {
         setErrorMessage("দয়া করে আপনার নাম লিখুন।");
         setIsSubmitting(false);
@@ -107,43 +106,6 @@ export default function Login() {
           <p className="text-xs text-slate-400 mt-0.5">স্মার্ট এইচএসসি ও এডমিশন কেমিস্ট্রি প্ল্যাটফর্ম</p>
         </div>
 
-        {/* পোর্টাল সিলেকশন ট্যাব (Student vs Admin) */}
-        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800 mb-5">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("student");
-              setErrorMessage("");
-              setIsSignUp(false);
-            }}
-            className={`py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
-              activeTab === "student"
-                ? "bg-emerald-500 text-slate-950 shadow-md"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            <GraduationCap className="w-3.5 h-3.5" />
-            <span>শিক্ষার্থী পোর্টাল</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("admin");
-              setErrorMessage("");
-              setIsSignUp(false);
-            }}
-            className={`py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
-              activeTab === "admin"
-                ? "bg-amber-500 text-slate-950 shadow-md"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>অ্যাডমিন স্টুডিও</span>
-          </button>
-        </div>
-
         {/* গুগল SSO বাটন */}
         <div className="mb-4">
           <button
@@ -158,9 +120,7 @@ export default function Login() {
               <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
               <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
             </svg>
-            <span>
-              {activeTab === "admin" ? "অ্যাডমিন গুগল একাউন্ট দিয়ে প্রবেশ" : "Continue with Google"}
-            </span>
+            <span>Continue with Google</span>
           </button>
         </div>
 
@@ -180,7 +140,7 @@ export default function Login() {
 
         {/* ফর্ম */}
         <form onSubmit={handleEmailAuth} className="space-y-3">
-          {activeTab === "student" && isSignUp && (
+          {isSignUp && (
             <div>
               <label className="text-[11px] font-semibold text-slate-400 block mb-1">আপনার নাম</label>
               <div className="relative">
@@ -206,10 +166,8 @@ export default function Login() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder={activeTab === "admin" ? "admin@chemchamp.app" : "name@example.com"}
-                className={`w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none ${
-                  activeTab === "admin" ? "focus:border-amber-500" : "focus:border-emerald-500"
-                }`}
+                placeholder="name@example.com"
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500"
               />
             </div>
           </div>
@@ -224,9 +182,7 @@ export default function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className={`w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none ${
-                  activeTab === "admin" ? "focus:border-amber-500" : "focus:border-emerald-500"
-                }`}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500"
               />
             </div>
           </div>
@@ -234,39 +190,31 @@ export default function Login() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className={`w-full py-2.5 font-bold text-xs rounded-xl transition-all shadow-md active:scale-98 flex items-center justify-center gap-2 ${
-              activeTab === "admin"
-                ? "bg-amber-500 hover:bg-amber-400 text-slate-950"
-                : "bg-emerald-500 hover:bg-emerald-400 text-slate-950"
-            }`}
+            className="w-full py-2.5 font-bold text-xs rounded-xl transition-all shadow-md active:scale-98 flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950"
           >
             {isSubmitting ? (
               <Loader2 className="w-4 h-4 animate-spin" />
-            ) : activeTab === "admin" ? (
-              <span>অ্যাডমিন স্টুডিওতে প্রবেশ 🔒</span>
             ) : isSignUp ? (
               <span>রেজিস্ট্রেশন সম্পন্ন করুন 🚀</span>
             ) : (
-              <span>শিক্ষার্থী লগইন 🚀</span>
+              <span>লগইন করুন 🚀</span>
             )}
           </button>
         </form>
 
-        {/* শিক্ষার্থী হলে সাইন-ইন / সাইন-আপ টগল */}
-        {activeTab === "student" && (
-          <div className="mt-4 text-center">
-            <button
-              type="button"
-              onClick={() => {
-                setIsSignUp(!isSignUp);
-                setErrorMessage("");
-              }}
-              className="text-xs text-slate-400 hover:text-emerald-400 transition-colors"
-            >
-              {isSignUp ? "পূর্বেই একাউন্ট আছে? লগইন করুন" : "নতুন শিক্ষার্থী? একাউন্ট তৈরি করুন"}
-            </button>
-          </div>
-        )}
+        {/* সাইন-ইন / সাইন-আপ টগল */}
+        <div className="mt-4 text-center">
+          <button
+            type="button"
+            onClick={() => {
+              setIsSignUp(!isSignUp);
+              setErrorMessage("");
+            }}
+            className="text-xs text-slate-400 hover:text-emerald-400 transition-colors"
+          >
+            {isSignUp ? "পূর্বেই একাউন্ট আছে? লগইন করুন" : "নতুন শিক্ষার্থী? একাউন্ট তৈরি করুন"}
+          </button>
+        </div>
       </div>
     </div>
   );

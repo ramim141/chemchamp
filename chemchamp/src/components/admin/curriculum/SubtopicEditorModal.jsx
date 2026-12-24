@@ -34,7 +34,12 @@ const WRITER_PRESETS = [
   "অন্যান্য (কাস্টম লেখক/বই)",
 ];
 
-export default function SubtopicEditorModal({
+export default function SubtopicEditorModal(props) {
+  if (!props.isOpen) return null;
+  return <SubtopicEditorModalContent key={props.data?.id || "new"} {...props} />;
+}
+
+function SubtopicEditorModalContent({
   isOpen,
   data,
   chapterTitle,
@@ -43,7 +48,6 @@ export default function SubtopicEditorModal({
   onSave,
 }) {
   useEscClose(isOpen, onClose);
-  if (!isOpen) return null;
 
   // Controlled State
   const [title, setTitle] = useState(data?.title || "");

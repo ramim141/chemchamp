@@ -67,7 +67,12 @@ function buildInitialSubQuestions(existing) {
   return merged;
 }
 
-export default function SingleQuestionModal({
+export default function SingleQuestionModal(props) {
+  if (!props.isOpen) return null;
+  return <SingleQuestionModalContent key={props.data?.id || props.defaultType || "new"} {...props} />;
+}
+
+function SingleQuestionModalContent({
   isOpen,
   data,
   defaultType = "MCQ",
@@ -80,7 +85,6 @@ export default function SingleQuestionModal({
 }) {
   const toast = useAdminToast();
   useEscClose(isOpen, onClose);
-  if (!isOpen) return null;
 
   const [type, setType] = useState(data?.type || defaultType);
   const [stem, setStem] = useState(data?.stem || "");
