@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import { X, Layers } from "lucide-react";
 import { useEscClose } from "../AdminUxContext";
 
@@ -25,7 +26,7 @@ function ChapterModalContent({ isOpen, data, defaultSequence, onClose, onSave })
     });
   };
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in"
       onClick={onClose}
@@ -90,6 +91,7 @@ function ChapterModalContent({ isOpen, data, defaultSequence, onClose, onSave })
           </button>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

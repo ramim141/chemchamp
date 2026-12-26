@@ -167,7 +167,7 @@ export default function CurriculumManager() {
     const isCurrentlyExpanded = !!expandedChapters[chapterId];
     setExpandedChapters((prev) => ({
       ...prev,
-      [chapterId]: !isCurrentlyExpanded,
+      [chapterId]: !prev[chapterId],
     }));
 
     if (!isCurrentlyExpanded && !topicsMap[chapterId]) {
@@ -176,11 +176,15 @@ export default function CurriculumManager() {
   };
 
   const toggleTopic = (topicId) => {
-    const isCurrentlyExpanded = !!expandedTopics[topicId];
-    setExpandedTopics((prev) => ({
-      ...prev,
-      [topicId]: !isCurrentlyExpanded,
-    }));
+    const isCurrentlyExpanded =
+      expandedTopics[topicId] === undefined ? true : !!expandedTopics[topicId];
+    setExpandedTopics((prev) => {
+      const current = prev[topicId] === undefined ? true : !!prev[topicId];
+      return {
+        ...prev,
+        [topicId]: !current,
+      };
+    });
 
     if (!isCurrentlyExpanded && !subtopicsMap[topicId]) {
       fetchSubtopicsForTopic(topicId);
