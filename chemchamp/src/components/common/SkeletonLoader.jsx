@@ -532,6 +532,51 @@ export function RouteSkeleton() {
  * Displays immediately at initial app boot without ugly "লোড হচ্ছে..." text.
  */
 export function AppInitialSkeleton() {
+  const pathname = typeof window !== "undefined" ? window.location.pathname : "/";
+  const isLanding = pathname === "/" || pathname === "";
+
+  if (isLanding) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col animate-pulse">
+        <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4 space-y-8">
+          <div className="h-14 rounded-2xl bg-slate-900/80 border border-slate-800/80 px-5 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-slate-800" />
+              <div className="w-24 h-4 rounded-md bg-slate-800" />
+            </div>
+            <div className="hidden lg:flex items-center gap-3">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="w-16 h-3.5 rounded bg-slate-800/70" />
+              ))}
+            </div>
+            <div className="w-24 h-8 rounded-xl bg-slate-800" />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-6">
+            <div className="lg:col-span-6 space-y-4">
+              <div className="w-48 h-6 rounded-full bg-slate-800/80" />
+              <div className="w-4/5 h-10 rounded-xl bg-slate-800" />
+              <div className="w-3/5 h-10 rounded-xl bg-slate-800/80" />
+              <div className="w-full h-4 rounded bg-slate-800/50" />
+              <div className="w-5/6 h-4 rounded bg-slate-800/50" />
+              <div className="flex items-center gap-3 pt-2">
+                <div className="w-40 h-11 rounded-xl bg-slate-800" />
+                <div className="w-32 h-11 rounded-xl bg-slate-800/70" />
+              </div>
+            </div>
+            <div className="lg:col-span-6">
+              <div className="h-72 rounded-2xl bg-slate-900/80 border border-slate-800/80 p-5 space-y-4">
+                <div className="w-1/3 h-4 rounded bg-slate-800" />
+                <div className="h-40 rounded-xl bg-slate-800/50" />
+                <div className="w-2/3 h-4 rounded bg-slate-800/60" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col animate-pulse selection:bg-emerald-500/20">
       {/* Top Navbar Skeleton */}

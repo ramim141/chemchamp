@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { db } from "../services/firebase";
 import {
   collection,
@@ -24,13 +25,51 @@ import {
   Loader2,
   Zap,
   Gift,
+  Mail,
+  MessageCircle,
 } from "lucide-react";
 import Seo from "../components/common/Seo";
 import { useAuth } from "../context/AuthContext";
 import { useSubscription } from "../context/SubscriptionContext";
+import { useSiteSettings } from "../services/siteSettingsService";
+
+function BkashIcon({ className = "w-8 h-8" }) {
+  return (
+    <span
+      className={`${className} rounded-xl bg-[#E2136E] text-white preserve-white inline-flex items-center justify-center shrink-0 shadow-sm`}
+      aria-hidden="true"
+    >
+      <svg className="w-[62%] h-[62%]" viewBox="0 0 32 32" fill="none">
+        <path d="M5 7.5L15.2 14.2L11.6 21.8L5 7.5Z" fill="white" fillOpacity="0.95" />
+        <path d="M15.2 14.2L26.5 9.2L19.4 18.6L15.2 14.2Z" fill="white" fillOpacity="0.82" />
+        <path d="M11.6 21.8L19.4 18.6L14.8 25.5L11.6 21.8Z" fill="white" />
+        <path d="M26.5 9.2L29 10.6L24.8 14.2L26.5 9.2Z" fill="#FFD1E4" />
+      </svg>
+    </span>
+  );
+}
+
+function NagadIcon({ className = "w-8 h-8" }) {
+  return (
+    <span
+      className={`${className} rounded-xl bg-gradient-to-br from-[#F6921E] to-[#ED1C24] text-white preserve-white inline-flex items-center justify-center shrink-0 shadow-sm`}
+      aria-hidden="true"
+    >
+      <svg className="w-[62%] h-[62%]" viewBox="0 0 32 32" fill="none">
+        <circle cx="16" cy="18" r="8.5" stroke="white" strokeWidth="2.4" />
+        <path
+          d="M16 4.5C18.8 7.5 20.5 10.4 18.7 13.3C17.8 14.7 16.4 15.2 16 15.2C14.1 13.4 13.2 10.8 14.7 7.8C15.1 6.8 15.6 5.6 16 4.5Z"
+          fill="white"
+        />
+        <circle cx="16" cy="18" r="2.6" fill="white" />
+      </svg>
+    </span>
+  );
+}
 
 export default function Pricing() {
   const { user, profile } = useAuth();
+  const siteSettings = useSiteSettings();
   const {
     config,
     isPaidPro,
@@ -42,9 +81,15 @@ export default function Pricing() {
     freeFeatures,
   } = useSubscription();
 
+  const [searchParams] = useSearchParams();
   const plans = (config?.plans || []).filter((p) => p.enabled !== false);
+  const urlPlanId = searchParams.get("plan");
   const [selectedPlanId, setSelectedPlanId] = useState(
-    () => plans.find((p) => p.popular)?.id || plans[0]?.id || "hsc_6m"
+    () =>
+      (urlPlanId && plans.some((p) => p.id === urlPlanId) ? urlPlanId : null) ||
+      plans.find((p) => p.popular)?.id ||
+      plans[0]?.id ||
+      "hsc_6m"
   );
   const selectedPlan = plans.find((p) => p.id === selectedPlanId) || plans[0];
 
@@ -56,11 +101,30 @@ export default function Pricing() {
 
   // Payment form state
   const [paymentMethod, setPaymentMethod] = useState("bkash"); // bkash | nagad
+  const [accountEmail, setAccountEmail] = useState(user?.email || profile?.email || "");
   const [senderNumber, setSenderNumber] = useState(profile?.phone || "");
   const [trxId, setTrxId] = useState("");
+  const [referralCode, setReferralCode] = useState(() => {
+    try {
+      return localStorage.getItem("chemchamp_ref_code") || "";
+    } catch {
+      return "";
+    }
+  });
   const [submitting, setSubmitting] = useState(false);
   const [submitFeedback, setSubmitFeedback] = useState(null);
+  const [lastSubmittedReq, setLastSubmittedReq] = useState(null);
   const [copiedNum, setCopiedNum] = useState("");
+
+  const myReferralCode = user?.uid ? `CHEM-${user.uid.slice(0, 6).toUpperCase()}` : "";
+  const siteBase = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, "");
+  const myReferralLink = myReferralCode ? `${siteBase}/login?ref=${myReferralCode}` : "";
+
+  useEffect(() => {
+    if (!accountEmail && (user?.email || profile?.email)) {
+      setAccountEmail(user?.email || profile?.email || "");
+    }
+  }, [user?.email, profile?.email, accountEmail]);
 
   // Student's own previous payment requests
   const [myRequests, setMyRequests] = useState([]);
@@ -151,8 +215,26 @@ export default function Pricing() {
   const handleSubmitPayment = async (e) => {
     e.preventDefault();
     if (!user?.uid) return;
+    const cleanEmail = accountEmail.trim().toLowerCase();
     const cleanPhone = senderNumber.trim();
     const cleanTrx = trxId.trim().toUpperCase();
+    const cleanRef = referralCode.trim().toUpperCase();
+
+    if (cleanRef && cleanRef === myReferralCode) {
+      setSubmitFeedback({
+        type: "err",
+        text: "নিজের রেফারেল কোড নিজে ব্যবহার করা যাবে না। বন্ধুর কোড দিন অথবা খালি রাখুন।",
+      });
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setSubmitFeedback({
+        type: "err",
+        text: "যে অ্যাকাউন্টে PRO চালু করবেন তার সঠিক ইমেইল ঠিকানা দিন।",
+      });
+      return;
+    }
 
     if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(cleanPhone)) {
       setSubmitFeedback({
@@ -187,7 +269,8 @@ export default function Pricing() {
       const payload = {
         uid: user.uid,
         studentName: profile?.name || user.displayName || "শিক্ষার্থী",
-        email: user.email || "",
+        email: cleanEmail,
+        submittedByEmail: (user.email || "").toLowerCase(),
         planId: selectedPlan?.id || "monthly",
         planName: selectedPlan?.name || "ChemChamp PRO",
         durationDays: (Number(selectedPlan?.durationDays) || 30) + bonusDays,
@@ -196,13 +279,16 @@ export default function Pricing() {
         senderNumber: cleanPhone,
         trxId: cleanTrx,
         couponCode: appliedCoupon?.code || "",
+        referralCode: cleanRef,
         status: "pending",
         createdAt: serverTimestamp(),
         createdAtMs: Date.now(),
       };
 
       const docRef = await addDoc(collection(db, "paymentRequests"), payload);
-      setMyRequests((prev) => [{ id: docRef.id, ...payload }, ...prev]);
+      const savedReq = { id: docRef.id, ...payload };
+      setMyRequests((prev) => [savedReq, ...prev]);
+      setLastSubmittedReq(savedReq);
       setTrxId("");
       setSubmitFeedback({
         type: "ok",
@@ -219,6 +305,31 @@ export default function Pricing() {
   };
 
   const pm = config?.paymentMethods || {};
+  const referralEnabled = siteSettings.referralEnabled !== false;
+  const referralBonusDays = siteSettings.referralBonusDays || 7;
+  const supportEmail = siteSettings.supportEmail || import.meta.env.VITE_SUPPORT_EMAIL || "support@chemchamp.com";
+  const rawWhatsapp =
+    (pm.supportWhatsapp && !pm.supportWhatsapp.includes("01700-000000") ? pm.supportWhatsapp : "") ||
+    siteSettings.supportWhatsapp ||
+    import.meta.env.VITE_SUPPORT_WHATSAPP ||
+    "";
+  const cleanWhatsappDigits = rawWhatsapp.replace(/[^\d]/g, "");
+  const whatsappNumber = cleanWhatsappDigits.startsWith("01")
+    ? `88${cleanWhatsappDigits}`
+    : cleanWhatsappDigits;
+
+  const buildWhatsappConfirmUrl = (req) => {
+    if (!whatsappNumber) return "";
+    const msg = [
+      "আসসালামু আলাইকুম, আমি ChemChamp PRO-এর জন্য পেমেন্ট করেছি:",
+      `• প্ল্যান: ${req.planName}`,
+      `• পরিমাণ: ৳${req.amount} (${String(req.method || "").toUpperCase()})`,
+      `• প্রেরক নম্বর: ${req.senderNumber}`,
+      `• TrxID: ${req.trxId}`,
+      `• অ্যাকাউন্ট ইমেইল: ${req.email}`,
+    ].join("\n");
+    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
+  };
 
   return (
     <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6 text-slate-100">
@@ -352,37 +463,93 @@ export default function Pricing() {
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
               পেমেন্ট করার নিয়ম
             </h3>
-            <p className="text-xs text-slate-300 leading-relaxed">{pm.instructions}</p>
+
+            {/* 3-Step Visual Guide */}
+            <div className="grid grid-cols-3 gap-1.5 text-center">
+              {[
+                { n: "১", t: "নম্বর কপি" },
+                { n: "২", t: "Send Money" },
+                { n: "৩", t: "TrxID দিন" },
+              ].map((s) => (
+                <div
+                  key={s.n}
+                  className="py-1.5 px-2 rounded-xl bg-slate-950/75 border border-slate-800/80"
+                >
+                  <span className="text-[10px] font-black text-emerald-400 font-mono">
+                    ধাপ {s.n}
+                  </span>
+                  <p className="text-[11px] font-bold text-slate-200 mt-0.5 truncate">
+                    {s.t}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <p className="text-xs text-slate-400 leading-relaxed">{pm.instructions}</p>
 
             <div className="space-y-2.5">
-              <div className="p-3 rounded-xl bg-pink-500/10 border border-pink-500/30 flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-[11px] font-black text-pink-500">
-                    bKash • {pm.bkashType || "Personal"}
-                  </p>
-                  <p className="text-sm font-mono font-black text-white">{pm.bkashNumber}</p>
+              {/* bKash Number Card */}
+              <div
+                onClick={() => setPaymentMethod("bkash")}
+                className={`p-3 rounded-xl border flex items-center justify-between gap-2.5 transition-all cursor-pointer ${
+                  paymentMethod === "bkash"
+                    ? "bg-[#E2136E]/12 border-[#E2136E]/55 shadow-sm"
+                    : "bg-slate-950/70 border-slate-800/80 hover:border-[#E2136E]/35"
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <BkashIcon className="w-10 h-10" />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-black text-[#f45b9a] flex items-center gap-1.5">
+                      <span>bKash • {pm.bkashType || "Personal"}</span>
+                    </p>
+                    <p className="text-sm font-mono font-black text-white tracking-wide truncate">
+                      {pm.bkashNumber}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleCopyNumber(pm.bkashNumber, "bkash")}
-                  className="px-2.5 py-1.5 rounded-lg bg-pink-500/15 hover:bg-pink-500/25 border border-pink-500/30 text-pink-500 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPaymentMethod("bkash");
+                    handleCopyNumber(pm.bkashNumber, "bkash");
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#E2136E]/15 hover:bg-[#E2136E]/25 border border-[#E2136E]/35 text-[#f45b9a] text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
                 >
                   {copiedNum === "bkash" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedNum === "bkash" ? "কপি হয়েছে" : "কপি"}
                 </button>
               </div>
 
-              <div className="p-3 rounded-xl bg-orange-500/10 border border-orange-500/30 flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-[11px] font-black text-orange-500">
-                    Nagad • {pm.nagadType || "Personal"}
-                  </p>
-                  <p className="text-sm font-mono font-black text-white">{pm.nagadNumber}</p>
+              {/* Nagad Number Card */}
+              <div
+                onClick={() => setPaymentMethod("nagad")}
+                className={`p-3 rounded-xl border flex items-center justify-between gap-2.5 transition-all cursor-pointer ${
+                  paymentMethod === "nagad"
+                    ? "bg-[#F6921E]/12 border-[#F6921E]/55 shadow-sm"
+                    : "bg-slate-950/70 border-slate-800/80 hover:border-[#F6921E]/35"
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <NagadIcon className="w-10 h-10" />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-black text-orange-400 flex items-center gap-1.5">
+                      <span>Nagad • {pm.nagadType || "Personal"}</span>
+                    </p>
+                    <p className="text-sm font-mono font-black text-white tracking-wide truncate">
+                      {pm.nagadNumber}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleCopyNumber(pm.nagadNumber, "nagad")}
-                  className="px-2.5 py-1.5 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-500 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPaymentMethod("nagad");
+                    handleCopyNumber(pm.nagadNumber, "nagad");
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/35 text-orange-400 text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
                 >
                   {copiedNum === "nagad" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedNum === "nagad" ? "কপি হয়েছে" : "কপি"}
@@ -392,7 +559,7 @@ export default function Pricing() {
           </div>
 
           {/* Coupon Box */}
-          <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 space-y-3">
+          <div className="rounded-2xl bg-slate-900/80 border border-slate-800/80 p-5 space-y-3 shadow-[0_4px_16px_-6px_rgba(2,6,23,0.4)]">
             <h3 className="text-xs font-black text-white flex items-center gap-1.5">
               <Ticket className="w-4 h-4 text-purple-400" />
               প্রোমো / কুপন কোড আছে?
@@ -403,13 +570,13 @@ export default function Pricing() {
                 placeholder="যেমন: CHEM-XXXXX"
                 value={couponInput}
                 onChange={(e) => setCouponInput(e.target.value)}
-                className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono uppercase text-white focus:outline-none focus:border-purple-400"
+                className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono uppercase text-white shadow-sm focus:outline-none focus:border-purple-400"
               />
               <button
                 type="button"
                 disabled={couponLoading}
                 onClick={handleApplyCoupon}
-                className="px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-purple-400 text-xs font-black transition cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-purple-300 text-xs font-black transition cursor-pointer"
               >
                 {couponLoading ? "..." : "অ্যাপ্লাই"}
               </button>
@@ -429,39 +596,95 @@ export default function Pricing() {
         {/* Right: TrxID Submission Form */}
         <form
           onSubmit={handleSubmitPayment}
-          className="lg:col-span-3 rounded-2xl bg-slate-900/80 border border-slate-800 p-5 sm:p-6 space-y-4"
+          className="lg:col-span-3 rounded-2xl bg-slate-900/80 border border-slate-800/80 p-5 sm:p-6 space-y-4 shadow-[0_4px_18px_-6px_rgba(2,6,23,0.45)]"
         >
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <div>
-              <h3 className="text-sm font-black text-white">পেমেন্ট কনফার্ম করুন</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                প্ল্যান: <strong className="text-emerald-300">{selectedPlan?.name}</strong>
+          {/* Order Summary Header */}
+          <div className="flex items-center justify-between gap-3 border-b border-slate-800/80 pb-3.5">
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-black text-white">পেমেন্ট কনফার্ম করুন</h3>
+              <p className="text-xs text-slate-400 mt-0.5 truncate">
+                প্ল্যান: <strong className="text-emerald-400">{selectedPlan?.name}</strong>
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-[11px] text-slate-400">মোট প্রদেয়</p>
-              <p className="text-xl font-black text-amber-400 font-mono">৳{finalAmount}</p>
+            <div className="text-right shrink-0 px-3 py-1.5 rounded-xl bg-slate-950/75 border border-slate-800/80">
+              <p className="text-[10px] font-semibold text-slate-400">মোট প্রদেয়</p>
+              <div className="flex items-baseline justify-end gap-1.5">
+                {appliedCoupon && selectedPlan?.price > finalAmount && (
+                  <span className="text-xs text-slate-500 line-through font-mono">
+                    ৳{selectedPlan.price}
+                  </span>
+                )}
+                <p className="text-lg sm:text-xl font-black text-amber-400 font-mono leading-none">
+                  ৳{finalAmount}
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            {[
-              { id: "bkash", label: "bKash (বিকাশ)" },
-              { id: "nagad", label: "Nagad (নগদ)" },
-            ].map((m) => (
+          {/* Payment Method Selector with Brand Icons */}
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold text-slate-300">পেমেন্ট মাধ্যম নির্বাচন করুন</p>
+            <div className="grid grid-cols-2 gap-2.5">
               <button
-                key={m.id}
                 type="button"
-                onClick={() => setPaymentMethod(m.id)}
-                className={`py-2.5 rounded-xl text-xs font-black border transition cursor-pointer ${
-                  paymentMethod === m.id
-                    ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-300"
-                    : "bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200"
+                onClick={() => setPaymentMethod("bkash")}
+                className={`p-2.5 sm:p-3 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                  paymentMethod === "bkash"
+                    ? "bg-[#E2136E]/12 border-[#E2136E]/60 text-white shadow-sm"
+                    : "bg-slate-950/75 border-slate-800/80 text-slate-400 hover:text-slate-200 hover:border-slate-700"
                 }`}
               >
-                {m.label}
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <BkashIcon className="w-8 h-8" />
+                  <span className="text-left min-w-0">
+                    <span className="block text-xs font-black leading-tight">bKash</span>
+                    <span className="block text-[10.5px] text-slate-400">বিকাশ Send Money</span>
+                  </span>
+                </span>
+                {paymentMethod === "bkash" && (
+                  <CheckCircle2 className="w-4 h-4 text-[#f45b9a] shrink-0" />
+                )}
               </button>
-            ))}
+
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("nagad")}
+                className={`p-2.5 sm:p-3 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                  paymentMethod === "nagad"
+                    ? "bg-[#F6921E]/12 border-[#F6921E]/60 text-white shadow-sm"
+                    : "bg-slate-950/75 border-slate-800/80 text-slate-400 hover:text-slate-200 hover:border-slate-700"
+                }`}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <NagadIcon className="w-8 h-8" />
+                  <span className="text-left min-w-0">
+                    <span className="block text-xs font-black leading-tight">Nagad</span>
+                    <span className="block text-[10.5px] text-slate-400">নগদ Send Money</span>
+                  </span>
+                </span>
+                {paymentMethod === "nagad" && (
+                  <CheckCircle2 className="w-4 h-4 text-orange-400 shrink-0" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
+              <Mail className="w-3.5 h-3.5 text-emerald-400" />
+              <span>কোন ইমেইল অ্যাকাউন্টে PRO চালু হবে?</span>
+            </label>
+            <input
+              type="email"
+              required
+              placeholder="student@gmail.com"
+              value={accountEmail}
+              onChange={(e) => setAccountEmail(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-white shadow-sm focus:outline-none focus:border-emerald-400 transition-colors"
+            />
+            <p className="text-[11px] text-slate-400 mt-1">
+              নিশ্চিত করুন এই ইমেইল দিয়েই ChemChamp-এ লগইন করা আছে (অন্য অ্যাকাউন্টে চাইলে সেই ইমেইল দিন)।
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -475,7 +698,7 @@ export default function Pricing() {
                 placeholder="017XXXXXXXX"
                 value={senderNumber}
                 onChange={(e) => setSenderNumber(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-emerald-400"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-white shadow-sm focus:outline-none focus:border-emerald-400 transition-colors"
               />
             </div>
 
@@ -489,25 +712,54 @@ export default function Pricing() {
                 placeholder="যেমন: 9K7A2BC3DE"
                 value={trxId}
                 onChange={(e) => setTrxId(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono uppercase text-white focus:outline-none focus:border-emerald-400"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono uppercase text-white shadow-sm focus:outline-none focus:border-emerald-400 transition-colors"
               />
             </div>
           </div>
 
+          {referralEnabled && (
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
+                <Gift className="w-3.5 h-3.5 text-amber-400" />
+                <span>বন্ধুর রেফারেল কোড (ঐচ্ছিক — দুজনেই পাবেন +{referralBonusDays} দিন ফ্রি PRO)</span>
+              </label>
+              <input
+                type="text"
+                placeholder="যেমন: CHEM-AB12CD (না থাকলে খালি রাখুন)"
+                value={referralCode}
+                onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono uppercase text-white shadow-sm focus:outline-none focus:border-amber-400 transition-colors"
+              />
+            </div>
+          )}
+
           {submitFeedback && (
             <div
-              className={`p-3 rounded-xl text-xs font-bold flex items-start gap-2 border ${
+              className={`p-3 rounded-xl text-xs font-bold space-y-2.5 border ${
                 submitFeedback.type === "ok"
                   ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
                   : "bg-rose-500/10 border-rose-500/30 text-rose-300"
               }`}
             >
-              {submitFeedback.type === "ok" ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-              ) : (
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2">
+                {submitFeedback.type === "ok" ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                )}
+                <span>{submitFeedback.text}</span>
+              </div>
+              {submitFeedback.type === "ok" && lastSubmittedReq && whatsappNumber && (
+                <a
+                  href={buildWhatsappConfirmUrl(lastSubmittedReq)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition-colors"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>দ্রুত অ্যাক্টিভেশনের জন্য WhatsApp-এ পাঠান</span>
+                </a>
               )}
-              <span>{submitFeedback.text}</span>
             </div>
           )}
 
@@ -571,6 +823,85 @@ export default function Pricing() {
           </div>
         </div>
       )}
+      {/* Friend Referral Program Card */}
+      {referralEnabled && myReferralCode && (
+        <div className="rounded-2xl bg-gradient-to-r from-amber-500/10 via-slate-900/90 to-emerald-500/10 border border-amber-500/25 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-amber-300 text-xs font-black">
+              <Gift className="w-4 h-4" />
+              <span>বন্ধুকে রেফার করুন — দুজনেই পান +{referralBonusDays} দিন ফ্রি PRO!</span>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed max-w-2xl">
+              তোমার রেফারেল কোড বা লিংক ব্যবহার করে কোনো বন্ধু PRO প্ল্যান নিলে, অ্যাপ্রুভ হওয়ার সাথে সাথে তুমি এবং তোমার বন্ধু দুজনেই অটোমেটিক <strong className="text-emerald-300">+{referralBonusDays} দিন বোনাস PRO</strong> পাবে!
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <span className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 font-mono text-xs font-black text-amber-300">
+              {myReferralCode}
+            </span>
+            <button
+              type="button"
+              onClick={() => handleCopyNumber(myReferralLink, "ref")}
+              className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              {copiedNum === "ref" ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedNum === "ref" ? "লিংক কপি হয়েছে" : "লিংক কপি"}</span>
+            </button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(
+                `HSC ও এডমিশন কেমিস্ট্রি প্রস্তুতির জন্য ChemChamp দারুণ! আমার রেফারেল কোড ${myReferralCode} দিয়ে PRO নিলে তুমি +৭ দিন বোনাস পাবে: ${myReferralLink}`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 transition-colors"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>WhatsApp শেয়ার</span>
+            </a>
+          </div>
+        </div>
+      )}
+
+      {/* Payment Support & Policy Trust Bar */}
+      <div className="rounded-2xl bg-slate-900/60 border border-slate-800/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-400">
+        <div className="space-y-0.5">
+          <p className="font-bold text-slate-200">পেমেন্ট নিয়ে কোনো সমস্যা হচ্ছে?</p>
+          <p className="text-[11px] text-slate-400">
+            TrxID ও আপনার ইমেইল সহ আমাদের সাপোর্টে যোগাযোগ করলে দ্রুত সমাধান পাবেন।
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {whatsappNumber && (
+            <a
+              href={`https://wa.me/${whatsappNumber}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-bold transition-colors inline-flex items-center gap-1.5"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>WhatsApp সাপোর্ট</span>
+            </a>
+          )}
+          <a
+            href={`mailto:${supportEmail}`}
+            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold transition-colors"
+          >
+            সাপোর্ট ইমেইল
+          </a>
+          <Link
+            to="/refund-policy"
+            className="px-3 py-1.5 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-slate-300 font-semibold transition-colors"
+          >
+            রিফান্ড পলিসি
+          </Link>
+          <Link
+            to="/terms"
+            className="px-3 py-1.5 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-slate-300 font-semibold transition-colors"
+          >
+            নিয়মাবলি
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

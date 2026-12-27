@@ -1,13 +1,50 @@
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Search, Sparkles, ChevronRight, ArrowLeft, ArrowRight, Layers, GraduationCap, Flame } from "lucide-react";
+import {
+  BookOpen,
+  Search,
+  Sparkles,
+  ChevronRight,
+  ArrowLeft,
+  ArrowRight,
+  GraduationCap,
+  Clock,
+  FlaskConical,
+  CheckCircle2,
+  X,
+  FileText,
+  Layers,
+} from "lucide-react";
 import Seo from "../components/common/Seo";
 import ThemeToggle from "../components/common/ThemeToggle";
+import { BrandMark } from "../components/common/BrandLogo";
+import { useAuth } from "../context/AuthContext";
 import { PUBLIC_CHAPTERS } from "../data/publicChapters";
 
+const toBnDigits = (num) =>
+  String(num).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]);
+
 export default function PublicChemistryIndex() {
+  const { user } = useAuth();
   const [selectedPaper, setSelectedPaper] = useState("all"); // "all" | "1" | "2"
   const [searchQuery, setSearchQuery] = useState("");
+
+  const paper1Count = useMemo(
+    () => PUBLIC_CHAPTERS.filter((c) => Number(c.paper) === 1).length,
+    []
+  );
+  const paper2Count = useMemo(
+    () => PUBLIC_CHAPTERS.filter((c) => Number(c.paper) === 2).length,
+    []
+  );
+  const totalConcepts = useMemo(
+    () => PUBLIC_CHAPTERS.reduce((sum, c) => sum + (c.keyConcepts?.length || 0), 0),
+    []
+  );
+  const totalMcqs = useMemo(
+    () => PUBLIC_CHAPTERS.reduce((sum, c) => sum + (c.sampleMcqs?.length || 0), 0),
+    []
+  );
 
   const filtered = useMemo(() => {
     return PUBLIC_CHAPTERS.filter((ch) => {
@@ -17,7 +54,8 @@ export default function PublicChemistryIndex() {
         !q ||
         ch.title.toLowerCase().includes(q) ||
         ch.summary.toLowerCase().includes(q) ||
-        ch.englishTitle.toLowerCase().includes(q);
+        ch.englishTitle.toLowerCase().includes(q) ||
+        (ch.keyConcepts || []).some((kc) => kc.title.toLowerCase().includes(q));
       return matchPaper && matchQuery;
     });
   }, [selectedPaper, searchQuery]);
@@ -30,14 +68,15 @@ export default function PublicChemistryIndex() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    "name": "HSC ও এডমিশন কেমিস্ট্রি অধ্যায়ভিত্তিক পাঠ ও সিলেবাস",
-    "description": "HSC রসায়ন ১ম ও ২য় পত্রের অধ্যায়ভিত্তিক সম্পূর্ণ সিলেবাস, মূল ধারণাসমূহ, সূত্র ও বিগত বছরের বোর্ড-বুয়েট স্ট্যান্ডার্ড মডেল প্রশ্ন।",
-    "url": "https://chemchamp.com/chemistry",
-    "provider": {
+    name: "HSC ও এডমিশন কেমিস্ট্রি অধ্যায়ভিত্তিক পাঠ ও সিলেবাস",
+    description:
+      "HSC রসায়ন ১ম ও ২য় পত্রের অধ্যায়ভিত্তিক সম্পূর্ণ সিলেবাস, মূল ধারণাসমূহ, সূত্র ও বিগত বছরের বোর্ড-বুয়েট স্ট্যান্ডার্ড মডেল প্রশ্ন।",
+    url: "https://chemchamp.com/chemistry",
+    provider: {
       "@type": "EducationalOrganization",
-      "name": "ChemChamp",
-      "url": "https://chemchamp.com"
-    }
+      name: "ChemChamp",
+      url: "https://chemchamp.com",
+    },
   };
 
   return (
@@ -50,24 +89,33 @@ export default function PublicChemistryIndex() {
         jsonLd={jsonLd}
       />
 
-      {/* Top Breadcrumb & Navbar */}
-      <nav className="border-b border-slate-900 bg-slate-950/80 backdrop-blur-xl sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Link to="/" className="text-emerald-400 hover:underline">
-              হোম
+      {/* Clean Sticky Header */}
+      <nav className="border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl sticky top-0 z-40">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link to="/" className="inline-flex items-center gap-2 shrink-0 group">
+              <BrandMark size={30} />
+              <span
+                className="text-base font-normal text-white tracking-wide"
+                style={{ fontFamily: "'Righteous', 'Outfit', sans-serif" }}
+              >
+                Chem<span className="text-emerald-400">Champ</span>
+              </span>
             </Link>
-            <span>/</span>
-            <span className="text-slate-200 font-semibold">কেমিস্ট্রি পাঠসমূহ</span>
+            <span className="hidden sm:inline text-slate-700">/</span>
+            <span className="hidden sm:inline text-xs font-bold text-slate-400 truncate">
+              কেমিস্ট্রি পাঠাগার
+            </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5 shrink-0">
             <ThemeToggle />
             <Link
-              to="/login"
-              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold text-xs shadow-md shadow-emerald-500/20 hover:scale-105 active:scale-95 transition-all"
+              to={user ? "/dashboard" : "/login"}
+              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 transition-all active:scale-95 shadow-sm"
             >
-              লগইন / অ্যাপে যান ➔
+              <span>{user ? "ড্যাশবোর্ডে যান" : "৩ দিন ফ্রি শুরু করুন"}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>
@@ -75,127 +123,264 @@ export default function PublicChemistryIndex() {
 
       {/* Main Container */}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1 w-full space-y-8">
-        {/* Header Hero */}
-        <header className="space-y-3 text-center sm:text-left">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold">
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>উচ্চ মাধ্যমিক ও এডমিশন কেমিস্ট্রি পাঠাগার</span>
+        {/* Editorial Hero Section */}
+        <header className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end pb-6 border-b border-slate-800/70">
+          <div className="lg:col-span-8 space-y-3.5">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[11px] font-bold">
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>HSC ও এডমিশন কেমিস্ট্রি পাঠাগার</span>
+            </div>
+
+            <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight leading-[1.2]">
+              কেমিস্ট্রি অধ্যায়ভিত্তিক{" "}
+              <span className="text-emerald-400">সিলেবাস ও কনসেপ্ট বুক</span>
+            </h1>
+
+            <p className="text-xs sm:text-sm text-slate-400 max-w-2xl leading-relaxed">
+              এনসিটিবি (NCTB) পাঠ্যক্রম এবং বিগত ২০ বছরের বুয়েট, মেডিকেল ও ঢাকা বিশ্ববিদ্যালয়ের ভর্তি পরীক্ষার ট্রেন্ড বিশ্লেষণ করে সাজানো অধ্যায়ভিত্তিক কনসেপ্ট নোট, গুরুত্বপূর্ণ সূত্র ও মডেল MCQ।
+            </p>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-[11.5px] font-semibold text-slate-400">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                বোর্ড + এডমিশন ফোকাসড
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                গুরুত্বপূর্ণ সূত্র ও ব্যাখ্যা
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                সম্পূর্ণ ফ্রি রিডিং অ্যাক্সেস
+              </span>
+            </div>
           </div>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">
-            কেমিস্ট্রি অধ্যায়ভিত্তিক সিলেবাস ও কনসেপ্ট বুক
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-400 max-w-2xl leading-relaxed">
-            জাতীয় শিক্ষাক্রম ও পাঠ্যপুস্তক বোর্ড (NCTB) অনুমোদিত পাঠ্যক্রম এবং বিগত ২০ বছরের বুয়েট, মেডিকেল ও ঢাকা বিশ্ববিদ্যালয়ের ভর্তি পরীক্ষার প্রশ্ন বিশ্লেষণ করে প্রস্তুতকৃত অধ্যায়ভিত্তিক সংক্ষিপ্ত পাঠ ও মডেল টেস্ট।
-          </p>
+
+          {/* Compact Syllabus Overview Stats Card */}
+          <div className="lg:col-span-4 grid grid-cols-3 gap-2.5">
+            <div className="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 text-center space-y-0.5">
+              <p className="text-xl sm:text-2xl font-black text-white font-mono">
+                {toBnDigits(PUBLIC_CHAPTERS.length)}
+              </p>
+              <p className="text-[11px] font-semibold text-slate-400">মোট অধ্যায়</p>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 text-center space-y-0.5">
+              <p className="text-xl sm:text-2xl font-black text-emerald-400 font-mono">
+                {toBnDigits(totalConcepts)}+
+              </p>
+              <p className="text-[11px] font-semibold text-slate-400">মূল কনসেপ্ট</p>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 text-center space-y-0.5">
+              <p className="text-xl sm:text-2xl font-black text-sky-400 font-mono">
+                {toBnDigits(totalMcqs)}+
+              </p>
+              <p className="text-[11px] font-semibold text-slate-400">মডেল MCQ</p>
+            </div>
+          </div>
         </header>
 
-        {/* Filter & Search Bar */}
-        <div className="p-3 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
-          <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-bold w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setSelectedPaper("all")}
-              className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all ${
-                selectedPaper === "all"
-                  ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              উভয় পত্র ({PUBLIC_CHAPTERS.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedPaper("1")}
-              className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all ${
-                selectedPaper === "1"
-                  ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              ১ম পত্র
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedPaper("2")}
-              className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all ${
-                selectedPaper === "2"
-                  ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              ২য় পত্র
-            </button>
+        {/* Clean Integrated Filter & Search Toolbar */}
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold">
+            {[
+              { id: "all", label: `সব অধ্যায় (${toBnDigits(PUBLIC_CHAPTERS.length)})` },
+              { id: "1", label: `১ম পত্র (${toBnDigits(paper1Count)})` },
+              { id: "2", label: `২য় পত্র (${toBnDigits(paper2Count)})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSelectedPaper(tab.id)}
+                className={`flex-1 md:flex-initial px-3.5 py-2 rounded-lg transition-all cursor-pointer ${
+                  selectedPaper === tab.id
+                    ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
-          <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-slate-500 absolute top-2.5 left-3" />
+          <div className="relative w-full md:w-80">
+            <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 left-3.5 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="অধ্যায় বা টপিক খুঁজুন..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors"
+              placeholder="অধ্যায়, টপিক বা ইংরেজি নাম খুঁজুন..."
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-9 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 transition-colors"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="সার্চ মুছুন"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Chapters Cards Grid */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-          {filtered.map((ch) => (
-            <article
-              key={ch.slug}
-              className="p-5 sm:p-6 rounded-2xl bg-slate-900/60 border border-slate-800/80 hover:border-emerald-500/40 hover:bg-slate-900/90 transition-all flex flex-col justify-between space-y-4 group"
+        {/* Chapters Grid */}
+        {filtered.length === 0 ? (
+          <div className="p-10 rounded-2xl bg-slate-900/60 border border-slate-800 text-center space-y-3">
+            <FlaskConical className="w-8 h-8 text-slate-500 mx-auto" />
+            <p className="text-sm font-bold text-white">কোনো অধ্যায় খুঁজে পাওয়া যায়নি</p>
+            <p className="text-xs text-slate-400">
+              অন্য কোনো কীওয়ার্ড দিয়ে চেষ্টা করুন অথবা ফিল্টার রিসেট করুন।
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedPaper("all");
+                setSearchQuery("");
+              }}
+              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer"
             >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md font-bold">
-                    {ch.paperName} • অধ্যায় {ch.chapterNumber}
-                  </span>
-                  <span className="text-[11px] text-slate-400">{ch.readTime}</span>
-                </div>
+              সব অধ্যায় দেখুন
+            </button>
+          </div>
+        ) : (
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+            {filtered.map((ch) => {
+              const isPaperTwo = Number(ch.paper) === 2;
+              const bnTitle = ch.title.replace(/\s*\([^)]*\)\s*$/, "").trim();
+              const formulaCount = ch.importantFormulas?.length || 0;
 
-                <h2 className="text-base sm:text-lg font-bold text-white group-hover:text-emerald-300 transition-colors">
-                  <Link to={`/chemistry/${ch.slug}`} className="hover:underline">
-                    {ch.title}
-                  </Link>
-                </h2>
-
-                <p className="text-xs text-slate-300 leading-relaxed line-clamp-3">
-                  {ch.summary}
-                </p>
-
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {ch.keyConcepts.map((kc, idx) => (
-                    <span
-                      key={idx}
-                      className="text-[10px] text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800 font-mono"
-                    >
-                      ✓ {kc.title}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between">
-                <span className="text-[11px] text-slate-400">
-                  {ch.sampleMcqs.length}টি বোর্ড ও এডমিশন MCQ
-                </span>
+              return (
                 <Link
+                  key={ch.slug}
                   to={`/chemistry/${ch.slug}`}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400 hover:text-emerald-300 group-hover:translate-x-1 transition-all"
+                  className={`group relative p-5 sm:p-6 rounded-2xl bg-slate-900/70 border transition-all duration-200 flex flex-col justify-between gap-4 hover:-translate-y-0.5 ${
+                    isPaperTwo
+                      ? "border-slate-800 hover:border-sky-500/45 hover:bg-slate-900"
+                      : "border-slate-800 hover:border-emerald-500/45 hover:bg-slate-900"
+                  }`}
                 >
-                  <span>অধ্যায় পড়ুন</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
+                  <div className="space-y-3">
+                    {/* Top Meta Bar */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`w-7 h-7 rounded-lg font-mono text-xs font-black flex items-center justify-center shrink-0 ${
+                            isPaperTwo
+                              ? "bg-sky-500/15 text-sky-400 border border-sky-500/30"
+                              : "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                          }`}
+                        >
+                          {String(ch.chapterNumber).padStart(2, "0")}
+                        </span>
+                        <span
+                          className={`text-[11px] font-bold px-2.5 py-0.5 rounded-md border ${
+                            isPaperTwo
+                              ? "text-sky-400 bg-sky-500/10 border-sky-500/20"
+                              : "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
+                          }`}
+                        >
+                          {ch.paperName} • অধ্যায় {toBnDigits(ch.chapterNumber)}
+                        </span>
+                      </div>
+
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 shrink-0">
+                        <Clock className="w-3 h-3" />
+                        <span>{ch.readTime}</span>
+                      </span>
+                    </div>
+
+                    {/* Title & English Subtitle */}
+                    <div className="space-y-0.5">
+                      <h2
+                        className={`text-base sm:text-lg font-extrabold text-white transition-colors leading-snug ${
+                          isPaperTwo
+                            ? "group-hover:text-sky-400"
+                            : "group-hover:text-emerald-400"
+                        }`}
+                      >
+                        {bnTitle}
+                      </h2>
+                      <p className="text-[11px] font-mono text-slate-400">
+                        {ch.englishTitle}
+                      </p>
+                    </div>
+
+                    {/* Summary */}
+                    <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">
+                      {ch.summary}
+                    </p>
+
+                    {/* Key Concept Chips */}
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {(ch.keyConcepts || []).slice(0, 3).map((kc, idx) => (
+                        <span
+                          key={idx}
+                          className="text-[11px] text-slate-300 bg-slate-950/90 px-2.5 py-1 rounded-lg border border-slate-800/90 font-medium"
+                        >
+                          {kc.title}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Card Footer */}
+                  <div className="pt-3.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-400">
+                      <span className="inline-flex items-center gap-1">
+                        <FileText className="w-3.5 h-3.5 text-slate-500" />
+                        {toBnDigits(ch.sampleMcqs?.length || 0)}টি MCQ
+                      </span>
+                      {formulaCount > 0 && (
+                        <span className="inline-flex items-center gap-1">
+                          <Layers className="w-3.5 h-3.5 text-slate-500" />
+                          {toBnDigits(formulaCount)}টি সূত্র
+                        </span>
+                      )}
+                    </div>
+
+                    <span
+                      className={`inline-flex items-center gap-1 text-xs font-extrabold transition-transform group-hover:translate-x-0.5 ${
+                        isPaperTwo ? "text-sky-400" : "text-emerald-400"
+                      }`}
+                    >
+                      <span>অধ্যায় পড়ুন</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
                 </Link>
-              </div>
-            </article>
-          ))}
+              );
+            })}
+          </section>
+        )}
+
+        {/* Conversion CTA Strip */}
+        <section className="p-6 sm:p-7 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-slate-900 to-sky-500/10 border border-emerald-500/25 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="space-y-1.5 max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-black text-emerald-400">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>ইন্টারেক্টিভ প্র্যাকটিস ও রিয়েল OMR পরীক্ষা</span>
+            </span>
+            <h2 className="text-lg sm:text-xl font-black text-white leading-snug">
+              শুধু পড়া নয়—টাইমারযুক্ত OMR মক টেস্ট, ৩ডি ল্যাব ও মিস্টেক বক্সে প্রস্তুতি নিন
+            </h2>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              নতুন অ্যাকাউন্ট খুললেই পাচ্ছেন ৩ দিনের ফ্রি PRO ট্রায়াল। কোনো কার্ডের প্রয়োজন নেই।
+            </p>
+          </div>
+          <Link
+            to={user ? "/dashboard" : "/login"}
+            className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs inline-flex items-center justify-center gap-1.5 shrink-0 transition-all active:scale-95 shadow-md"
+          >
+            <span>{user ? "ড্যাশবোর্ডে প্রবেশ করুন" : "বিনামূল্যে শুরু করুন"}</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </section>
 
         {/* Informative Educational Prose for SEO Depth */}
-        <section className="p-6 rounded-2xl bg-slate-900/40 border border-slate-800 text-slate-300 space-y-3 text-xs sm:text-sm leading-relaxed">
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <GraduationCap className="w-4 h-4 text-emerald-400" />
+        <section className="p-6 rounded-2xl bg-slate-900/50 border border-slate-800/80 text-slate-300 space-y-3 text-xs sm:text-sm leading-relaxed">
+          <h2 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+            <GraduationCap className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>HSC ও এডমিশন কেমিস্ট্রি প্রস্তুতি নির্দেশিকা</span>
           </h2>
           <p>
@@ -207,26 +392,34 @@ export default function PublicChemistryIndex() {
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-900 py-6 text-center text-xs text-slate-500">
-        <p>© 2026 ChemChamp. সর্বস্বত্ব সংরক্ষিত।</p>
+      {/* Clean Footer */}
+      <footer className="border-t border-slate-800/80 py-6 px-4">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+          <p>© {new Date().getFullYear()} ChemChamp. সর্বস্বত্ব সংরক্ষিত।</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link to="/" className="hover:text-emerald-400 transition-colors">হোম</Link>
+            <Link to="/privacy" className="hover:text-emerald-400 transition-colors">প্রাইভেসি পলিসি</Link>
+            <Link to="/terms" className="hover:text-emerald-400 transition-colors">ব্যবহারের নিয়মাবলি</Link>
+            <Link to="/refund-policy" className="hover:text-emerald-400 transition-colors">রিফান্ড পলিসি</Link>
+          </div>
+        </div>
       </footer>
 
       {/* Mobile App Floating Bottom Dock */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] pt-1 pointer-events-none">
-        <div className="max-w-md mx-auto pointer-events-auto bg-slate-900/95 backdrop-blur-2xl border border-white/10 rounded-3xl p-2 shadow-[0_-10px_35px_rgba(0,0,0,0.7),0_8px_24px_rgba(0,0,0,0.5)] ring-1 ring-white/5 flex items-center justify-between gap-2">
+        <div className="max-w-md mx-auto pointer-events-auto bg-slate-900/95 backdrop-blur-2xl border border-slate-800 rounded-2xl p-2 shadow-2xl flex items-center justify-between gap-2">
           <div className="flex items-center gap-1 pl-0.5">
             <Link
               to="/"
               aria-label="হোম"
-              className="p-2.5 rounded-xl text-slate-400 hover:text-emerald-400 active:bg-slate-800/80 transition-all"
+              className="p-2 rounded-xl text-slate-400 hover:text-emerald-400 transition-all"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
             <button
               type="button"
-              onClick={() => setSelectedPaper("1")}
-              className={`px-2.5 py-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+              onClick={() => setSelectedPaper(selectedPaper === "1" ? "all" : "1")}
+              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
                 selectedPaper === "1"
                   ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/35"
                   : "text-slate-400 hover:text-white"
@@ -236,10 +429,10 @@ export default function PublicChemistryIndex() {
             </button>
             <button
               type="button"
-              onClick={() => setSelectedPaper("2")}
-              className={`px-2.5 py-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+              onClick={() => setSelectedPaper(selectedPaper === "2" ? "all" : "2")}
+              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
                 selectedPaper === "2"
-                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/35"
+                  ? "bg-sky-500/20 text-sky-400 border border-sky-500/35"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -248,11 +441,11 @@ export default function PublicChemistryIndex() {
           </div>
 
           <Link
-            to="/login"
-            className="flex-1 py-2.5 px-3.5 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500 active:scale-[0.98] text-slate-950 font-black text-xs rounded-2xl shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-1.5 transition-all"
+            to={user ? "/dashboard" : "/login"}
+            className="flex-1 py-2 px-3 bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-black text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>অ্যাপে প্র্যাকটিস</span>
+            <span>{user ? "ড্যাশবোর্ড" : "ফ্রি প্র্যাকটিস"}</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -260,4 +453,3 @@ export default function PublicChemistryIndex() {
     </div>
   );
 }
-

@@ -1,16 +1,30 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { ArrowLeft, AlertCircle, Loader2, Lock, Mail, User } from "lucide-react";
+import { ArrowLeft, AlertCircle, CheckCircle2, Loader2, Lock, Mail, User } from "lucide-react";
 import Seo from "../components/common/Seo";
 import ThemeToggle from "../components/common/ThemeToggle";
 import { BrandMark } from "../components/common/BrandLogo";
 
 export default function Login() {
-  const { loginWithGoogle, loginWithEmail, signupWithEmail, user, profile, loading } = useAuth();
+  const { loginWithGoogle, loginWithEmail, signupWithEmail, resetPassword, user, profile, loading } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  // Save incoming referral code (?ref=CHEM-XXXXXX) for Pricing bonus
+  useEffect(() => {
+    const ref = searchParams.get("ref")?.trim().toUpperCase();
+    if (ref && ref.length >= 4) {
+      try {
+        localStorage.setItem("chemchamp_ref_code", ref);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, [searchParams]);
 
   const [isSignUp, setIsSignUp] = useState(false);
+  const [isResetMode, setIsResetMode] = useState(false);
 
   // ফর্ম স্টেট
   const [name, setName] = useState("");
@@ -19,16 +33,27 @@ export default function Login() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
-  // অটো-রিডাইরেকশন লজিক
+  // অটো-রিডাইরেকশন লজিক (PRO প্ল্যান সিলেক্ট করে এলে সরাসরি /pricing-এ নিয়ে যাবে)
   useEffect(() => {
     if (user && profile) {
-      if (profile.role === "admin") {
+      if (["admin", "super_admin"].includes(profile.role)) {
         navigate("/admin", { replace: true });
       } else if (!profile.onboardingCompleted) {
         navigate("/onboarding", { replace: true });
       } else {
-        navigate("/dashboard", { replace: true });
+        let nextPath = "/dashboard";
+        try {
+          const intended = sessionStorage.getItem("chemchamp_post_login_redirect");
+          if (intended && intended.startsWith("/")) {
+            nextPath = intended;
+            sessionStorage.removeItem("chemchamp_post_login_redirect");
+          }
+        } catch {
+          // ignore
+        }
+        navigate(nextPath, { replace: true });
       }
     }
   }, [user, profile, navigate]);
@@ -37,8 +62,9 @@ export default function Login() {
   const handleGoogleLogin = async () => {
     setIsSubmitting(true);
     setErrorMessage("");
+    setSuccessMessage("");
     const res = await loginWithGoogle();
-    if (!res?.success) {
+    if (!res?.success && !res?.cancelled) {
       setErrorMessage(res?.message || "গুগল লগইন ব্যর্থ হয়েছে।");
     }
     setIsSubmitting(false);
@@ -47,13 +73,31 @@ export default function Login() {
   // ইমেইল/পাসওয়ার্ড ফর্ম সাবমিশন
   const handleEmailAuth = async (e) => {
     e.preventDefault();
+    setErrorMessage("");
+    setSuccessMessage("");
+
+    if (isResetMode) {
+      if (!email.trim()) {
+        setErrorMessage("অনুগ্রহ করে আপনার ইমেইল ঠিকানা লিখুন।");
+        return;
+      }
+      setIsSubmitting(true);
+      const res = await resetPassword(email);
+      if (res.success) {
+        setSuccessMessage(res.message);
+      } else {
+        setErrorMessage(res.message);
+      }
+      setIsSubmitting(false);
+      return;
+    }
+
     if (!email || !password) {
       setErrorMessage("দয়া করে ইমেইল ও পাসওয়ার্ড প্রদান করুন।");
       return;
     }
 
     setIsSubmitting(true);
-    setErrorMessage("");
 
     if (isSignUp) {
       if (!name.trim()) {
@@ -88,7 +132,7 @@ export default function Login() {
         <ThemeToggle />
       </div>
 
-      <div className="max-w-sm w-full bg-slate-900/90 border border-slate-800 p-6 rounded-2xl shadow-2xl backdrop-blur-xl relative overflow-hidden">
+      <div className="max-w-sm w-full bg-slate-900/90 border border-slate-800/75 p-6 sm:p-7 rounded-2xl shadow-[0_8px_28px_-8px_rgba(2,6,23,0.5)] backdrop-blur-xl relative overflow-hidden">
         {/* লোগো ও ব্র্যান্ড */}
         <div className="text-center mb-5">
           <div className="flex justify-center mb-2.5">
@@ -112,7 +156,7 @@ export default function Login() {
             type="button"
             onClick={handleGoogleLogin}
             disabled={isSubmitting || loading}
-            className="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-slate-100 text-slate-900 font-bold py-2.5 px-4 rounded-xl shadow-md transition-all active:scale-[0.98] disabled:opacity-60 text-xs"
+            className="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-slate-100 text-slate-900 font-bold py-2.5 px-4 rounded-xl shadow-[0_2px_8px_-2px_rgba(15,23,42,0.2)] hover:shadow-[0_4px_12px_-2px_rgba(15,23,42,0.28)] transition-all active:scale-[0.98] disabled:opacity-60 text-xs cursor-pointer"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -130,17 +174,23 @@ export default function Login() {
           <div className="h-px bg-slate-800 flex-1" />
         </div>
 
-        {/* এরর মেসেজ অ্যালার্ট */}
+        {/* এরর / সাকসেস মেসেজ অ্যালার্ট */}
         {errorMessage && (
           <div className="p-2.5 mb-3 bg-rose-500/10 border border-rose-500/30 rounded-lg flex items-center gap-2 text-rose-300 text-xs">
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
             <p className="flex-1">{errorMessage}</p>
           </div>
         )}
+        {successMessage && (
+          <div className="p-2.5 mb-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg flex items-center gap-2 text-emerald-300 text-xs">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+            <p className="flex-1">{successMessage}</p>
+          </div>
+        )}
 
         {/* ফর্ম */}
         <form onSubmit={handleEmailAuth} className="space-y-3">
-          {isSignUp && (
+          {!isResetMode && isSignUp && (
             <div>
               <label className="text-[11px] font-semibold text-slate-400 block mb-1">আপনার নাম</label>
               <div className="relative">
@@ -151,7 +201,7 @@ export default function Login() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="পূর্ণ নাম লিখুন"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-slate-950 border border-slate-800/80 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-600 shadow-sm focus:outline-none focus:border-emerald-500 transition-colors"
                 />
               </div>
             </div>
@@ -167,33 +217,52 @@ export default function Login() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500"
+                className="w-full bg-slate-950 border border-slate-800/80 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-600 shadow-sm focus:outline-none focus:border-emerald-500 transition-colors"
               />
             </div>
           </div>
 
-          <div>
-            <label className="text-[11px] font-semibold text-slate-400 block mb-1">পাসওয়ার্ড</label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500"
-              />
+          {!isResetMode && (
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[11px] font-semibold text-slate-400">পাসওয়ার্ড</label>
+                {!isSignUp && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsResetMode(true);
+                      setErrorMessage("");
+                      setSuccessMessage("");
+                    }}
+                    className="text-[11px] text-emerald-400 hover:text-emerald-300 transition-colors"
+                  >
+                    পাসওয়ার্ড ভুলে গেছেন?
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full bg-slate-950 border border-slate-800/80 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-600 shadow-sm focus:outline-none focus:border-emerald-500 transition-colors"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-2.5 font-bold text-xs rounded-xl transition-all shadow-md active:scale-98 flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950"
+            className="w-full py-2.5 font-black text-xs rounded-xl transition-all shadow-[0_2px_8px_-2px_rgba(16,185,129,0.32),inset_0_1px_0_rgba(255,255,255,0.2)] hover:shadow-[0_4px_12px_-2px_rgba(16,185,129,0.38)] active:scale-[0.98] flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 cursor-pointer"
           >
             {isSubmitting ? (
               <Loader2 className="w-4 h-4 animate-spin" />
+            ) : isResetMode ? (
+              <span>রিসেট লিংক পাঠান</span>
             ) : isSignUp ? (
               <span>রেজিস্ট্রেশন সম্পন্ন করুন 🚀</span>
             ) : (
@@ -202,18 +271,33 @@ export default function Login() {
           </button>
         </form>
 
-        {/* সাইন-ইন / সাইন-আপ টগল */}
+        {/* সাইন-ইন / সাইন-আপ / রিসেট টগল */}
         <div className="mt-4 text-center">
-          <button
-            type="button"
-            onClick={() => {
-              setIsSignUp(!isSignUp);
-              setErrorMessage("");
-            }}
-            className="text-xs text-slate-400 hover:text-emerald-400 transition-colors"
-          >
-            {isSignUp ? "পূর্বেই একাউন্ট আছে? লগইন করুন" : "নতুন শিক্ষার্থী? একাউন্ট তৈরি করুন"}
-          </button>
+          {isResetMode ? (
+            <button
+              type="button"
+              onClick={() => {
+                setIsResetMode(false);
+                setErrorMessage("");
+                setSuccessMessage("");
+              }}
+              className="text-xs text-slate-400 hover:text-emerald-400 transition-colors"
+            >
+              লগইন পেজে ফিরে যান
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setIsSignUp(!isSignUp);
+                setErrorMessage("");
+                setSuccessMessage("");
+              }}
+              className="text-xs text-slate-400 hover:text-emerald-400 transition-colors"
+            >
+              {isSignUp ? "পূর্বেই একাউন্ট আছে? লগইন করুন" : "নতুন শিক্ষার্থী? একাউন্ট তৈরি করুন"}
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -1,14 +1,16 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "chemchamp",
+  "main": "worker.js",
   "compatibility_date": "2026-11-01",
   "build": {
     "command": "npm run build"
   },
   "assets": {
     "directory": "chemchamp/dist",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
   }
 }
-

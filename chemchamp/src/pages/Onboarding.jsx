@@ -35,7 +35,17 @@ export default function Onboarding() {
 
       await setDoc(userRef, updatedData, { merge: true });
       setProfile(updatedData);
-      navigate("/dashboard");
+      let nextPath = "/dashboard";
+      try {
+        const intended = sessionStorage.getItem("chemchamp_post_login_redirect");
+        if (intended && intended.startsWith("/")) {
+          nextPath = intended;
+          sessionStorage.removeItem("chemchamp_post_login_redirect");
+        }
+      } catch {
+        // ignore
+      }
+      navigate(nextPath);
     } catch (error) {
       console.error("Onboarding Error:", error);
     } finally {

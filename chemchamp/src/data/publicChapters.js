@@ -272,8 +272,8 @@ export const PUBLIC_CHAPTERS = [
   },
   {
     "slug": "environmental-chemistry",
-    "paper": 1,
-    "paperName": "রসায়ন ১ম পত্র",
+    "paper": 2,
+    "paperName": "রসায়ন ২য় পত্র",
     "chapterNumber": 1,
     "title": "পরিবেশ রসায়ন ও গ্যাস সূত্র (Environmental Chemistry)",
     "englishTitle": "Environmental Chemistry & Gas Laws",

@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useSiteSettings } from "../../services/siteSettingsService";
 import {
   Heart,
   Sparkles,
@@ -12,6 +13,8 @@ import BrandLogo from "../common/BrandLogo";
 
 export default function LandingFooter() {
   const { user } = useAuth();
+  const siteSettings = useSiteSettings();
+  const supportEmail = siteSettings.supportEmail || "support@chemchamp.com";
   return (
     <footer className="border-t border-slate-800/80 bg-slate-950 text-slate-400 pt-16 pb-12 px-4 sm:px-6 relative overflow-hidden">
       {/* Subtle Ambient Bottom Glow */}
@@ -35,7 +38,7 @@ export default function LandingFooter() {
 
             <div className="flex flex-wrap items-center gap-2 pt-1 text-[10.5px] font-mono">
               <span className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-emerald-400">
-                ✓ 100% Free
+                ✓ ৩ দিন ফ্রি ট্রায়াল
               </span>
               <span className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-teal-400">
                 ✓ Offline Cached
@@ -141,7 +144,7 @@ export default function LandingFooter() {
               </li>
               <li>
                 <a
-                  href="mailto:support@chemchamp.app"
+                  href={`mailto:${supportEmail}`}
                   className="hover:text-amber-400 transition-colors flex items-center gap-1.5 group"
                 >
                   <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-amber-400 transition-colors" />
@@ -149,16 +152,31 @@ export default function LandingFooter() {
                 </a>
               </li>
               <li>
-                <span className="text-slate-500 flex items-center gap-1.5">
-                  <ChevronRight className="w-3 h-3 text-slate-700" />
+                <Link
+                  to="/privacy"
+                  className="hover:text-amber-400 transition-colors flex items-center gap-1.5 group"
+                >
+                  <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-amber-400 transition-colors" />
                   <span>প্রাইভেসি পলিসি</span>
-                </span>
+                </Link>
               </li>
               <li>
-                <span className="text-slate-500 flex items-center gap-1.5">
-                  <ChevronRight className="w-3 h-3 text-slate-700" />
+                <Link
+                  to="/terms"
+                  className="hover:text-amber-400 transition-colors flex items-center gap-1.5 group"
+                >
+                  <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-amber-400 transition-colors" />
                   <span>ব্যবহারের নিয়মাবলি</span>
-                </span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/refund-policy"
+                  className="hover:text-amber-400 transition-colors flex items-center gap-1.5 group"
+                >
+                  <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-amber-400 transition-colors" />
+                  <span>রিফান্ড পলিসি</span>
+                </Link>
               </li>
             </ul>
           </div>

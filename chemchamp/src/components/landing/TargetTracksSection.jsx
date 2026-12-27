@@ -76,7 +76,7 @@ export default function TargetTracksSection({ tracks = DEFAULT_TRACKS }) {
       </div>
 
       {/* Clean Segmented Track Selector */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4">
         {activeTracks.map((t) => {
           const Icon =
             TRACK_ICONS[t.icon] ||
@@ -97,16 +97,16 @@ export default function TargetTracksSection({ tracks = DEFAULT_TRACKS }) {
                 setSelectedTrack(t.id);
                 setShowSampleAns(false);
               }}
-              className={`text-left px-3.5 py-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3 select-none active:scale-[0.98] ${
+              className={`text-left px-2.5 sm:px-3.5 py-2.5 sm:py-3 rounded-xl border transition-all cursor-pointer flex items-center gap-2.5 sm:gap-3 select-none active:scale-[0.98] ${
                 isSelected
-                  ? "bg-slate-900 border-emerald-500/70"
-                  : "bg-slate-900/50 border-slate-800 hover:border-slate-700"
+                  ? "bg-slate-900 border-emerald-500/60 shadow-[0_4px_14px_-4px_rgba(15,23,42,0.18)]"
+                  : "bg-slate-900/60 border-slate-800/80 shadow-sm hover:border-slate-700 hover:bg-slate-900"
               }`}
             >
               <div
                 className={`w-8 h-8 rounded-lg bg-gradient-to-tr ${
                   t.accentColor || "from-emerald-500 to-teal-400"
-                } flex items-center justify-center text-slate-950 shrink-0`}
+                } flex items-center justify-center text-slate-950 shadow-sm shrink-0`}
               >
                 <Icon className="w-4 h-4 text-slate-950" />
               </div>
@@ -151,15 +151,15 @@ export default function TargetTracksSection({ tracks = DEFAULT_TRACKS }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.99 }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="p-5 sm:p-7 rounded-xl bg-slate-900 border border-slate-800 relative overflow-hidden"
+              className="p-4 sm:p-7 rounded-2xl bg-slate-900 border border-slate-800/85 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.22)] relative overflow-hidden"
             >
 
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 pb-5 border-b border-slate-800/80">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5 pb-5 border-b border-slate-800/80">
                 <div className="flex items-start gap-3.5">
                   <div
-                    className={`w-11 h-11 rounded-lg bg-gradient-to-tr ${
+                    className={`w-11 h-11 rounded-xl bg-gradient-to-tr ${
                       cur.accentColor || "from-emerald-500 to-teal-400"
-                    } flex items-center justify-center text-slate-950 shrink-0 mt-0.5`}
+                    } flex items-center justify-center text-slate-950 shadow-sm shrink-0 mt-0.5`}
                   >
                     <CurIcon className="w-5 h-5 text-slate-950" />
                   </div>
@@ -209,15 +209,15 @@ export default function TargetTracksSection({ tracks = DEFAULT_TRACKS }) {
 
               {/* Real Past-Year Sample Question Preview */}
               {TRACK_SAMPLE_QA[cur.id] && (
-                <div className="mt-6 pt-5 border-t border-slate-800/80">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                <div className="mt-6 p-4 rounded-xl bg-slate-950/65 border border-slate-800/80 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
                       নমুনা প্রশ্ন • {TRACK_SAMPLE_QA[cur.id].tag}
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowSampleAns((v) => !v)}
-                      className="text-[11px] font-bold text-slate-300 hover:text-emerald-400 transition-colors cursor-pointer self-start sm:self-auto"
+                      className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-bold text-slate-200 hover:text-emerald-400 shadow-sm transition-colors cursor-pointer"
                     >
                       {showSampleAns ? "সমাধান লুকান" : "শর্টকাট সমাধান দেখুন →"}
                     </button>
@@ -226,7 +226,7 @@ export default function TargetTracksSection({ tracks = DEFAULT_TRACKS }) {
                     {TRACK_SAMPLE_QA[cur.id].q}
                   </p>
                   {showSampleAns && (
-                    <div className="mt-2.5 pl-3 border-l-2 border-emerald-500 text-xs sm:text-[13px] text-emerald-300 leading-relaxed py-1">
+                    <div className="mt-3 pl-3 border-l-2 border-emerald-500 text-xs sm:text-[13px] text-emerald-300 leading-relaxed py-1">
                       {TRACK_SAMPLE_QA[cur.id].answer}
                     </div>
                   )}

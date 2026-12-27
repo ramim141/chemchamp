@@ -33,6 +33,7 @@ import {
   CalendarClock,
   Crown,
   Lock,
+  Bot,
 } from "lucide-react";
 import ExamCountdownBanner from "../components/dashboard/ExamCountdownBanner";
 import DailyHabitChecklist from "../components/dashboard/DailyHabitChecklist";
@@ -42,6 +43,7 @@ import WeaknessHeatmapCard from "../components/dashboard/WeaknessHeatmapCard";
 import AdmissionEdgeCard from "../components/dashboard/AdmissionEdgeCard";
 import OfflineBandwidthWidget from "../components/dashboard/OfflineBandwidthWidget";
 import ResumeStudyHeroCard from "../components/dashboard/ResumeStudyHeroCard";
+import AiChemistryTutorCard from "../components/dashboard/AiChemistryTutorCard";
 import ProgressLineGraph from "../components/dashboard/ProgressLineGraph";
 import MorningReminderPopup from "../components/dashboard/MorningReminderPopup";
 import PomodoroStudyModal from "../components/dashboard/PomodoroStudyModal";
@@ -234,6 +236,23 @@ export default function Dashboard() {
       accent: "indigo",
       badge: "পোমোডোরো",
     },
+    {
+      onClick: () => {
+        soundService.playClick();
+        setMobileDashTab("today");
+        setTimeout(() => {
+          const el = document.getElementById("ai-tutor");
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+          const input = document.getElementById("ai-tutor-input");
+          if (input) input.focus({ preventScroll: true });
+        }, 80);
+      },
+      title: "AI টিউটর",
+      subtitle: "তাৎক্ষণিক সমাধান",
+      icon: Bot,
+      accent: "cyan",
+      badge: "AI",
+    },
   ];
 
   const accentStyles = {
@@ -245,6 +264,8 @@ export default function Dashboard() {
       "from-teal-500/15 to-cyan-500/5 border-teal-500/25 hover:border-teal-500/50 text-teal-400",
     indigo:
       "from-indigo-500/15 to-purple-500/5 border-indigo-500/25 hover:border-indigo-500/50 text-indigo-400",
+    cyan:
+      "from-cyan-500/15 to-emerald-500/5 border-cyan-500/25 hover:border-cyan-500/50 text-cyan-400",
   };
 
   return (
@@ -406,8 +427,8 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Mobile: Native App-Icon 4-Shortcut Row (Zero Outer Boxes, Zero Borders!) */}
-          <div className="sm:hidden grid grid-cols-4 gap-2 pt-0.5">
+          {/* Mobile: Native App-Icon 5-Shortcut Row (Zero Outer Boxes, Zero Borders!) */}
+          <div className="sm:hidden grid grid-cols-5 gap-1.5 pt-0.5">
             {quickLaunchItems.map((item) => {
               const Icon = item.icon;
               const iconBg =
@@ -417,6 +438,8 @@ export default function Dashboard() {
                   ? "bg-amber-500/15 text-amber-400"
                   : item.accent === "teal"
                   ? "bg-teal-500/15 text-teal-400"
+                  : item.accent === "cyan"
+                  ? "bg-cyan-500/15 text-cyan-400"
                   : "bg-indigo-500/15 text-indigo-400";
               const shortLabel =
                 item.accent === "emerald"
@@ -425,6 +448,8 @@ export default function Dashboard() {
                   ? "এক্সাম"
                   : item.accent === "teal"
                   ? "ভল্ট"
+                  : item.accent === "cyan"
+                  ? "AI টিউটর"
                   : "ফোকাস";
               const inner = (
                 <>
@@ -459,7 +484,7 @@ export default function Dashboard() {
           </div>
 
           {/* Desktop: Full 1-Tap Quick Launchpad */}
-          <div className="hidden sm:grid sm:grid-cols-4 gap-2.5">
+          <div className="hidden sm:grid sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
             {quickLaunchItems.map((item) => {
               const Icon = item.icon;
               const style = accentStyles[item.accent];
@@ -638,6 +663,7 @@ export default function Dashboard() {
           <div className={`${mobileDashTab === "today" ? "block" : "hidden lg:block"} space-y-4 sm:space-y-5`}>
             <ResumeStudyHeroCard />
             <DailyHabitChecklist onStreakUpdate={handleStreakUpdate} />
+            <AiChemistryTutorCard />
           </div>
 
           {/* Analytics & Learning Hub (Visible in Mobile "insights" tab & always on Desktop) */}
@@ -698,6 +724,12 @@ export default function Dashboard() {
                 <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />
                 <span className="sm:hidden truncate">উইকনেস</span>
                 <span className="hidden sm:inline whitespace-nowrap">উইকনেস অ্যানালাইসিস</span>
+                {!canUseFeature("weaknessHeatmap") && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-[9px] font-black text-amber-300 shrink-0">
+                    <Lock className="w-2.5 h-2.5" />
+                    <span className="hidden sm:inline">PRO</span>
+                  </span>
+                )}
               </button>
 
               <button

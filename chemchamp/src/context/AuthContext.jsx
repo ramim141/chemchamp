@@ -8,6 +8,7 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   updateProfile as updateAuthProfile,
 } from "firebase/auth";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
@@ -250,8 +251,6 @@ export const AuthProvider = ({ children }) => {
 
       if (currentUser) {
         setUser(currentUser);
-        const adminEmail = import.meta.env.VITE_ADMIN_EMAIL?.trim().toLowerCase();
-        const isAdminEmail = adminEmail && currentUser.email?.toLowerCase() === adminEmail;
         const todayStr = new Date().toISOString().split("T")[0];
 
         try {
@@ -260,10 +259,6 @@ export const AuthProvider = ({ children }) => {
 
           if (docSnap.exists()) {
             const data = docSnap.data();
-            if (isAdminEmail && data.role !== "admin") {
-              await setDoc(userDocRef, { ...data, role: "admin" }, { merge: true });
-              data.role = "admin";
-            }
             // Ensure schema defaults exist
             const normalized = {
               ...data,
@@ -292,16 +287,13 @@ export const AuthProvider = ({ children }) => {
             };
             if (isMounted) updateProfileState(normalized);
           } else {
-            const newRole = isAdminEmail ? "admin" : "student";
             const initialProfile = {
               uid: currentUser.uid,
-              name:
-                currentUser.displayName ||
-                (newRole === "admin" ? "অ্যাডমিনিস্ট্রেটর" : "কেমিস্ট্রি শিক্ষার্থী"),
+              name: currentUser.displayName || "কেমিস্ট্রি শিক্ষার্থী",
               email: currentUser.email,
               photoURL: currentUser.photoURL || "",
-              role: newRole,
-              onboardingCompleted: newRole === "admin" ? true : false,
+              role: "student",
+              onboardingCompleted: false,
               streakCount: 1,
               gamification: {
                 currentXP: 120,
@@ -333,7 +325,7 @@ export const AuthProvider = ({ children }) => {
             uid: currentUser.uid,
             name: currentUser.displayName || "ব্যবহারকারী",
             email: currentUser.email,
-            role: isAdminEmail ? "admin" : "student",
+            role: "student",
             onboardingCompleted: true,
             streakCount: 1,
             gamification: { currentXP: 120, level: 1, streakCount: 1 },
@@ -375,10 +367,13 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       console.warn("Popup blocked or COOP issue, falling back to Redirect:", error);
 
+      if (error.code === "auth/popup-closed-by-user") {
+        return { success: false, cancelled: true, message: "" };
+      }
+
       if (
         error.code === "auth/popup-blocked" ||
         error.code === "auth/cancelled-popup-request" ||
-        error.code === "auth/popup-closed-by-user" ||
         error.message?.includes("Cross-Origin-Opener-Policy")
       ) {
         try {
@@ -392,6 +387,14 @@ export const AuthProvider = ({ children }) => {
       let userFriendlyMessage = "লগইন সম্পন্ন করা সম্ভব হয়নি। পুনরায় চেষ্টা করুন।";
       if (error.code === "auth/unauthorized-domain") {
         userFriendlyMessage = "এই ডোমেইনটি Firebase Console-এ অথরাইজড করা নেই।";
+      } else if (error.code?.includes("requests-from-referer")) {
+        userFriendlyMessage = "API Key HTTP Referrer রেস্ট্রিকশনের কারণে এই ডোমেইন (localhost) ব্লক আছে। Google Cloud Console-এ http://localhost:5173/* যোগ করুন।";
+      } else if (error.code === "auth/network-request-failed") {
+        userFriendlyMessage = "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। নেটওয়ার্ক চেক করে আবার চেষ্টা করুন।";
+      } else if (error.code === "auth/operation-not-allowed") {
+        userFriendlyMessage = "Firebase Console-এ Google লগইন চালু করা নেই।";
+      } else if (error.code) {
+        userFriendlyMessage = `লগইন ব্যর্থ হয়েছে (${error.code})।`;
       }
       return { success: false, error, message: userFriendlyMessage };
     }
@@ -402,10 +405,19 @@ export const AuthProvider = ({ children }) => {
       const result = await signInWithEmailAndPassword(auth, email, password);
       return { success: true, user: result.user };
     } catch (error) {
+      console.error("Email login error:", error);
       let message = "ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।";
       if (error.code === "auth/user-not-found") message = "এই ইমেইলে কোনো একাউন্ট পাওয়া যায়নি।";
-      if (error.code === "auth/wrong-password") message = "ভুল পাসওয়ার্ড দিয়েছেন।";
-      if (error.code === "auth/invalid-credential") message = "লগইন তথ্য সঠিক নয়।";
+      else if (error.code === "auth/wrong-password") message = "ভুল পাসওয়ার্ড দিয়েছেন।";
+      else if (error.code === "auth/invalid-credential") message = "ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
+      else if (error.code?.includes("requests-from-referer"))
+        message = "API Key HTTP Referrer রেস্ট্রিকশনের কারণে এই ডোমেইন (localhost) ব্লক আছে। Google Cloud Console-এ http://localhost:5173/* যোগ করুন।";
+      else if (error.code === "auth/network-request-failed")
+        message = "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। নেটওয়ার্ক চেক করে আবার চেষ্টা করুন।";
+      else if (error.code === "auth/too-many-requests")
+        message = "অতিরিক্ত চেষ্টার কারণে সাময়িকভাবে ব্লক করা হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।";
+      else if (error.code)
+        message = `লগইন ব্যর্থ হয়েছে (${error.code})।`;
       return { success: false, message };
     }
   };
@@ -416,10 +428,38 @@ export const AuthProvider = ({ children }) => {
       await updateAuthProfile(result.user, { displayName: name });
       return { success: true, user: result.user };
     } catch (error) {
+      console.error("Email signup error:", error);
       let message = "রেজিস্ট্রেশন ব্যর্থ হয়েছে।";
       if (error.code === "auth/email-already-in-use")
         message = "এই ইমেইল দিয়ে ইতিপূর্বে একাউন্ট খোলা হয়েছে।";
-      if (error.code === "auth/weak-password") message = "পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।";
+      else if (error.code === "auth/weak-password") message = "পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।";
+      else if (error.code?.includes("requests-from-referer"))
+        message = "API Key HTTP Referrer রেস্ট্রিকশনের কারণে এই ডোমেইন (localhost) ব্লক আছে। Google Cloud Console-এ http://localhost:5173/* যোগ করুন।";
+      else if (error.code === "auth/network-request-failed")
+        message = "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না।";
+      else if (error.code)
+        message = `রেজিস্ট্রেশন ব্যর্থ হয়েছে (${error.code})।`;
+      return { success: false, message };
+    }
+  };
+
+  const resetPassword = async (email) => {
+    const cleanEmail = email?.trim();
+    if (!cleanEmail) {
+      return { success: false, message: "অনুগ্রহ করে আপনার ইমেইল ঠিকানা লিখুন।" };
+    }
+    try {
+      await sendPasswordResetEmail(auth, cleanEmail);
+      return {
+        success: true,
+        message: "পাসওয়ার্ড রিসেট লিংক আপনার ইমেইলে পাঠানো হয়েছে। ইনবক্স (বা স্প্যাম ফোল্ডার) চেক করুন।",
+      };
+    } catch (error) {
+      let message = "রিসেট লিংক পাঠানো সম্ভব হয়নি। পুনরায় চেষ্টা করুন।";
+      if (error.code === "auth/user-not-found") message = "এই ইমেইলে কোনো একাউন্ট পাওয়া যায়নি।";
+      if (error.code === "auth/invalid-email") message = "সঠিক ইমেইল ঠিকানা প্রদান করুন।";
+      if (error.code === "auth/too-many-requests")
+        message = "অতিরিক্ত চেষ্টার কারণে সাময়িকভাবে ব্লক করা হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।";
       return { success: false, message };
     }
   };
@@ -436,7 +476,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const isAdmin = profile?.role === "admin";
+  const isAdmin = ["admin", "super_admin"].includes(profile?.role);
 
   const authValue = useMemo(
     () => ({
@@ -449,6 +489,7 @@ export const AuthProvider = ({ children }) => {
       loginWithGoogle,
       loginWithEmail,
       signupWithEmail,
+      resetPassword,
       logout,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

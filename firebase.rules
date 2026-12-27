@@ -127,9 +127,10 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // প্রোমো কুপন ও অ্যাক্সেস কোড
+    // প্রোমো কুপন ও অ্যাক্সেস কোড (নির্দিষ্ট কোড ভেরিফাই করা যাবে, কিন্তু পুরো তালিকা শুধু অ্যাডমিন দেখতে পারবে)
     match /coupons/{couponId} {
-      allow read: if isAuthenticated();
+      allow get: if isAuthenticated();
+      allow list: if isAdmin();
       allow write: if isAdmin();
     }
 

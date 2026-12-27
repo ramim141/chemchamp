@@ -10,6 +10,8 @@ import { LandingSectionSkeleton } from "../components/common/SkeletonLoader";
 
 // Below-the-fold sections lazy-loaded so Hero paints instantly without waiting for KaTeX (259 kB)
 const ProductShowcaseSection = lazy(() => import("../components/landing/ProductShowcaseSection"));
+const InteractiveDemoSection = lazy(() => import("../components/landing/InteractiveDemoSection"));
+const AiTutorShowcaseSection = lazy(() => import("../components/landing/AiTutorShowcaseSection"));
 const FeaturesGrid = lazy(() => import("../components/landing/FeaturesGrid"));
 const TargetTracksSection = lazy(() => import("../components/landing/TargetTracksSection"));
 const SyllabusSection = lazy(() => import("../components/landing/SyllabusSection"));
@@ -33,7 +35,7 @@ export default function Landing() {
     });
   }, []);
 
-  const handleRegisterAction = async () => {
+  const handleRegisterAction = () => {
     if (user) {
       if (profile?.onboardingCompleted) {
         navigate("/dashboard");
@@ -41,11 +43,7 @@ export default function Landing() {
         navigate("/onboarding");
       }
     } else {
-      try {
-        await loginWithGoogle();
-      } catch (err) {
-        console.error("Login failed:", err);
-      }
+      navigate("/login");
     }
   };
 
@@ -67,6 +65,28 @@ export default function Landing() {
           <div className="cv-auto">
             <ScrollReveal delay={0.05}>
               <ProductShowcaseSection />
+            </ScrollReveal>
+          </div>
+
+          {/* 0.5. লগইন ছাড়াই লাইভ ইন্টারেক্টিভ কেমিস্ট্রি সিমুলেটর (Try Before Signup) */}
+          {toggles.showDemo !== false && (
+            <div className="cv-auto">
+              <ScrollReveal delay={0.06}>
+                <InteractiveDemoSection
+                  demoConfig={landingConfig.demoConfig}
+                  onRegisterClick={handleRegisterAction}
+                />
+              </ScrollReveal>
+            </div>
+          )}
+
+          {/* 0.75. AI কেমিস্ট্রি টিউটর ফিচার ও কার্যপদ্ধতি */}
+          <div className="cv-auto">
+            <ScrollReveal delay={0.06}>
+              <AiTutorShowcaseSection
+                onStartClick={handleRegisterAction}
+                user={user}
+              />
             </ScrollReveal>
           </div>
 

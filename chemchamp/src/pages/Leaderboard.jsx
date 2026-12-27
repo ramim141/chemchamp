@@ -22,9 +22,11 @@ import {
   X,
   Radio,
   Loader2,
+  Lock,
 } from "lucide-react";
 import { soundService } from "../services/soundService";
 import { useAuth, getRpgRankInfo } from "../context/AuthContext";
+import { useSubscription } from "../context/SubscriptionContext";
 import { BATTLE_QUESTIONS } from "../data/mockBattleQuestions";
 import QuizBattleRunner from "../components/battle/QuizBattleRunner";
 import { cacheService } from "../services/cacheService";
@@ -64,11 +66,26 @@ function LeaderboardAvatar({ entry, sizeClass = "w-9 h-9 text-sm", ringClass = "
 
 export default function Leaderboard() {
   const { user, profile } = useAuth();
+  const { canUseFeature, openUpgradeModal } = useSubscription();
+  const isDuelLocked = !canUseFeature("liveDuel");
   const [searchParams] = useSearchParams();
   const urlRoom = searchParams.get("room") || searchParams.get("duel");
   const initialTab = searchParams.get("tab") || (urlRoom ? "duel" : "individual");
 
-  const [activeTab, setActiveTab] = useState(initialTab); // individual | college | streak | duel
+  const [activeTab, setActiveTab] = useState(
+    initialTab === "duel" && isDuelLocked ? "individual" : initialTab
+  ); // individual | college | streak | duel
+
+  useEffect(() => {
+    if (activeTab === "duel" && isDuelLocked) {
+      setActiveTab("individual");
+      openUpgradeModal({
+        featureName: "১v১ লাইভ কুইজ ডুয়েল",
+        reason:
+          "বন্ধু বা অনলাইন প্রতিদ্বন্দ্বীর সাথে ১v১ লাইভ কুইজ ডুয়েল খেলতে ChemChamp PRO আনলক করুন।",
+      });
+    }
+  }, [activeTab, isDuelLocked, openUpgradeModal]);
   const [period, setPeriod] = useState("weekly"); // daily | weekly | allTime
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -586,16 +603,38 @@ export default function Leaderboard() {
 
         <button
           type="button"
-          onClick={() => setActiveTab("duel")}
-          className={`py-2 px-1 sm:px-3 rounded-xl transition-all flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap active:scale-95 ${
-            activeTab === "duel"
+          onClick={() => {
+            if (isDuelLocked) {
+              soundService.playClick();
+              openUpgradeModal({
+                featureName: "১v১ লাইভ কুইজ ডুয়েল",
+                reason:
+                  "বন্ধু বা অনলাইন প্রতিদ্বন্দ্বীর সাথে ১v১ লাইভ কুইজ ডুয়েল খেলতে ChemChamp PRO আনলক করুন।",
+              });
+              return;
+            }
+            setActiveTab("duel");
+          }}
+          className={`py-2 px-1 sm:px-3 rounded-xl transition-all flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap active:scale-95 cursor-pointer ${
+            isDuelLocked
+              ? "text-amber-300/90 hover:bg-amber-500/10"
+              : activeTab === "duel"
               ? "bg-indigo-500 text-white shadow-sm font-black"
               : "text-slate-400 hover:text-white"
           }`}
         >
-          <Swords className="w-3.5 h-3.5 shrink-0" />
+          {isDuelLocked ? (
+            <Lock className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+          ) : (
+            <Swords className="w-3.5 h-3.5 shrink-0" />
+          )}
           <span className="sm:hidden">1v1</span>
           <span className="hidden sm:inline">1v1 ডুয়েল এরিনা</span>
+          {isDuelLocked && (
+            <span className="px-1 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-[9px] font-black text-amber-300">
+              PRO
+            </span>
+          )}
         </button>
       </div>
 

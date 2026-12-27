@@ -329,12 +329,15 @@ export default function ProductShowcaseSection() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-800/70 overflow-hidden grid grid-cols-1 md:grid-cols-3 gap-px">
+        <div className="rounded-2xl bg-slate-900/70 border border-slate-800/50 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-800/50">
           {DAILY_LOOP_STEPS.map((step) => (
-            <div key={step.num} className="p-5 sm:p-6 bg-slate-900 flex flex-col justify-between">
+            <div
+              key={step.num}
+              className="group p-5 sm:p-6 hover:bg-slate-900 transition-colors flex flex-col justify-between"
+            >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-4">
-                  <span className="text-xs font-black font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
+                  <span className="text-xs font-black font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-md">
                     ধাপ {step.num}
                   </span>
                   <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1">
@@ -342,7 +345,7 @@ export default function ProductShowcaseSection() {
                     {step.duration}
                   </span>
                 </div>
-                <h3 className="text-base font-extrabold text-slate-50 mb-2">
+                <h3 className="text-base font-extrabold text-slate-50 group-hover:text-emerald-300 transition-colors mb-2">
                   {step.title}
                 </h3>
                 <p className="text-xs sm:text-[13.5px] text-slate-400 leading-relaxed">
@@ -368,7 +371,7 @@ export default function ProductShowcaseSection() {
             </h2>
           </div>
           <Link
-            to="/lab-3d"
+            to="/3d-lab"
             className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-emerald-400 hover:text-emerald-300 transition-colors shrink-0"
           >
             <span>৫০টি ৩ডি মডেল এক্সপ্লোর করো</span>
@@ -377,8 +380,8 @@ export default function ProductShowcaseSection() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Left Column: 3 Interactive Module Switchers */}
-          <div className="lg:col-span-5 rounded-xl bg-slate-900 border border-slate-800 divide-y divide-slate-800 overflow-hidden flex flex-col">
+          {/* Left Column: 3 Interactive Module Switchers (Single Clean Container) */}
+          <div className="lg:col-span-5 rounded-2xl bg-slate-900/70 border border-slate-800/50 shadow-sm divide-y divide-slate-800/50 overflow-hidden flex flex-col">
             {SHOWCASE_MODULES.map((mod) => {
               const Icon = mod.icon;
               const isActive = activeModule === mod.id;
@@ -388,18 +391,18 @@ export default function ProductShowcaseSection() {
                   type="button"
                   onClick={() => setActiveModule(mod.id)}
                   className={`text-left p-5 transition-colors cursor-pointer flex-1 flex flex-col justify-center relative ${
-                    isActive ? "bg-slate-950/70" : "hover:bg-slate-950/40"
+                    isActive ? "bg-slate-950/55" : "hover:bg-slate-950/30"
                   }`}
                 >
                   {isActive && (
-                    <span className="absolute left-0 top-3 bottom-3 w-0.5 bg-emerald-500 rounded-r" />
+                    <span className="absolute left-0 top-3.5 bottom-3.5 w-0.5 bg-emerald-500 rounded-r-full" />
                   )}
                   <div className="flex items-start gap-3.5">
                     <div
-                      className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border ${
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
                         isActive
-                          ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                          : "bg-slate-950 text-slate-400 border-slate-800"
+                          ? "bg-emerald-500/15 text-emerald-400"
+                          : "bg-slate-950/80 text-slate-400"
                       }`}
                     >
                       <Icon className="w-4 h-4" />
@@ -428,21 +431,22 @@ export default function ProductShowcaseSection() {
           </div>
 
           {/* Right Column: Live Interactive Preview Frame */}
-          <div className="lg:col-span-7 rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col justify-between">
-            <div className="px-4 py-3 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-200 truncate">
+          <div className="lg:col-span-7 rounded-2xl bg-slate-900/70 border border-slate-800/50 shadow-sm overflow-hidden flex flex-col justify-between">
+            <div className="px-3.5 sm:px-4 py-3 bg-slate-950/50 border-b border-slate-800/50 flex items-center justify-between gap-2.5">
+              <span className="text-xs sm:text-[13px] font-extrabold text-slate-100 truncate min-w-0">
                 {currentMod.title}
               </span>
               <Link
                 to={currentMod.link}
-                className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 shrink-0"
+                className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 shrink-0 whitespace-nowrap transition-colors"
               >
-                {currentMod.linkLabel}
-                <ArrowUpRight className="w-3.5 h-3.5" />
+                <span className="sm:hidden">খুলুন</span>
+                <span className="hidden sm:inline">{currentMod.linkLabel}</span>
+                <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
               </Link>
             </div>
 
-            <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center">
+            <div className="p-3.5 sm:p-5 flex-1 flex flex-col justify-center">
               <AnimatePresence mode="wait">
                 {/* Preview 1: Live 3D Lab Canvas */}
                 {activeModule === "lab3d" && (
@@ -454,12 +458,12 @@ export default function ProductShowcaseSection() {
                     transition={{ duration: 0.18 }}
                     className="space-y-3"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="inline-flex p-1 rounded-lg bg-slate-950 border border-slate-800 gap-1">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto p-1 rounded-xl bg-slate-950/75 gap-1">
                         {[
-                          { id: "bohr", label: "বোর মডেল", icon: Atom },
-                          { id: "orbital", label: "3dz² অরবিটাল", icon: Orbit },
-                          { id: "flame", label: "শিখা পরীক্ষা", icon: Flame },
+                          { id: "bohr", label: "বোর মডেল", shortLabel: "বোর মডেল", icon: Atom },
+                          { id: "orbital", label: "3dz² অরবিটাল", shortLabel: "3dz²", icon: Orbit },
+                          { id: "flame", label: "শিখা পরীক্ষা", shortLabel: "শিখা পরীক্ষা", icon: Flame },
                         ].map((m) => {
                           const MIcon = m.icon;
                           const active = labMode === m.id;
@@ -468,29 +472,30 @@ export default function ProductShowcaseSection() {
                               key={m.id}
                               type="button"
                               onClick={() => setLabMode(m.id)}
-                              className={`px-2.5 py-1.5 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                              className={`px-2 sm:px-3 py-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                                 active
-                                  ? "bg-emerald-500 text-slate-950"
+                                  ? "bg-emerald-500 text-slate-950 font-black shadow-sm"
                                   : "text-slate-400 hover:text-slate-100"
                               }`}
                             >
-                              <MIcon className="w-3.5 h-3.5" />
-                              <span>{m.label}</span>
+                              <MIcon className="w-3.5 h-3.5 shrink-0" />
+                              <span className="sm:hidden">{m.shortLabel}</span>
+                              <span className="hidden sm:inline">{m.label}</span>
                             </button>
                           );
                         })}
                       </div>
 
                       {labMode === "flame" && (
-                        <div className="flex items-center gap-1">
+                        <div className="grid grid-cols-4 sm:flex w-full sm:w-auto items-center gap-1.5">
                           {FLAME_IONS.map((ion) => (
                             <button
                               key={ion.id}
                               type="button"
                               onClick={() => setFlameIon(ion.id)}
-                              className={`px-2 py-1 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
+                              className={`py-1.5 px-2.5 rounded-lg text-xs font-mono font-bold border text-center transition-all cursor-pointer ${
                                 flameIon === ion.id
-                                  ? "bg-slate-800 text-slate-50 border-emerald-500/60"
+                                  ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/60 shadow-sm"
                                   : "bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200"
                               }`}
                             >
@@ -503,10 +508,14 @@ export default function ProductShowcaseSection() {
 
                     <MiniLab3DCanvas mode={labMode} flameIon={flameIon} />
 
-                    <p className="text-[11px] text-slate-400 flex items-center justify-between">
-                      <span>HSC ১ম পত্র অধ্যায় ২ • লাইভ ক্যানভাস প্রিভিউ</span>
-                      <span className="text-emerald-400 font-semibold">মোট ৫০টি মডেল</span>
-                    </p>
+                    <div className="pt-0.5 flex items-center justify-between gap-2 text-[11px]">
+                      <span className="text-slate-400 truncate">
+                        HSC ১ম পত্র অধ্যায় ২ • লাইভ ক্যানভাস প্রিভিউ
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold shrink-0 whitespace-nowrap">
+                        মোট ৫০টি মডেল
+                      </span>
+                    </div>
                   </motion.div>
                 )}
 

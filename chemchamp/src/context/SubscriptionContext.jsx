@@ -23,7 +23,7 @@ function getMonthKey() {
 }
 
 export const SubscriptionProvider = ({ children }) => {
-  const { user, profile, isAdmin } = useAuth();
+  const { user, profile, isAdmin, syncUserProfile } = useAuth();
   const [config, setConfig] = useState(() => subscriptionConfigService.getLocalConfig());
   const [configLoading, setConfigLoading] = useState(false);
 
@@ -53,10 +53,13 @@ export const SubscriptionProvider = ({ children }) => {
     reason: "",
   });
 
-  // Track daily/monthly usage locally for instant feedback
+  // Track daily/monthly usage locally & sync doubts/AI quota with Firestore profile
   const uid = user?.uid || "guest";
-  const dailyMcqKey = `chemchamp_usage_mcq_${uid}_${getTodayKey()}`;
-  const monthlyDoubtKey = `chemchamp_usage_doubt_${uid}_${getMonthKey()}`;
+  const todayKey = getTodayKey();
+  const monthKey = getMonthKey();
+  const dailyMcqKey = `chemchamp_usage_mcq_${uid}_${todayKey}`;
+  const monthlyDoubtKey = `chemchamp_usage_doubt_${uid}_${monthKey}`;
+  const dailyAiKey = `chemchamp_usage_ai_${uid}_${todayKey}`;
 
   const [dailyMcqUsed, setDailyMcqUsed] = useState(() => {
     try {
@@ -74,16 +77,39 @@ export const SubscriptionProvider = ({ children }) => {
     }
   });
 
-  // Reload usage when user switches
+  const [dailyAiUsed, setDailyAiUsed] = useState(() => {
+    try {
+      return Number(localStorage.getItem(dailyAiKey) || 0);
+    } catch {
+      return 0;
+    }
+  });
+
+  // Reload usage when user or Firestore profile changes (prevents Incognito/cache-clear bypass)
+  const profileMonthlyDoubts = Number(profile?.usage?.monthlyDoubts?.[monthKey] || 0);
+  const profileDailyAi = Number(profile?.usage?.dailyAiDoubts?.[todayKey] || 0);
   useEffect(() => {
     try {
       setDailyMcqUsed(Number(localStorage.getItem(dailyMcqKey) || 0));
-      setMonthlyDoubtsUsed(Number(localStorage.getItem(monthlyDoubtKey) || 0));
+      const localDoubts = Number(localStorage.getItem(monthlyDoubtKey) || 0);
+      const syncedDoubts = Math.max(localDoubts, profileMonthlyDoubts);
+      setMonthlyDoubtsUsed(syncedDoubts);
+      if (syncedDoubts > localDoubts) {
+        localStorage.setItem(monthlyDoubtKey, String(syncedDoubts));
+      }
+
+      const localAi = Number(localStorage.getItem(dailyAiKey) || 0);
+      const syncedAi = Math.max(localAi, profileDailyAi);
+      setDailyAiUsed(syncedAi);
+      if (syncedAi > localAi) {
+        localStorage.setItem(dailyAiKey, String(syncedAi));
+      }
     } catch {
       setDailyMcqUsed(0);
-      setMonthlyDoubtsUsed(0);
+      setMonthlyDoubtsUsed(profileMonthlyDoubts);
+      setDailyAiUsed(profileDailyAi);
     }
-  }, [dailyMcqKey, monthlyDoubtKey]);
+  }, [dailyMcqKey, monthlyDoubtKey, dailyAiKey, profileMonthlyDoubts, profileDailyAi]);
 
   const refreshConfig = useCallback(async (force = false) => {
     setConfigLoading(true);
@@ -120,14 +146,55 @@ export const SubscriptionProvider = ({ children }) => {
   const incrementMonthlyDoubt = useCallback(
     (delta = 1) => {
       setMonthlyDoubtsUsed((prev) => {
-        const next = prev + delta;
+        const next = Math.max(prev, profileMonthlyDoubts) + delta;
         try {
           localStorage.setItem(monthlyDoubtKey, String(next));
         } catch {}
+        if (user?.uid && typeof syncUserProfile === "function") {
+          syncUserProfile(
+            {
+              usage: {
+                ...(profile?.usage || {}),
+                monthlyDoubts: {
+                  ...(profile?.usage?.monthlyDoubts || {}),
+                  [monthKey]: next,
+                },
+              },
+            },
+            true
+          );
+        }
         return next;
       });
     },
-    [monthlyDoubtKey]
+    [monthlyDoubtKey, monthKey, profileMonthlyDoubts, profile?.usage, user?.uid, syncUserProfile]
+  );
+
+  const incrementDailyAi = useCallback(
+    (delta = 1) => {
+      setDailyAiUsed((prev) => {
+        const next = Math.max(prev, profileDailyAi) + delta;
+        try {
+          localStorage.setItem(dailyAiKey, String(next));
+        } catch {}
+        if (user?.uid && typeof syncUserProfile === "function") {
+          syncUserProfile(
+            {
+              usage: {
+                ...(profile?.usage || {}),
+                dailyAiDoubts: {
+                  ...(profile?.usage?.dailyAiDoubts || {}),
+                  [todayKey]: next,
+                },
+              },
+            },
+            true
+          );
+        }
+        return next;
+      });
+    },
+    [dailyAiKey, todayKey, profileDailyAi, profile?.usage, user?.uid, syncUserProfile]
   );
 
   const openUpgradeModal = useCallback((opts = {}) => {
@@ -207,8 +274,10 @@ export const SubscriptionProvider = ({ children }) => {
       canUseFeature,
       dailyMcqUsed,
       monthlyDoubtsUsed,
+      dailyAiUsed,
       incrementDailyMcq,
       incrementMonthlyDoubt,
+      incrementDailyAi,
       upgradeModal,
       openUpgradeModal,
       closeUpgradeModal,
@@ -223,8 +292,10 @@ export const SubscriptionProvider = ({ children }) => {
     togglePreviewFreeMode,
     dailyMcqUsed,
     monthlyDoubtsUsed,
+    dailyAiUsed,
     incrementDailyMcq,
     incrementMonthlyDoubt,
+    incrementDailyAi,
     upgradeModal,
     openUpgradeModal,
     closeUpgradeModal,
@@ -255,8 +326,10 @@ export const useSubscription = () => {
       canUseFeature: () => true,
       dailyMcqUsed: 0,
       monthlyDoubtsUsed: 0,
+      dailyAiUsed: 0,
       incrementDailyMcq: () => {},
       incrementMonthlyDoubt: () => {},
+      incrementDailyAi: () => {},
       upgradeModal: { open: false, featureName: "", reason: "" },
       openUpgradeModal: () => {},
       closeUpgradeModal: () => {},

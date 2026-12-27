@@ -468,12 +468,82 @@ export default function AdminSubscriptionManager() {
     setQuickGrantEmail("");
   };
 
+  // Detect plan price/duration tampering before admin approves
+  const getRequestMismatchWarning = (req) => {
+    const matchedPlan = (config?.plans || []).find((p) => p.id === req.planId);
+    if (!matchedPlan) return null;
+    const expectedPrice = Number(matchedPlan.price) || 0;
+    const expectedDays = Number(matchedPlan.durationDays) || 30;
+    const reqAmount = Number(req.amount) || 0;
+    const reqDays = Number(req.durationDays) || 0;
+
+    if (!req.couponCode) {
+      if (reqAmount < expectedPrice) {
+        return `টাকা কম (প্ল্যান ৳${expectedPrice}, জমা ৳${reqAmount})`;
+      }
+      if (reqDays > expectedDays) {
+        return `মেয়াদ বেশি (প্ল্যান ${expectedDays} দিন, রিকোয়েস্ট ${reqDays} দিন)`;
+      }
+    } else if (reqDays > expectedDays + 90) {
+      return `অস্বাভাবিক মেয়াদ (${reqDays} দিন) — যাচাই করুন`;
+    }
+    return null;
+  };
+
   // --- Payment Approval Handlers ---
   const handleApproveRequest = async (req) => {
+    const isDuplicateTrx =
+      req.trxId && trxCountMap[String(req.trxId).trim().toUpperCase()] > 1;
+    const mismatchWarn = getRequestMismatchWarning(req);
+
+    if (isDuplicateTrx || mismatchWarn) {
+      const reasons = [
+        isDuplicateTrx ? "• এই TrxID আগেও অন্য রিকোয়েস্টে পাওয়া গেছে (ডুপ্লিকেট TrxID)" : null,
+        mismatchWarn ? `• ${mismatchWarn}` : null,
+      ]
+        .filter(Boolean)
+        .join("\n");
+      const ok = window.confirm(
+        `⚠️ সতর্কতা!\n${reasons}\n\nআপনি কি তবুও এই রিকোয়েস্টটি Approve করতে চান?`
+      );
+      if (!ok) return;
+    }
+
+    // Resolve target user by requested email if different from submitter
+    const targetEmail = String(req.email || "").trim().toLowerCase();
+    const submittedEmail = String(req.submittedByEmail || "").trim().toLowerCase();
+    let targetUid = req.uid;
+
+    if (targetEmail && submittedEmail && targetEmail !== submittedEmail) {
+      const matchedUser = users.find(
+        (u) => String(u.email || "").trim().toLowerCase() === targetEmail
+      );
+      if (matchedUser) {
+        targetUid = matchedUser.id;
+      } else {
+        const proceedFallback = window.confirm(
+          `"${req.email}" ইমেইলে কোনো রেজিস্টার্ড অ্যাকাউন্ট পাওয়া যায়নি।\n\nOK দিলে সাবমিটকারী অ্যাকাউন্টে (${req.submittedByEmail}) PRO চালু হবে, আর Cancel দিলে বাতিল হবে।`
+        );
+        if (!proceedFallback) return;
+      }
+    }
+
     setProcessingId(req.id);
     try {
-      const days = Math.max(1, Number(req.durationDays) || 30);
-      const userRef = doc(db, "users", req.uid);
+      const refCode = String(req.referralCode || "").trim().toUpperCase();
+      const refSuffix = refCode.startsWith("CHEM-") ? refCode.slice(5) : refCode;
+      const referrerUser =
+        refSuffix && refSuffix.length >= 6
+          ? users.find(
+              (u) =>
+                u.id !== targetUid &&
+                u.id.slice(0, 6).toUpperCase() === refSuffix.slice(0, 6)
+            )
+          : null;
+      const referralBonusDays = referrerUser ? 7 : 0;
+
+      const days = Math.max(1, Number(req.durationDays) || 30) + referralBonusDays;
+      const userRef = doc(db, "users", targetUid);
       const userSnap = await getDoc(userRef);
       const existingUser = userSnap.exists() ? userSnap.data() : {};
       const expiresDate = computeStackedExpiryDate(existingUser, days);
@@ -486,6 +556,25 @@ export default function AdminSubscriptionManager() {
         proUpdatedAt: serverTimestamp(),
       });
 
+      // Grant +7 bonus PRO days to referring friend if valid referral code was used
+      let referrerExpiresDate = null;
+      if (referrerUser) {
+        try {
+          const refUserDoc = doc(db, "users", referrerUser.id);
+          const refUserSnap = await getDoc(refUserDoc);
+          const refExisting = refUserSnap.exists() ? refUserSnap.data() : {};
+          referrerExpiresDate = computeStackedExpiryDate(refExisting, 7);
+          await updateDoc(refUserDoc, {
+            isPro: true,
+            proPlanName: refExisting.proPlanName || "Referral Bonus PRO",
+            proExpiresAt: Timestamp.fromDate(referrerExpiresDate),
+            proUpdatedAt: serverTimestamp(),
+          });
+        } catch (refErr) {
+          console.warn("Referral bonus grant warning:", refErr);
+        }
+      }
+
       if (req.couponCode) {
         try {
           await updateDoc(doc(db, "coupons", req.couponCode), {
@@ -496,6 +585,8 @@ export default function AdminSubscriptionManager() {
 
       await updateDoc(doc(db, "paymentRequests", req.id), {
         status: "approved",
+        approvedTargetUid: targetUid,
+        referralRewardedUid: referrerUser?.id || null,
         approvedAt: serverTimestamp(),
         proExpiresAt: Timestamp.fromDate(expiresDate),
       });
@@ -503,25 +594,39 @@ export default function AdminSubscriptionManager() {
       await logAdminAction(
         "PAYMENT_APPROVED",
         req.trxId || req.id,
-        `${req.studentName || req.email} — ${req.planName} (+${days} দিন)`
+        `${req.studentName || req.email} (${targetEmail || targetUid}) — ${req.planName} (+${days} দিন)${
+          referrerUser ? ` | রেফারেল বোনাস: ${referrerUser.email || referrerUser.id} (+৭ দিন)` : ""
+        }`
       );
 
       setRequests((prev) =>
         prev.map((r) => (r.id === req.id ? { ...r, status: "approved" } : r))
       );
       setUsers((prev) =>
-        prev.map((u) =>
-          u.id === req.uid
-            ? {
-                ...u,
-                isPro: true,
-                proPlanName: req.planName || "ChemChamp PRO",
-                proExpiresAt: expiresDate.getTime(),
-              }
-            : u
-        )
+        prev.map((u) => {
+          if (u.id === targetUid) {
+            return {
+              ...u,
+              isPro: true,
+              proPlanName: req.planName || "ChemChamp PRO",
+              proExpiresAt: expiresDate.getTime(),
+            };
+          }
+          if (referrerUser && referrerExpiresDate && u.id === referrerUser.id) {
+            return {
+              ...u,
+              isPro: true,
+              proExpiresAt: referrerExpiresDate.getTime(),
+            };
+          }
+          return u;
+        })
       );
-      toast.success(`${req.studentName || "শিক্ষার্থী"}-এর PRO চালু হয়েছে (+${days} দিন)!`);
+      toast.success(
+        `${req.email || req.studentName || "শিক্ষার্থী"}-এর PRO চালু হয়েছে (+${days} দিন)!${
+          referrerUser ? ` রেফারারকেও +৭ দিন বোনাস দেওয়া হয়েছে।` : ""
+        }`
+      );
     } catch (err) {
       toast.error("অ্যাপ্রুভ করতে সমস্যা: " + err.message);
     } finally {
@@ -667,6 +772,26 @@ export default function AdminSubscriptionManager() {
           </button>
         </div>
       </div>
+
+      {/* Dummy Payment Number Launch Warning */}
+      {(String(config?.paymentMethods?.bkashNumber || "").includes("01700-000000") ||
+        String(config?.paymentMethods?.nagadNumber || "").includes("01700-000000")) && (
+        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/40 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-200">
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
+            <span>
+              <strong>সতর্কতা:</strong> bKash/Nagad নম্বরে এখনো ডামি নম্বর (<code className="font-mono">01700-000000</code>) সেট করা আছে! লঞ্চের আগে <strong>প্ল্যান ও পেমেন্ট</strong> ট্যাব থেকে তোমার আসল নম্বর সেভ করো।
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab("plans")}
+            className="px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-black text-[11px] cursor-pointer"
+          >
+            এখনই নম্বর আপডেট করুন
+          </button>
+        </div>
+      )}
 
       {/* Live Subscription KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -1225,6 +1350,19 @@ export default function AdminSubscriptionManager() {
                           ডুপ্লিকেট TrxID!
                         </span>
                       )}
+                      {getRequestMismatchWarning(req) && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-300 border border-amber-500/40 flex items-center gap-1">
+                          <AlertCircle className="w-3 h-3" />
+                          {getRequestMismatchWarning(req)}
+                        </span>
+                      )}
+                      {req.submittedByEmail &&
+                        req.email &&
+                        req.submittedByEmail.toLowerCase() !== req.email.toLowerCase() && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                            টার্গেট ইমেইল আলাদা (সাবমিট: {req.submittedByEmail})
+                          </span>
+                        )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300">
@@ -1247,6 +1385,11 @@ export default function AdminSubscriptionManager() {
                       {req.couponCode && (
                         <span className="text-purple-400">
                           কুপন: <strong>{req.couponCode}</strong>
+                        </span>
+                      )}
+                      {req.referralCode && (
+                        <span className="text-amber-300">
+                          রেফারেল: <strong className="font-mono">{req.referralCode}</strong> (+৭ দিন বোনাস)
                         </span>
                       )}
                     </div>

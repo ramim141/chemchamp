@@ -35,6 +35,7 @@ import {
   Crown,
   LineChart,
   Database,
+  Settings,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import ThemeToggle from "../components/common/ThemeToggle";
@@ -76,6 +77,12 @@ const PRIMARY_NAV_ITEMS = [
     label: "সাবস্ক্রিপশন হাব",
     keywords: "subscription pro free tier limit pricing bkash nagad coupons promo code discount সাবস্ক্রিপশন ফ্রি লিমিট পেমেন্ট কুপন প্রোমো",
     icon: Crown,
+  },
+  {
+    to: "/admin/settings",
+    label: "সিস্টেম সেটিংস",
+    keywords: "settings system maintenance support email whatsapp referral feature flag cache সেটিংস মেইনটেন্যান্স সাপোর্ট রেফারেল",
+    icon: Settings,
   },
 ];
 

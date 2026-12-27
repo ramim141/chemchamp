@@ -146,7 +146,7 @@ export default function HeroSection() {
             className="lg:col-span-6 text-center lg:text-left"
           >
             {/* Top Target Eyebrow Tag */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-slate-900 border border-slate-800 mb-5 max-w-full">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800/80 shadow-sm mb-5 max-w-full">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
               <span className="text-[11px] sm:text-xs font-semibold text-slate-300 truncate">
                 NCTB ২০২৬ • HSC ও এডমিশন (BUET / DMC / DU)
@@ -165,10 +165,10 @@ export default function HeroSection() {
             </p>
 
             {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-2.5 mb-7">
+            <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 mb-7">
               <button
                 onClick={handleStart}
-                className="w-full sm:w-auto px-6 py-3 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white preserve-white font-black text-xs sm:text-sm active:scale-[0.98] transition-colors flex items-center justify-center gap-2 group cursor-pointer"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white preserve-white font-black text-xs sm:text-sm shadow-[0_2px_8px_-2px_rgba(16,185,129,0.32),inset_0_1px_0_rgba(255,255,255,0.2)] hover:shadow-[0_4px_12px_-2px_rgba(16,185,129,0.38)] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2 group cursor-pointer"
               >
                 <span>{user ? "ড্যাশবোর্ডে প্রবেশ করুন" : "গুগল দিয়ে বিনামূল্যে শুরু করুন"}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -176,7 +176,7 @@ export default function HeroSection() {
 
               <a
                 href="#pricing"
-                className="w-full sm:w-auto px-5 py-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 hover:text-white font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800/90 border border-slate-800 text-slate-200 hover:text-white font-bold text-xs sm:text-sm shadow-sm hover:shadow-md transition-all duration-200 flex items-center justify-center gap-2"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                 <span>PRO প্ল্যান দেখুন</span>
@@ -184,7 +184,7 @@ export default function HeroSection() {
 
               <Link
                 to="/chemistry"
-                className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-slate-400 hover:text-emerald-400 px-2 py-2 transition-colors"
+                className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-slate-400 hover:text-emerald-400 px-3 py-2 rounded-lg transition-colors"
               >
                 <span>ফ্রি নোটস</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -215,17 +215,17 @@ export default function HeroSection() {
             transition={{ duration: 0.5, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-6 relative"
           >
-            <div className="rounded-xl bg-slate-900 border border-slate-800 shadow-xl shadow-black/20 overflow-hidden">
+            <div className="rounded-2xl bg-slate-900 border border-slate-800/80 shadow-[0_8px_24px_-8px_rgba(2,6,23,0.45)] overflow-hidden">
               {/* App Chrome Top Bar */}
-              <div className="flex items-center justify-between px-4 py-3 bg-slate-950/70 border-b border-slate-800">
+              <div className="flex items-center justify-between px-4 py-3 bg-slate-950/75 border-b border-slate-800">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="w-2.5 h-2.5 rounded-full bg-slate-700" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-slate-700" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-slate-700" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500/70" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400/70" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/70" />
                   </div>
                   <span className="text-[11px] font-mono text-slate-400 ml-1 truncate">
-                    chemchamp.app / {activeTab === "textbook" ? "study-hub" : activeTab === "flipcard" ? "vault" : "exam-room"}
+                    chemchamp.com / {activeTab === "textbook" ? "study-hub" : activeTab === "flipcard" ? "vault" : "exam-room"}
                   </span>
                 </div>
                 <span className="text-[10.5px] font-bold text-emerald-400 flex items-center gap-1.5 shrink-0">
@@ -347,7 +347,7 @@ export default function HeroSection() {
                         </div>
 
                         {!heroFlipped ? (
-                          <div className="py-6 px-3 rounded-lg bg-slate-950 border border-slate-800 text-center overflow-x-auto scrollbar-none">
+                          <div className="py-6 px-3 rounded-xl bg-slate-950 border border-slate-800/90 shadow-sm group-hover:border-slate-700 transition-colors text-center overflow-x-auto scrollbar-none">
                             <span className="text-[11px] text-slate-400 block mb-2">
                               বিক্রিয়ক ও শর্ত ({currentRx.exam})
                             </span>
@@ -358,7 +358,7 @@ export default function HeroSection() {
                             />
                           </div>
                         ) : (
-                          <div className="py-5 px-3 rounded-lg bg-emerald-950/30 border border-emerald-500/35 text-center overflow-x-auto scrollbar-none">
+                          <div className="py-5 px-3 rounded-xl bg-emerald-950/30 border border-emerald-500/30 shadow-sm text-center overflow-x-auto scrollbar-none">
                             <span className="text-[11px] text-emerald-400 font-bold block mb-2">
                               ✓ {currentRx.productLabel}
                             </span>

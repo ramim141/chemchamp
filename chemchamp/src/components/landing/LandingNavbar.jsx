@@ -18,7 +18,7 @@ export default function LandingNavbar({ toggles = {} }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const handleAction = async () => {
+  const handleAction = () => {
     if (user) {
       if (profile?.onboardingCompleted) {
         navigate("/dashboard");
@@ -26,17 +26,13 @@ export default function LandingNavbar({ toggles = {} }) {
         navigate("/onboarding");
       }
     } else {
-      try {
-        await loginWithGoogle();
-      } catch (err) {
-        console.error("Login failed:", err);
-      }
+      navigate("/login");
     }
   };
 
   const navLinks = [
-    { name: "কেমিস্ট্রি পাঠ", href: "/chemistry", isRouterLink: true },
     toggles.showFeatures !== false && { name: "ফিচারসমূহ", href: "#features" },
+    { name: "AI টিউটর", href: "#ai-tutor" },
     toggles.showTracks !== false && { name: "টার্গেট ট্র্যাক", href: "#tracks" },
     { name: "লাইভ প্রিভিউ", href: "#product-showcase" },
     toggles.showSyllabus !== false && { name: "সিলেবাস", href: "#syllabus" },
@@ -48,10 +44,10 @@ export default function LandingNavbar({ toggles = {} }) {
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 transition-all duration-300 pt-2.5 sm:pt-3.5 px-3 sm:px-6">
       <div
-        className={`max-w-6xl mx-auto rounded-xl px-3.5 sm:px-5 h-14 sm:h-15 flex items-center justify-between transition-all duration-300 backdrop-blur-xl border ${
+        className={`max-w-6xl mx-auto rounded-2xl px-3.5 sm:px-5 h-14 sm:h-15 flex items-center justify-between transition-all duration-300 backdrop-blur-xl border ${
           scrolled
-            ? "bg-slate-950/92 border-slate-800 shadow-lg shadow-black/25"
-            : "bg-slate-950/75 border-slate-800/70 shadow-sm"
+            ? "bg-slate-950/92 border-slate-800 shadow-[0_4px_16px_-4px_rgba(15,23,42,0.18)]"
+            : "bg-slate-950/80 border-slate-800/80 shadow-sm"
         }`}
       >
         {/* Brand Logo */}
@@ -66,7 +62,7 @@ export default function LandingNavbar({ toggles = {} }) {
               <Link
                 key={link.name}
                 to={link.href}
-                className="text-xs font-bold text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 px-3 py-1.5 rounded-lg transition-all"
+                className="text-xs font-bold text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 px-3 py-1.5 rounded-lg transition-colors"
               >
                 {link.name}
               </Link>
@@ -74,7 +70,7 @@ export default function LandingNavbar({ toggles = {} }) {
               <a
                 key={link.name}
                 href={link.href}
-                className="text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 px-3 py-1.5 rounded-lg transition-all"
+                className="text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 px-3 py-1.5 rounded-lg transition-colors"
               >
                 {link.name}
               </a>
@@ -84,10 +80,10 @@ export default function LandingNavbar({ toggles = {} }) {
 
         {/* Right CTA / Auth Button */}
         <div className="hidden md:flex items-center gap-2.5 shrink-0">
-          <ThemeToggle />
+          <ThemeToggle className="shadow-sm" />
           <button
             onClick={handleAction}
-            className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white preserve-white text-xs font-black py-2 px-4 rounded-lg transition-colors active:scale-[0.98] cursor-pointer"
+            className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white preserve-white text-xs font-black py-2 px-4 rounded-xl shadow-[0_2px_8px_-2px_rgba(16,185,129,0.3)] active:scale-[0.98] transition-all duration-200 cursor-pointer"
           >
             {user ? (
               <>

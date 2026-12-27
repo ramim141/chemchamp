@@ -9,6 +9,9 @@ import DesktopNavbar from "./components/common/DesktopNavbar";
 import FloatingDoubtButton from "./components/common/FloatingDoubtButton";
 import UpgradeModal from "./components/common/UpgradeModal";
 import ScrollToTop from "./components/common/ScrollToTop";
+import ErrorBoundary from "./components/common/ErrorBoundary";
+import OfflineBanner from "./components/common/OfflineBanner";
+import SubscriptionUrgencyBanner from "./components/common/SubscriptionUrgencyBanner";
 import { RouteSkeleton, PageSkeletonByPath } from "./components/common/SkeletonLoader";
 
 // লেজি-লোড: প্রধান রুটসমূহ (Initial bundle ৫০%+ হালকা করতে আলাদা চাঙ্কে)
@@ -21,6 +24,8 @@ const Login = lazy(() => import("./pages/Login"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const PublicChemistryIndex = lazy(() => import("./pages/PublicChemistryIndex"));
 const PublicChapterDetail = lazy(() => import("./pages/PublicChapterDetail"));
+const LegalPage = lazy(() => import("./pages/LegalPage"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 // লেজি-লোড: সেকেন্ডারি স্টুডেন্ট পেজসমূহ (ভারী বান্ডেল আলাদা চাঙ্কে)
 const Exams = lazy(() => import("./pages/Exams"));
@@ -51,11 +56,12 @@ const AdminCouponManager = lazy(() => import("./components/admin/AdminCouponMana
 const AdminSubscriptionManager = lazy(() => import("./components/admin/AdminSubscriptionManager"));
 const AdminAnalyticsHub = lazy(() => import("./components/admin/AdminAnalyticsHub"));
 const AdminBackupAudit = lazy(() => import("./components/admin/AdminBackupAudit"));
+const AdminSettingsManager = lazy(() => import("./components/admin/AdminSettingsManager"));
 
 // লেজি-লোড রুট স্কেলিটন লোডার (প্রতিটি পেজের লেআউট অনুযায়ী)
 const RouteLoader = () => <RouteSkeleton />;
 
-// প্রোটেক্টেড স্টুডেন্ট প্রধান ট্যাব কনফিগ (Keep-Alive Memory)
+// প্রোটেক্টেড স্টুডেন্ট প্রধান ট্যাব কনফিগ (Keep-Alive Memory — Zero-Reload Switching)
 const STUDENT_MAIN_TABS = [
   { path: "/dashboard", Component: Dashboard },
   { path: "/study", Component: StudyHub },
@@ -65,6 +71,7 @@ const STUDENT_MAIN_TABS = [
   { path: "/3d-lab", Component: Lab3D },
   { path: "/leaderboard", Component: Leaderboard },
   { path: "/profile", Component: Profile },
+  { path: "/pricing", Component: Pricing },
 ];
 
 // শিক্ষার্থী শেল লেআউট (Keep-Alive Multi-Tab Memory & Zero-Reload App Experience)
@@ -77,18 +84,24 @@ const AppLayout = () => {
   const scrollPositions = useRef({});
   const lastPath = useRef(currentPath);
 
-  // Idle-time background prefetch of main student chunks for instant 0ms tab switches
+  // Idle-time background prefetch of all student route chunks for instant 0ms tab switches
   useEffect(() => {
-    const prefetchCoreTabs = () => {
+    const prefetchAllTabs = () => {
+      import("./pages/Dashboard");
       import("./pages/StudyHub");
       import("./pages/Exams");
+      import("./pages/QuestionBank");
       import("./pages/Vault");
+      import("./pages/Lab3D");
+      import("./pages/Leaderboard");
+      import("./pages/Profile");
+      import("./pages/Pricing");
     };
     if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      const id = window.requestIdleCallback(prefetchCoreTabs, { timeout: 2500 });
+      const id = window.requestIdleCallback(prefetchAllTabs, { timeout: 1500 });
       return () => window.cancelIdleCallback(id);
     }
-    const timer = window.setTimeout(prefetchCoreTabs, 1500);
+    const timer = window.setTimeout(prefetchAllTabs, 800);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -123,6 +136,7 @@ const AppLayout = () => {
       <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_50%_at_50%_-10%,rgba(16,185,129,0.08),transparent_70%),radial-gradient(ellipse_60%_50%_at_100%_100%,rgba(99,102,241,0.05),transparent_60%)] z-0" />
       <div className="relative z-10 flex flex-col min-h-screen">
         <DesktopNavbar />
+        <SubscriptionUrgencyBanner />
         <main className="flex-1 flex flex-col pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-0">
           {STUDENT_MAIN_TABS.map(({ path, Component }) => {
             if (!visitedTabs.has(path)) return null;
@@ -158,13 +172,15 @@ const AppLayout = () => {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <SubscriptionProvider>
-        <BrowserRouter>
-        {/* Route smooth auto scroll-to-top */}
-        <ScrollToTop />
-        <UpgradeModal />
+    <ErrorBoundary>
+      <ThemeProvider>
+        <AuthProvider>
+          <SubscriptionProvider>
+            <BrowserRouter>
+              <OfflineBanner />
+              {/* Route smooth auto scroll-to-top */}
+              <ScrollToTop />
+              <UpgradeModal />
 
         <Suspense fallback={<RouteLoader />}>
           <Routes>
@@ -174,6 +190,9 @@ export default function App() {
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/chemistry" element={<PublicChemistryIndex />} />
             <Route path="/chemistry/:chapterSlug" element={<PublicChapterDetail />} />
+            <Route path="/privacy" element={<LegalPage type="privacy" />} />
+            <Route path="/terms" element={<LegalPage type="terms" />} />
+            <Route path="/refund-policy" element={<LegalPage type="refund" />} />
 
             {/* প্রোটেক্টেড স্টুডেন্ট শেল (Keep-Alive Zero-Reload Persistence) */}
             <Route element={<ProtectedRoute />}>
@@ -186,7 +205,7 @@ export default function App() {
                 <Route path="/3d-lab" element={<></>} />
                 <Route path="/profile" element={<></>} />
                 <Route path="/leaderboard" element={<></>} />
-                <Route path="/pricing" element={<Pricing />} />
+                <Route path="/pricing" element={<></>} />
               </Route>
             </Route>
 
@@ -212,16 +231,18 @@ export default function App() {
                 <Route path="analytics" element={<AdminAnalyticsHub />} />
                 <Route path="backup-audit" element={<AdminBackupAudit />} />
                 <Route path="media" element={<ImgBBUploader />} />
+                <Route path="settings" element={<AdminSettingsManager />} />
               </Route>
             </Route>
 
-            {/* অজানা লিংকে হোমপেজে রিডাইরেক্ট */}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {/* অজানা লিংকে 404 পেজ */}
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
       </BrowserRouter>
       </SubscriptionProvider>
     </AuthProvider>
     </ThemeProvider>
+    </ErrorBoundary>
   );
 }

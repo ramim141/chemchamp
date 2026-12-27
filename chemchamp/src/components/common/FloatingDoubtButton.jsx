@@ -7,16 +7,16 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
-  Sparkles,
   Flame,
-  FileImage,
   Send,
   ChevronLeft,
+  Lock,
 } from "lucide-react";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../../services/firebase";
 import { useAuth } from "../../context/AuthContext";
 import { useSubscription } from "../../context/SubscriptionContext";
+import { useSiteSettings } from "../../services/siteSettingsService";
 import { uploadToImgBB } from "../../utils/imgbb";
 import { soundService } from "../../services/soundService";
 import { cacheService } from "../../services/cacheService";
@@ -36,6 +36,7 @@ const CHAPTER_OPTIONS = [
 
 export default function FloatingDoubtButton() {
   const { user, profile } = useAuth();
+  const siteSettings = useSiteSettings();
   const {
     isPro,
     freeLimits,
@@ -43,6 +44,27 @@ export default function FloatingDoubtButton() {
     incrementMonthlyDoubt,
     openUpgradeModal,
   } = useSubscription();
+
+  const rawWhatsapp = String(siteSettings?.supportWhatsapp || "").replace(/\D/g, "");
+  const whatsappDigits =
+    rawWhatsapp.length === 11 && rawWhatsapp.startsWith("01")
+      ? `88${rawWhatsapp}`
+      : rawWhatsapp;
+  const whatsappUrl = whatsappDigits
+    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+        `আসসালামু আলাইকুম, আমি ChemChamp থেকে সাপোর্ট চাচ্ছি।${
+          user?.email ? ` (${user.email})` : ""
+        }`
+      )}`
+    : "";
+  const supportEmail = siteSettings?.supportEmail || "support@chemchamp.com";
+  const [waNotice, setWaNotice] = useState(false);
+
+  const handleWhatsappFallback = () => {
+    soundService.playClick();
+    setWaNotice(true);
+    setTimeout(() => setWaNotice(false), 3500);
+  };
   const [isOpen, setIsOpen] = useState(false);
   const [chapter, setChapter] = useState(CHAPTER_OPTIONS[0]);
   const [doubtText, setDoubtText] = useState("");
@@ -62,13 +84,41 @@ export default function FloatingDoubtButton() {
       return false;
     }
   });
+  const [isWaHidden, setIsWaHidden] = useState(() => {
+    try {
+      return localStorage.getItem("chemchamp_wa_fab_hidden") === "true";
+    } catch {
+      return false;
+    }
+  });
   const lastScrollY = useRef(0);
 
   const toggleHideFab = (nextHidden) => {
     soundService.playClick();
     setIsHidden(nextHidden);
+    if (!nextHidden) {
+      setIsWaHidden(false);
+      try {
+        localStorage.setItem("chemchamp_wa_fab_hidden", "false");
+      } catch {
+        // ignore storage errors
+      }
+    }
     try {
       localStorage.setItem("chemchamp_doubt_fab_hidden", String(nextHidden));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const hideWhatsappFab = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    soundService.playClick();
+    setIsWaHidden(true);
+    setWaNotice(false);
+    try {
+      localStorage.setItem("chemchamp_wa_fab_hidden", "true");
     } catch {
       // ignore storage errors
     }
@@ -99,6 +149,23 @@ export default function FloatingDoubtButton() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  const isDoubtLocked =
+    !isPro && monthlyDoubtsUsed >= (freeLimits?.monthlyDoubtsLimit ?? 2);
+
+  const handleOpen = React.useCallback(() => {
+    soundService.playClick();
+    if (isDoubtLocked) {
+      openUpgradeModal({
+        featureName: "আনলিমিটেড স্যারের ডাউট সাপোর্ট",
+        reason: `ফ্রি প্ল্যানে মাসে সর্বোচ্চ ${freeLimits?.monthlyDoubtsLimit ?? 2}টি ডাউট পাঠানো যায়। আনলিমিটেড ডাউট সমাধান পেতে ChemChamp PRO আনলক করুন।`,
+      });
+      return;
+    }
+    setSubmittedSuccess(false);
+    setErrorMessage("");
+    setIsOpen(true);
+  }, [isDoubtLocked, openUpgradeModal, freeLimits?.monthlyDoubtsLimit]);
+
   // Listen for global custom event to open modal from anywhere
   React.useEffect(() => {
     const handleCustomOpen = () => {
@@ -106,14 +173,7 @@ export default function FloatingDoubtButton() {
     };
     window.addEventListener("open-doubt-modal", handleCustomOpen);
     return () => window.removeEventListener("open-doubt-modal", handleCustomOpen);
-  }, []);
-
-  const handleOpen = () => {
-    soundService.playClick();
-    setSubmittedSuccess(false);
-    setErrorMessage("");
-    setIsOpen(true);
-  };
+  }, [handleOpen]);
 
   const handleClose = () => {
     if (isSubmitting) return;
@@ -153,7 +213,7 @@ export default function FloatingDoubtButton() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!isPro && monthlyDoubtsUsed >= (freeLimits?.monthlyDoubtsLimit ?? 2)) {
+    if (isDoubtLocked) {
       setIsOpen(false);
       openUpgradeModal({
         featureName: "আনলিমিটেড ডাউট সাপোর্ট",
@@ -178,7 +238,6 @@ export default function FloatingDoubtButton() {
           imageUrl = await uploadToImgBB(selectedFile);
         } catch (imgbbErr) {
           console.warn("ImgBB upload failed, falling back to base64 preview:", imgbbErr);
-          // Fallback to data URL if ImgBB API key is missing or fails
           imageUrl = await readFileAsDataUrl(selectedFile);
         }
       }
@@ -200,7 +259,6 @@ export default function FloatingDoubtButton() {
       await addDoc(collection(db, "doubtBox"), doubtPayload);
       incrementMonthlyDoubt(1);
 
-      // Clear cached doubt list so Profile Doubt Box shows the new submission immediately
       if (user?.uid) {
         cacheService.remove?.(`user_doubts_${user.uid}`).catch(() => {});
       }
@@ -210,7 +268,6 @@ export default function FloatingDoubtButton() {
       setDoubtText("");
       handleClearFile();
 
-      // Auto close after 2.5 seconds
       setTimeout(() => {
         setIsOpen(false);
         setSubmittedSuccess(false);
@@ -248,8 +305,74 @@ export default function FloatingDoubtButton() {
             navVisible
               ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))]"
               : "bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))]"
-          } md:bottom-7 right-4 sm:right-6 z-40 group transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`}
+          } md:bottom-7 right-4 sm:right-6 z-40 flex flex-col items-end gap-2.5 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]`}
         >
+          {/* Floating WhatsApp Support Button (Number managed from /admin/settings) */}
+          {!isWaHidden && (
+            <div className="relative flex flex-col items-end">
+              {waNotice && !whatsappUrl && (
+                <div className="mb-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-[11px] text-slate-200 shadow-lg max-w-[230px] text-right leading-relaxed">
+                  WhatsApp নম্বর এখনো সেট করা হয়নি। অ্যাডমিন প্যানেল (<span className="font-mono text-emerald-400">/admin/settings</span>) থেকে নম্বর যোগ করুন অথবা{" "}
+                  <a href={`mailto:${supportEmail}`} className="text-emerald-400 underline">
+                    ইমেইল করুন
+                  </a>
+                  ।
+                </div>
+              )}
+
+              <div className="relative flex items-center">
+                {/* Close / Hide WhatsApp Button */}
+                <button
+                  type="button"
+                  onClick={hideWhatsappFab}
+                  title="WhatsApp বাটন বন্ধ করুন"
+                  aria-label="WhatsApp বাটন বন্ধ করুন"
+                  className="absolute -top-2 -left-2 z-10 w-5 h-5 rounded-full bg-slate-900 border border-slate-700 text-slate-300 hover:bg-rose-500 hover:text-white hover:border-rose-400 flex items-center justify-center shadow-md transition-all active:scale-90 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+
+                {whatsappUrl ? (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => soundService.playClick()}
+                    title="WhatsApp সাপোর্ট"
+                    aria-label="WhatsApp সাপোর্ট"
+                    className="flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white preserve-white font-black text-xs shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-all border border-white/20"
+                  >
+                    <svg
+                      className="w-4 h-4 shrink-0 fill-current"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path d="M20.52 3.48A11.82 11.82 0 0 0 12.06 0C5.49 0 .14 5.34.14 11.92c0 2.1.55 4.15 1.6 5.96L0 24l6.29-1.65a11.88 11.88 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.34 11.92-11.92 0-3.18-1.24-6.18-3.47-8.42ZM12.07 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.86 9.86 0 0 1-1.52-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.89 7c0 5.45-4.44 9.87-9.9 9.87Zm5.43-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.87 1.22 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z" />
+                    </svg>
+                    <span className="hidden sm:inline tracking-tight">WhatsApp সাপোর্ট</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleWhatsappFallback}
+                    title="WhatsApp সাপোর্ট"
+                    aria-label="WhatsApp সাপোর্ট"
+                    className="flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white preserve-white font-black text-xs shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-all border border-white/20 cursor-pointer"
+                  >
+                    <svg
+                      className="w-4 h-4 shrink-0 fill-current"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path d="M20.52 3.48A11.82 11.82 0 0 0 12.06 0C5.49 0 .14 5.34.14 11.92c0 2.1.55 4.15 1.6 5.96L0 24l6.29-1.65a11.88 11.88 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.34 11.92-11.92 0-3.18-1.24-6.18-3.47-8.42ZM12.07 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.86 9.86 0 0 1-1.52-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.89 7c0 5.45-4.44 9.87-9.9 9.87Zm5.43-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.87 1.22 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z" />
+                    </svg>
+                    <span className="hidden sm:inline tracking-tight">WhatsApp সাপোর্ট</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="relative flex items-center">
             {/* Hide / Collapse Button */}
             <button
@@ -268,13 +391,23 @@ export default function FloatingDoubtButton() {
             <button
               type="button"
               onClick={handleOpen}
-              title="স্যারের কাছে ডাউট বক্স 🧪"
-              className="flex items-center gap-2 px-3.5 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400 text-slate-950 font-black shadow-xl shadow-emerald-500/30 hover:shadow-emerald-500/50 hover:scale-105 active:scale-95 transition-all border border-emerald-300/40 relative cursor-pointer"
+              title={isDoubtLocked ? "ডাউট লিমিট শেষ — PRO আনলক করুন" : "স্যারের কাছে ডাউট বক্স 🧪"}
+              className={`flex items-center gap-2 px-3.5 py-2.5 sm:py-3 rounded-full font-black shadow-lg hover:scale-105 active:scale-95 transition-all border relative cursor-pointer ${
+                isDoubtLocked
+                  ? "bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400 text-slate-950 shadow-amber-500/25 border-amber-300/50"
+                  : "bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400 text-slate-950 shadow-emerald-500/25 hover:shadow-emerald-500/40 border-emerald-300/40"
+              }`}
             >
-              <HelpCircle className="w-4 h-4 sm:w-5 sm:h-5 text-slate-950 stroke-[2.5]" />
-              <span className="text-xs tracking-tight hidden sm:inline">ডাউট জিজ্ঞাসা</span>
+              {isDoubtLocked ? (
+                <Lock className="w-4 h-4 sm:w-5 sm:h-5 text-slate-950 stroke-[2.5]" />
+              ) : (
+                <HelpCircle className="w-4 h-4 sm:w-5 sm:h-5 text-slate-950 stroke-[2.5]" />
+              )}
+              <span className="text-xs tracking-tight hidden sm:inline">
+                {isDoubtLocked ? "ডাউট (PRO)" : "ডাউট জিজ্ঞাসা"}
+              </span>
               <span className="text-[10px] bg-slate-950/20 px-1.5 py-0.5 rounded-full font-mono">
-                ১-ক্লিক
+                {isDoubtLocked ? "লকড" : "১-ক্লিক"}
               </span>
             </button>
           </div>
@@ -296,7 +429,7 @@ export default function FloatingDoubtButton() {
               <div className="w-10 h-1 rounded-full bg-slate-700/70" />
             </div>
 
-            {/* Clean Non-Cramped Header */}
+            {/* Clean Header */}
             <div className="px-4 sm:px-5 pt-2.5 sm:pt-4 pb-3.5 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
@@ -478,11 +611,11 @@ export default function FloatingDoubtButton() {
                 </div>
 
                 {/* Sticky Submit Footer with Mobile Safe Area */}
-                <div className="px-4 sm:px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-slate-800 bg-slate-900 shrink-0">
+                <div className="px-4 sm:px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-slate-800 bg-slate-900 space-y-2 shrink-0">
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-emerald-500/15 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+                    className="w-full h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.98] disabled:opacity-50 cursor-pointer"
                   >
                     {isSubmitting ? (
                       <>
@@ -496,6 +629,18 @@ export default function FloatingDoubtButton() {
                       </>
                     )}
                   </button>
+
+                  {whatsappUrl && (
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => soundService.playClick()}
+                      className="w-full h-9 rounded-xl bg-[#25D366]/12 hover:bg-[#25D366]/20 border border-[#25D366]/30 text-[#25D366] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <span>জরুরি হেল্প? সরাসরি WhatsApp-এ মেসেজ দিন</span>
+                    </a>
+                  )}
                 </div>
               </form>
             )}

@@ -25,12 +25,16 @@ export default function PricingSection({ onStartClick, user }) {
   const fl = config?.freeLimits || {};
   const trialDays = Number(config?.freeTrialDays) || 0;
 
-  const handleChoosePlan = () => {
+  const handleChoosePlan = (planId) => {
+    const targetUrl = planId ? `/pricing?plan=${encodeURIComponent(planId)}` : "/pricing";
     if (user) {
-      navigate("/pricing");
-    } else if (onStartClick) {
-      onStartClick();
+      navigate(targetUrl);
     } else {
+      try {
+        sessionStorage.setItem("chemchamp_post_login_redirect", targetUrl);
+      } catch {
+        // ignore storage errors
+      }
       navigate("/login");
     }
   };
@@ -144,7 +148,7 @@ export default function PricingSection({ onStartClick, user }) {
 
             <button
               type="button"
-              onClick={handleChoosePlan}
+              onClick={() => handleChoosePlan(plan.id)}
               className={`mt-6 w-full py-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer ${
                 plan.popular
                   ? "bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white preserve-white shadow-md shadow-emerald-500/20"
@@ -152,7 +156,7 @@ export default function PricingSection({ onStartClick, user }) {
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>{user ? "PRO আনলক করুন" : "এখনই শুরু করুন"}</span>
+              <span>{user ? "PRO আনলক করুন" : "এই PRO প্ল্যান নিন"}</span>
             </button>
           </div>
         ))}

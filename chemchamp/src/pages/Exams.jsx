@@ -701,12 +701,35 @@ export default function Exams() {
 
             <button
               type="button"
-              onClick={() => setIsCustomExamOpen(true)}
-              className="h-10 sm:h-auto px-3 sm:py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/20 active:scale-95 whitespace-nowrap"
+              onClick={() => {
+                if (!canUseFeature("customExam")) {
+                  openUpgradeModal({
+                    featureName: "কাস্টম এক্সাম বিল্ডার",
+                    reason:
+                      "নিজের পছন্দমতো অধ্যায়, প্রশ্নসংখ্যা ও সময় দিয়ে কাস্টম টেস্ট তৈরি করতে ChemChamp PRO আনলক করুন।",
+                  });
+                  return;
+                }
+                setIsCustomExamOpen(true);
+              }}
+              className={`h-10 sm:h-auto px-3 sm:py-2.5 rounded-xl font-black text-xs transition-all flex items-center justify-center gap-1.5 shadow-lg active:scale-95 whitespace-nowrap cursor-pointer ${
+                !canUseFeature("customExam")
+                  ? "bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 shadow-amber-500/10"
+                  : "bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-amber-500/20"
+              }`}
             >
-              <Zap className="w-3.5 h-3.5 fill-slate-950 shrink-0" />
+              {!canUseFeature("customExam") ? (
+                <Lock className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+              ) : (
+                <Zap className="w-3.5 h-3.5 fill-slate-950 shrink-0" />
+              )}
               <span className="sm:hidden">কাস্টম টেস্ট</span>
               <span className="hidden sm:inline">নিজের মতো টেস্ট</span>
+              {!canUseFeature("customExam") && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[9px] font-black text-amber-200">
+                  PRO
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -968,11 +991,34 @@ export default function Exams() {
                   <div className="flex items-center justify-center gap-2 pt-2">
                     <button
                       type="button"
-                      onClick={() => setIsCustomExamOpen(true)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-500 text-slate-950 text-xs font-black transition-all shadow-md shadow-emerald-500/20 active:scale-95"
+                      onClick={() => {
+                        if (!canUseFeature("customExam")) {
+                          openUpgradeModal({
+                            featureName: "কাস্টম এক্সাম বিল্ডার",
+                            reason:
+                              "নিজের পছন্দমতো অধ্যায়, প্রশ্নসংখ্যা ও সময় দিয়ে কাস্টম মক টেস্ট তৈরি করতে ChemChamp PRO আনলক করুন।",
+                          });
+                          return;
+                        }
+                        setIsCustomExamOpen(true);
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black transition-all shadow-md active:scale-95 cursor-pointer ${
+                        !canUseFeature("customExam")
+                          ? "bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300"
+                          : "bg-gradient-to-r from-amber-500 to-emerald-500 text-slate-950 shadow-emerald-500/20"
+                      }`}
                     >
-                      <Sparkles className="w-3.5 h-3.5" />
+                      {!canUseFeature("customExam") ? (
+                        <Lock className="w-3.5 h-3.5 text-amber-400" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5" />
+                      )}
                       <span>কাস্টম মক টেস্ট শুরু করুন</span>
+                      {!canUseFeature("customExam") && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[9px] font-black text-amber-200">
+                          PRO
+                        </span>
+                      )}
                     </button>
                     {(selectedPaper !== "all" || selectedTagFilter !== "all") && (
                       <button
