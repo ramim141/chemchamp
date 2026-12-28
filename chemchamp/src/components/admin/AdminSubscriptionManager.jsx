@@ -9,6 +9,7 @@ import {
   updateDoc,
   increment,
   query,
+  where,
   limit,
   serverTimestamp,
   Timestamp,
@@ -455,17 +456,59 @@ export default function AdminSubscriptionManager() {
     }
   };
 
+  // Live Firestore lookup by email (works even when users tab is not loaded or >200 users exist)
+  const findUserByEmailInFirestore = async (rawEmail) => {
+    const trimmed = String(rawEmail || "").trim();
+    const targetEmail = trimmed.toLowerCase();
+    if (!targetEmail) return null;
+
+    // 1. Check already-loaded users in memory first (case-insensitive, 0 extra reads)
+    const cachedMatch = users.find(
+      (u) => String(u.email || "").trim().toLowerCase() === targetEmail
+    );
+    if (cachedMatch) return cachedMatch;
+
+    // 2. Query Firestore directly by exact lowercase email
+    const lowerSnap = await getDocs(
+      query(collection(db, "users"), where("email", "==", targetEmail), limit(1))
+    );
+    if (!lowerSnap.empty) {
+      const d = lowerSnap.docs[0];
+      return { id: d.id, ...d.data() };
+    }
+
+    // 3. Fallback: exact trimmed email if mixed-case was stored
+    if (trimmed !== targetEmail) {
+      const rawSnap = await getDocs(
+        query(collection(db, "users"), where("email", "==", trimmed), limit(1))
+      );
+      if (!rawSnap.empty) {
+        const d = rawSnap.docs[0];
+        return { id: d.id, ...d.data() };
+      }
+    }
+
+    return null;
+  };
+
   const handleQuickGrantByEmail = async (e) => {
     e.preventDefault();
     const targetEmail = quickGrantEmail.trim().toLowerCase();
     if (!targetEmail) return;
-    const found = users.find((u) => String(u.email || "").toLowerCase() === targetEmail);
-    if (!found) {
-      toast.error("এই ইমেইলে কোনো শিক্ষার্থী পাওয়া যায়নি।");
-      return;
+    setGrantingUser(true);
+    try {
+      const found = await findUserByEmailInFirestore(quickGrantEmail);
+      if (!found) {
+        toast.error(`"${targetEmail}" ইমেইলে কোনো শিক্ষার্থী পাওয়া যায়নি।`);
+        return;
+      }
+      await handleSetUserPro(found, Number(quickGrantDays));
+      setQuickGrantEmail("");
+    } catch (err) {
+      toast.error("ইমেইল খুঁজতে সমস্যা হয়েছে: " + err.message);
+    } finally {
+      setGrantingUser(false);
     }
-    await handleSetUserPro(found, Number(quickGrantDays));
-    setQuickGrantEmail("");
   };
 
   // Detect plan price/duration tampering before admin approves
@@ -509,27 +552,57 @@ export default function AdminSubscriptionManager() {
       if (!ok) return;
     }
 
-    // Resolve target user by requested email if different from submitter
-    const targetEmail = String(req.email || "").trim().toLowerCase();
-    const submittedEmail = String(req.submittedByEmail || "").trim().toLowerCase();
-    let targetUid = req.uid;
+    // Strictly resolve target user ONLY by the email entered during purchase
+    const rawTargetEmail = String(req.email || "").trim();
+    const targetEmail = rawTargetEmail.toLowerCase();
 
-    if (targetEmail && submittedEmail && targetEmail !== submittedEmail) {
-      const matchedUser = users.find(
-        (u) => String(u.email || "").trim().toLowerCase() === targetEmail
-      );
-      if (matchedUser) {
-        targetUid = matchedUser.id;
-      } else {
-        const proceedFallback = window.confirm(
-          `"${req.email}" ইমেইলে কোনো রেজিস্টার্ড অ্যাকাউন্ট পাওয়া যায়নি।\n\nOK দিলে সাবমিটকারী অ্যাকাউন্টে (${req.submittedByEmail}) PRO চালু হবে, আর Cancel দিলে বাতিল হবে।`
-        );
-        if (!proceedFallback) return;
-      }
+    if (!targetEmail) {
+      toast.error("এই রিকোয়েস্টে কোনো টার্গেট ইমেইল নেই, তাই Approve করা যাচ্ছে না।");
+      return;
     }
 
     setProcessingId(req.id);
     try {
+      let resolvedUser = null;
+
+      // 1. Check pre-resolved targetUid if present and verify its email matches
+      if (req.targetUid) {
+        const snap = await getDoc(doc(db, "users", req.targetUid));
+        if (
+          snap.exists() &&
+          String(snap.data()?.email || "").trim().toLowerCase() === targetEmail
+        ) {
+          resolvedUser = { id: snap.id, ...snap.data() };
+        }
+      }
+
+      // 2. Check submitter's own uid doc ONLY if its email matches the requested email
+      if (!resolvedUser && req.uid && req.uid !== req.targetUid) {
+        const snap = await getDoc(doc(db, "users", req.uid));
+        if (
+          snap.exists() &&
+          String(snap.data()?.email || "").trim().toLowerCase() === targetEmail
+        ) {
+          resolvedUser = { id: snap.id, ...snap.data() };
+        }
+      }
+
+      // 3. Query Firestore directly by the requested email
+      if (!resolvedUser) {
+        resolvedUser = await findUserByEmailInFirestore(rawTargetEmail);
+      }
+
+      // NEVER fall back to a different email/account!
+      if (!resolvedUser) {
+        toast.error(
+          `"${targetEmail}" ইমেইলে কোনো রেজিস্টার্ড ChemChamp অ্যাকাউন্ট পাওয়া যায়নি। শিক্ষার্থীকে প্রথমে এই ইমেইল দিয়ে লগইন/সাইনআপ করতে বলুন, তারপর Approve করুন।`
+        );
+        return;
+      }
+
+      const targetUid = resolvedUser.id;
+      const existingUser = resolvedUser;
+
       const refCode = String(req.referralCode || "").trim().toUpperCase();
       const refSuffix = refCode.startsWith("CHEM-") ? refCode.slice(5) : refCode;
       const referrerUser =
@@ -544,8 +617,6 @@ export default function AdminSubscriptionManager() {
 
       const days = Math.max(1, Number(req.durationDays) || 30) + referralBonusDays;
       const userRef = doc(db, "users", targetUid);
-      const userSnap = await getDoc(userRef);
-      const existingUser = userSnap.exists() ? userSnap.data() : {};
       const expiresDate = computeStackedExpiryDate(existingUser, days);
 
       await updateDoc(userRef, {
@@ -586,6 +657,7 @@ export default function AdminSubscriptionManager() {
       await updateDoc(doc(db, "paymentRequests", req.id), {
         status: "approved",
         approvedTargetUid: targetUid,
+        approvedTargetEmail: targetEmail,
         referralRewardedUid: referrerUser?.id || null,
         approvedAt: serverTimestamp(),
         proExpiresAt: Timestamp.fromDate(expiresDate),
@@ -594,13 +666,17 @@ export default function AdminSubscriptionManager() {
       await logAdminAction(
         "PAYMENT_APPROVED",
         req.trxId || req.id,
-        `${req.studentName || req.email} (${targetEmail || targetUid}) — ${req.planName} (+${days} দিন)${
+        `${resolvedUser.name || req.studentName || targetEmail} (${targetEmail}) — ${req.planName} (+${days} দিন)${
           referrerUser ? ` | রেফারেল বোনাস: ${referrerUser.email || referrerUser.id} (+৭ দিন)` : ""
         }`
       );
 
       setRequests((prev) =>
-        prev.map((r) => (r.id === req.id ? { ...r, status: "approved" } : r))
+        prev.map((r) =>
+          r.id === req.id
+            ? { ...r, status: "approved", approvedTargetUid: targetUid, approvedTargetEmail: targetEmail }
+            : r
+        )
       );
       setUsers((prev) =>
         prev.map((u) => {
@@ -623,7 +699,7 @@ export default function AdminSubscriptionManager() {
         })
       );
       toast.success(
-        `${req.email || req.studentName || "শিক্ষার্থী"}-এর PRO চালু হয়েছে (+${days} দিন)!${
+        `${targetEmail} অ্যাকাউন্টে PRO চালু হয়েছে (+${days} দিন)!${
           referrerUser ? ` রেফারারকেও +৭ দিন বোনাস দেওয়া হয়েছে।` : ""
         }`
       );
@@ -1332,7 +1408,9 @@ export default function AdminSubscriptionManager() {
                       <span className="text-sm font-black text-white">
                         {req.studentName || "শিক্ষার্থী"}
                       </span>
-                      <span className="text-xs text-slate-400 font-mono">{req.email}</span>
+                      <span className="text-xs text-emerald-300 font-mono bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-md">
+                        PRO ইমেইল: {req.approvedTargetEmail || req.email}
+                      </span>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
                           req.status === "approved"

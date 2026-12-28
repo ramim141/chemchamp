@@ -9,6 +9,7 @@ import {
   doc,
   query,
   where,
+  limit,
   serverTimestamp,
 } from "firebase/firestore";
 import {
@@ -266,11 +267,40 @@ export default function Pricing() {
     setSubmitting(true);
     setSubmitFeedback(null);
     try {
+      const rawEmail = accountEmail.trim();
+      const submittedByEmail = (user.email || "").trim().toLowerCase();
+      let resolvedTargetUid = user.uid;
+      let resolvedTargetName = profile?.name || user.displayName || "শিক্ষার্থী";
+
+      // If user entered a different email for PRO activation, verify that account exists in Firestore
+      if (cleanEmail !== submittedByEmail) {
+        let matchedSnap = await getDocs(
+          query(collection(db, "users"), where("email", "==", cleanEmail), limit(1))
+        );
+        if (matchedSnap.empty && rawEmail !== cleanEmail) {
+          matchedSnap = await getDocs(
+            query(collection(db, "users"), where("email", "==", rawEmail), limit(1))
+          );
+        }
+        if (matchedSnap.empty) {
+          setSubmitFeedback({
+            type: "err",
+            text: `"${cleanEmail}" ইমেইলে কোনো ChemChamp অ্যাকাউন্ট পাওয়া যায়নি। যে ইমেইলে PRO চালু করতে চান, প্রথমে সেই ইমেইল দিয়ে ChemChamp-এ সাইনআপ/লগইন করুন অথবা ইমেইলের বানান চেক করুন।`,
+          });
+          setSubmitting(false);
+          return;
+        }
+        const matchedDoc = matchedSnap.docs[0];
+        resolvedTargetUid = matchedDoc.id;
+        resolvedTargetName = matchedDoc.data()?.name || resolvedTargetName;
+      }
+
       const payload = {
         uid: user.uid,
-        studentName: profile?.name || user.displayName || "শিক্ষার্থী",
+        targetUid: resolvedTargetUid,
+        studentName: resolvedTargetName,
         email: cleanEmail,
-        submittedByEmail: (user.email || "").toLowerCase(),
+        submittedByEmail,
         planId: selectedPlan?.id || "monthly",
         planName: selectedPlan?.name || "ChemChamp PRO",
         durationDays: (Number(selectedPlan?.durationDays) || 30) + bonusDays,
@@ -292,7 +322,7 @@ export default function Pricing() {
       setTrxId("");
       setSubmitFeedback({
         type: "ok",
-        text: "আপনার পেমেন্ট রিকোয়েস্ট সফলভাবে জমা হয়েছে! অ্যাডমিন ভেরিফাই করলেই PRO অ্যাক্সেস চালু হয়ে যাবে।",
+        text: `আপনার পেমেন্ট রিকোয়েস্ট সফলভাবে জমা হয়েছে! অ্যাডমিন ভেরিফাই করলেই "${cleanEmail}" অ্যাকাউন্টে PRO অ্যাক্সেস চালু হয়ে যাবে।`,
       });
     } catch (err) {
       setSubmitFeedback({
@@ -796,6 +826,11 @@ export default function Pricing() {
                     <span className="font-black text-white">{r.planName}</span>
                     <span className="text-amber-300 font-mono font-bold">৳{r.amount}</span>
                     <span className="text-slate-400 font-mono">TrxID: {r.trxId}</span>
+                    {r.email && (
+                      <span className="text-emerald-300 font-mono text-[11px]">
+                        PRO ইমেইল: {r.email}
+                      </span>
+                    )}
                   </div>
                   {r.status === "rejected" && r.rejectionReason && (
                     <p className="text-[11px] text-rose-400">

@@ -290,7 +290,7 @@ export const AuthProvider = ({ children }) => {
             const initialProfile = {
               uid: currentUser.uid,
               name: currentUser.displayName || "কেমিস্ট্রি শিক্ষার্থী",
-              email: currentUser.email,
+              email: (currentUser.email || "").trim().toLowerCase(),
               photoURL: currentUser.photoURL || "",
               role: "student",
               onboardingCompleted: false,
