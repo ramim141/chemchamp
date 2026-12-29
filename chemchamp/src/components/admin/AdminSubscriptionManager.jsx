@@ -6,6 +6,7 @@ import {
   getDocs,
   getDoc,
   doc,
+  setDoc,
   updateDoc,
   increment,
   query,
@@ -456,7 +457,7 @@ export default function AdminSubscriptionManager() {
     }
   };
 
-  // Live Firestore lookup by email (works even when users tab is not loaded or >200 users exist)
+  // Live Firestore lookup by email (handles lowercase, mixed-case, and unloaded users list)
   const findUserByEmailInFirestore = async (rawEmail) => {
     const trimmed = String(rawEmail || "").trim();
     const targetEmail = trimmed.toLowerCase();
@@ -486,6 +487,22 @@ export default function AdminSubscriptionManager() {
         const d = rawSnap.docs[0];
         return { id: d.id, ...d.data() };
       }
+    }
+
+    // 4. Case-insensitive scan fallback for legacy mixed-case emails (e.g. "Name@Gmail.com")
+    try {
+      const allSnap = await getDocs(query(collection(db, "users"), limit(500)));
+      const allList = allSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (!usersLoaded) {
+        setUsers(allList);
+        setUsersLoaded(true);
+      }
+      const ciMatch = allList.find(
+        (u) => String(u.email || "").trim().toLowerCase() === targetEmail
+      );
+      if (ciMatch) return ciMatch;
+    } catch (scanErr) {
+      console.warn("Case-insensitive user lookup warning:", scanErr);
     }
 
     return null;
@@ -552,12 +569,15 @@ export default function AdminSubscriptionManager() {
       if (!ok) return;
     }
 
-    // Strictly resolve target user ONLY by the email entered during purchase
-    const rawTargetEmail = String(req.email || "").trim();
+    // Resolve target user cleanly by requested email (and safely support self-purchases with missing/legacy email field)
+    const rawTargetEmail = String(req.email || req.submittedByEmail || "").trim();
     const targetEmail = rawTargetEmail.toLowerCase();
+    const submittedEmail = String(req.submittedByEmail || "").trim().toLowerCase();
+    const isSelfPurchase =
+      !targetEmail || !submittedEmail || targetEmail === submittedEmail;
 
-    if (!targetEmail) {
-      toast.error("এই রিকোয়েস্টে কোনো টার্গেট ইমেইল নেই, তাই Approve করা যাচ্ছে না।");
+    if (!targetEmail && !req.uid && !req.targetUid) {
+      toast.error("এই রিকোয়েস্টে কোনো টার্গেট ইমেইল বা ইউজার আইডি নেই, তাই Approve করা যাচ্ছে না।");
       return;
     }
 
@@ -565,31 +585,43 @@ export default function AdminSubscriptionManager() {
     try {
       let resolvedUser = null;
 
-      // 1. Check pre-resolved targetUid if present and verify its email matches
+      // 1. Check pre-resolved targetUid if present and verify email matches (or missing email on self-purchase)
       if (req.targetUid) {
         const snap = await getDoc(doc(db, "users", req.targetUid));
-        if (
-          snap.exists() &&
-          String(snap.data()?.email || "").trim().toLowerCase() === targetEmail
-        ) {
-          resolvedUser = { id: snap.id, ...snap.data() };
+        if (snap.exists()) {
+          const docEmail = String(snap.data()?.email || "").trim().toLowerCase();
+          if (!targetEmail || docEmail === targetEmail || (!docEmail && isSelfPurchase)) {
+            resolvedUser = { id: snap.id, ...snap.data() };
+          }
         }
       }
 
-      // 2. Check submitter's own uid doc ONLY if its email matches the requested email
+      // 2. Check submitter's own uid doc if email matches or it's a self-purchase with missing email field
       if (!resolvedUser && req.uid && req.uid !== req.targetUid) {
         const snap = await getDoc(doc(db, "users", req.uid));
-        if (
-          snap.exists() &&
-          String(snap.data()?.email || "").trim().toLowerCase() === targetEmail
-        ) {
-          resolvedUser = { id: snap.id, ...snap.data() };
+        if (snap.exists()) {
+          const docEmail = String(snap.data()?.email || "").trim().toLowerCase();
+          if (!targetEmail || docEmail === targetEmail || (!docEmail && isSelfPurchase)) {
+            resolvedUser = { id: snap.id, ...snap.data() };
+          }
         }
       }
 
-      // 3. Query Firestore directly by the requested email
-      if (!resolvedUser) {
+      // 3. Query Firestore directly by the requested email (includes case-insensitive fallback)
+      if (!resolvedUser && targetEmail) {
         resolvedUser = await findUserByEmailInFirestore(rawTargetEmail);
+      }
+
+      // 4. If user bought for their own logged-in account (req.uid) but their Firestore user doc was never created yet
+      if (!resolvedUser && req.uid && isSelfPurchase) {
+        resolvedUser = {
+          id: req.uid,
+          uid: req.uid,
+          name: req.studentName || "শিক্ষার্থী",
+          email: targetEmail,
+          role: "student",
+          _needsDocCreate: true,
+        };
       }
 
       // NEVER fall back to a different email/account!
@@ -605,9 +637,18 @@ export default function AdminSubscriptionManager() {
 
       const refCode = String(req.referralCode || "").trim().toUpperCase();
       const refSuffix = refCode.startsWith("CHEM-") ? refCode.slice(5) : refCode;
+      let userPoolForReferral = users;
+      if (refSuffix && refSuffix.length >= 6 && userPoolForReferral.length === 0) {
+        try {
+          const refPoolSnap = await getDocs(query(collection(db, "users"), limit(500)));
+          userPoolForReferral = refPoolSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          setUsers(userPoolForReferral);
+          setUsersLoaded(true);
+        } catch {}
+      }
       const referrerUser =
         refSuffix && refSuffix.length >= 6
-          ? users.find(
+          ? userPoolForReferral.find(
               (u) =>
                 u.id !== targetUid &&
                 u.id.slice(0, 6).toUpperCase() === refSuffix.slice(0, 6)
@@ -619,13 +660,25 @@ export default function AdminSubscriptionManager() {
       const userRef = doc(db, "users", targetUid);
       const expiresDate = computeStackedExpiryDate(existingUser, days);
 
-      await updateDoc(userRef, {
+      const userProPayload = {
         isPro: true,
         proPlanId: req.planId || "monthly",
         proPlanName: req.planName || "ChemChamp PRO",
         proExpiresAt: Timestamp.fromDate(expiresDate),
         proUpdatedAt: serverTimestamp(),
-      });
+      };
+      if (targetEmail && String(existingUser.email || "").trim().toLowerCase() !== targetEmail) {
+        userProPayload.email = targetEmail;
+      }
+      if (resolvedUser._needsDocCreate) {
+        userProPayload.uid = targetUid;
+        userProPayload.name = req.studentName || "শিক্ষার্থী";
+        userProPayload.role = "student";
+        userProPayload.onboardingCompleted = true;
+        userProPayload.createdAt = serverTimestamp();
+      }
+
+      await setDoc(userRef, userProPayload, { merge: true });
 
       // Grant +7 bonus PRO days to referring friend if valid referral code was used
       let referrerExpiresDate = null;
@@ -635,12 +688,16 @@ export default function AdminSubscriptionManager() {
           const refUserSnap = await getDoc(refUserDoc);
           const refExisting = refUserSnap.exists() ? refUserSnap.data() : {};
           referrerExpiresDate = computeStackedExpiryDate(refExisting, 7);
-          await updateDoc(refUserDoc, {
-            isPro: true,
-            proPlanName: refExisting.proPlanName || "Referral Bonus PRO",
-            proExpiresAt: Timestamp.fromDate(referrerExpiresDate),
-            proUpdatedAt: serverTimestamp(),
-          });
+          await setDoc(
+            refUserDoc,
+            {
+              isPro: true,
+              proPlanName: refExisting.proPlanName || "Referral Bonus PRO",
+              proExpiresAt: Timestamp.fromDate(referrerExpiresDate),
+              proUpdatedAt: serverTimestamp(),
+            },
+            { merge: true }
+          );
         } catch (refErr) {
           console.warn("Referral bonus grant warning:", refErr);
         }
@@ -657,19 +714,23 @@ export default function AdminSubscriptionManager() {
       await updateDoc(doc(db, "paymentRequests", req.id), {
         status: "approved",
         approvedTargetUid: targetUid,
-        approvedTargetEmail: targetEmail,
+        approvedTargetEmail: targetEmail || existingUser.email || "",
         referralRewardedUid: referrerUser?.id || null,
         approvedAt: serverTimestamp(),
         proExpiresAt: Timestamp.fromDate(expiresDate),
       });
 
-      await logAdminAction(
-        "PAYMENT_APPROVED",
-        req.trxId || req.id,
-        `${resolvedUser.name || req.studentName || targetEmail} (${targetEmail}) — ${req.planName} (+${days} দিন)${
-          referrerUser ? ` | রেফারেল বোনাস: ${referrerUser.email || referrerUser.id} (+৭ দিন)` : ""
-        }`
-      );
+      try {
+        await logAdminAction(
+          "PAYMENT_APPROVED",
+          req.trxId || req.id,
+          `${resolvedUser.name || req.studentName || targetEmail} (${targetEmail || targetUid}) — ${req.planName} (+${days} দিন)${
+            referrerUser ? ` | রেফারেল বোনাস: ${referrerUser.email || referrerUser.id} (+৭ দিন)` : ""
+          }`
+        );
+      } catch (auditErr) {
+        console.warn("Audit log warning:", auditErr);
+      }
 
       setRequests((prev) =>
         prev.map((r) =>
@@ -1379,7 +1440,7 @@ export default function AdminSubscriptionManager() {
 
             <button
               type="button"
-              onClick={loadPaymentRequests}
+              onClick={() => loadPaymentRequests(true)}
               className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingRequests ? "animate-spin" : ""}`} />

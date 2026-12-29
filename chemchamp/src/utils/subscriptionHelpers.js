@@ -12,6 +12,7 @@ export function parseTimestampMillis(val) {
   }
   if (typeof val?.toMillis === "function") return val.toMillis();
   if (typeof val?.seconds === "number") return val.seconds * 1000;
+  if (typeof val?._seconds === "number") return val._seconds * 1000;
   if (typeof val === "string") {
     const parsed = Date.parse(val);
     return Number.isNaN(parsed) ? null : parsed;
@@ -19,11 +20,15 @@ export function parseTimestampMillis(val) {
   return null;
 }
 
+function hasProFlag(userObj) {
+  return userObj?.isPro === true || userObj?.isPro === "true";
+}
+
 /**
  * Returns true ONLY if the user has isPro === true AND their proExpiresAt (if set) is in the future.
  */
 export function isUserActivePro(userObj, now = Date.now()) {
-  if (!userObj?.isPro) return false;
+  if (!hasProFlag(userObj)) return false;
   const expiresMs = parseTimestampMillis(userObj.proExpiresAt);
   if (!expiresMs) return true; // Lifetime / manual PRO without expiry
   return expiresMs > now;
@@ -33,7 +38,7 @@ export function isUserActivePro(userObj, now = Date.now()) {
  * Returns true if the user previously had isPro === true, but proExpiresAt is now in the past.
  */
 export function isUserProExpired(userObj, now = Date.now()) {
-  if (!userObj?.isPro) return false;
+  if (!hasProFlag(userObj)) return false;
   const expiresMs = parseTimestampMillis(userObj.proExpiresAt);
   if (!expiresMs) return false;
   return expiresMs <= now;
@@ -43,7 +48,7 @@ export function isUserProExpired(userObj, now = Date.now()) {
  * Remaining whole days of PRO access (null if lifetime/no expiry, 0 if expired or free).
  */
 export function getUserProDaysLeft(userObj, now = Date.now()) {
-  if (!userObj?.isPro) return 0;
+  if (!hasProFlag(userObj)) return 0;
   const expiresMs = parseTimestampMillis(userObj.proExpiresAt);
   if (!expiresMs) return null; // Lifetime
   if (expiresMs <= now) return 0;
@@ -56,7 +61,7 @@ export function getUserProDaysLeft(userObj, now = Date.now()) {
  */
 export function computeStackedExpiryDate(existingUserObj, durationDays, now = Date.now()) {
   const days = Math.max(1, Math.floor(Number(durationDays) || 30));
-  const existingExpiresMs = existingUserObj?.isPro
+  const existingExpiresMs = hasProFlag(existingUserObj)
     ? parseTimestampMillis(existingUserObj.proExpiresAt)
     : null;
   const baseMs =

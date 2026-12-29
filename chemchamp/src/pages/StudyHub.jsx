@@ -351,6 +351,13 @@ export default function StudyHub() {
     fetchChapters();
   }, [selectedPaper]);
 
+  // If user becomes PRO live while StudyHub is mounted (Keep-Alive), auto-open first chapter if none selected
+  useEffect(() => {
+    if (isPro && !selectedChapter && chapters.length > 0) {
+      handleOpenChapter(chapters[0], null, false);
+    }
+  }, [isPro, selectedChapter, chapters]);
+
   const handleCompleteIntro = () => {
     if (!selectedChapter) return;
     setIntroCompleted(true);

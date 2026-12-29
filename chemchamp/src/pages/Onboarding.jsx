@@ -22,8 +22,7 @@ export default function Onboarding() {
     setSubmitting(true);
     try {
       const userRef = doc(db, "users", user.uid);
-      const updatedData = {
-        ...profile,
+      const safePatch = {
         preferences: {
           target: formData.target,
           paper: formData.paper,
@@ -32,9 +31,12 @@ export default function Onboarding() {
         },
         onboardingCompleted: true,
       };
+      if (user?.email) {
+        safePatch.email = user.email.trim().toLowerCase();
+      }
 
-      await setDoc(userRef, updatedData, { merge: true });
-      setProfile(updatedData);
+      await setDoc(userRef, safePatch, { merge: true });
+      setProfile({ ...(profile || {}), ...safePatch });
       let nextPath = "/dashboard";
       try {
         const intended = sessionStorage.getItem("chemchamp_post_login_redirect");

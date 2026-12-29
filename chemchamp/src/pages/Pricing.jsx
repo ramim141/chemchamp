@@ -6,6 +6,7 @@ import {
   addDoc,
   getDoc,
   getDocs,
+  onSnapshot,
   doc,
   query,
   where,
@@ -94,6 +95,13 @@ export default function Pricing() {
   );
   const selectedPlan = plans.find((p) => p.id === selectedPlanId) || plans[0];
 
+  // Sync selected plan when navigating to /pricing?plan=... under Keep-Alive layout
+  useEffect(() => {
+    if (urlPlanId && plans.some((p) => p.id === urlPlanId)) {
+      setSelectedPlanId(urlPlanId);
+    }
+  }, [urlPlanId, plans.length]);
+
   // Coupon state
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -127,15 +135,15 @@ export default function Pricing() {
     }
   }, [user?.email, profile?.email, accountEmail]);
 
-  // Student's own previous payment requests
+  // Student's own previous payment requests (live listener so approval reflects immediately)
   const [myRequests, setMyRequests] = useState([]);
 
   useEffect(() => {
     if (!user?.uid) return;
-    const loadMyRequests = async () => {
-      try {
-        const q = query(collection(db, "paymentRequests"), where("uid", "==", user.uid));
-        const snap = await getDocs(q);
+    const q = query(collection(db, "paymentRequests"), where("uid", "==", user.uid));
+    const unsubscribe = onSnapshot(
+      q,
+      (snap) => {
         const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
         list.sort(
           (a, b) =>
@@ -143,11 +151,12 @@ export default function Pricing() {
             (a.createdAt?.toMillis?.() || a.createdAtMs || 0)
         );
         setMyRequests(list);
-      } catch (err) {
+      },
+      (err) => {
         console.warn("Could not load payment history:", err);
       }
-    };
-    loadMyRequests();
+    );
+    return () => unsubscribe();
   }, [user?.uid]);
 
   const handleCopyNumber = (num, key) => {
@@ -215,10 +224,20 @@ export default function Pricing() {
 
   const handleSubmitPayment = async (e) => {
     e.preventDefault();
-    if (!user?.uid) return;
+    if (!user?.uid) {
+      setSubmitFeedback({
+        type: "err",
+        text: "PRO কিনতে আগে লগইন করুন।",
+      });
+      return;
+    }
     const cleanEmail = accountEmail.trim().toLowerCase();
-    const cleanPhone = senderNumber.trim();
-    const cleanTrx = trxId.trim().toUpperCase();
+    // Strip spaces, dashes, and parentheses so formats like 01712-345678 or 01712 345 678 work smoothly
+    const cleanPhone = senderNumber.replace(/[\s\-()]/g, "").trim();
+    const isFreeCouponOrder = finalAmount === 0 && Boolean(appliedCoupon);
+    const cleanTrx = isFreeCouponOrder
+      ? (trxId.trim().toUpperCase() || `COUPON-${appliedCoupon?.code || appliedCoupon?.id || "FREE"}`)
+      : trxId.trim().toUpperCase();
     const cleanRef = referralCode.trim().toUpperCase();
 
     if (cleanRef && cleanRef === myReferralCode) {
@@ -237,7 +256,7 @@ export default function Pricing() {
       return;
     }
 
-    if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(cleanPhone)) {
+    if (!isFreeCouponOrder && !/^(?:\+?88)?01[3-9]\d{8}$/.test(cleanPhone)) {
       setSubmitFeedback({
         type: "err",
         text: "সঠিক ১১ ডিজিটের বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।",
@@ -245,7 +264,7 @@ export default function Pricing() {
       return;
     }
 
-    if (cleanTrx.length < 5) {
+    if (!isFreeCouponOrder && cleanTrx.length < 5) {
       setSubmitFeedback({
         type: "err",
         text: "সঠিক Transaction ID (TrxID) লিখুন (কমপক্ষে ৫ অক্ষর)।",
@@ -253,9 +272,11 @@ export default function Pricing() {
       return;
     }
 
-    const alreadySubmitted = myRequests.some(
-      (r) => String(r.trxId || "").toUpperCase() === cleanTrx && r.status !== "rejected"
-    );
+    const alreadySubmitted =
+      !isFreeCouponOrder &&
+      myRequests.some(
+        (r) => String(r.trxId || "").toUpperCase() === cleanTrx && r.status !== "rejected"
+      );
     if (alreadySubmitted) {
       setSubmitFeedback({
         type: "err",
@@ -268,31 +289,30 @@ export default function Pricing() {
     setSubmitFeedback(null);
     try {
       const rawEmail = accountEmail.trim();
-      const submittedByEmail = (user.email || "").trim().toLowerCase();
-      let resolvedTargetUid = user.uid;
+      const submittedByEmail = (user.email || profile?.email || "").trim().toLowerCase();
+      let resolvedTargetUid = cleanEmail === submittedByEmail ? user.uid : null;
       let resolvedTargetName = profile?.name || user.displayName || "শিক্ষার্থী";
 
-      // If user entered a different email for PRO activation, verify that account exists in Firestore
+      // If user entered a different email for PRO activation, try to pre-resolve that account in Firestore
+      // without hard-blocking if Firestore rules/mixed-case prevent direct client lookup (admin will verify)
       if (cleanEmail !== submittedByEmail) {
-        let matchedSnap = await getDocs(
-          query(collection(db, "users"), where("email", "==", cleanEmail), limit(1))
-        );
-        if (matchedSnap.empty && rawEmail !== cleanEmail) {
-          matchedSnap = await getDocs(
-            query(collection(db, "users"), where("email", "==", rawEmail), limit(1))
+        try {
+          let matchedSnap = await getDocs(
+            query(collection(db, "users"), where("email", "==", cleanEmail), limit(1))
           );
+          if (matchedSnap.empty && rawEmail !== cleanEmail) {
+            matchedSnap = await getDocs(
+              query(collection(db, "users"), where("email", "==", rawEmail), limit(1))
+            );
+          }
+          if (!matchedSnap.empty) {
+            const matchedDoc = matchedSnap.docs[0];
+            resolvedTargetUid = matchedDoc.id;
+            resolvedTargetName = matchedDoc.data()?.name || resolvedTargetName;
+          }
+        } catch (lookupErr) {
+          console.warn("Target email pre-lookup skipped (admin will resolve):", lookupErr);
         }
-        if (matchedSnap.empty) {
-          setSubmitFeedback({
-            type: "err",
-            text: `"${cleanEmail}" ইমেইলে কোনো ChemChamp অ্যাকাউন্ট পাওয়া যায়নি। যে ইমেইলে PRO চালু করতে চান, প্রথমে সেই ইমেইল দিয়ে ChemChamp-এ সাইনআপ/লগইন করুন অথবা ইমেইলের বানান চেক করুন।`,
-          });
-          setSubmitting(false);
-          return;
-        }
-        const matchedDoc = matchedSnap.docs[0];
-        resolvedTargetUid = matchedDoc.id;
-        resolvedTargetName = matchedDoc.data()?.name || resolvedTargetName;
       }
 
       const payload = {
@@ -305,10 +325,10 @@ export default function Pricing() {
         planName: selectedPlan?.name || "ChemChamp PRO",
         durationDays: (Number(selectedPlan?.durationDays) || 30) + bonusDays,
         amount: finalAmount,
-        method: paymentMethod,
-        senderNumber: cleanPhone,
+        method: isFreeCouponOrder ? "coupon" : paymentMethod,
+        senderNumber: cleanPhone || "N/A",
         trxId: cleanTrx,
-        couponCode: appliedCoupon?.code || "",
+        couponCode: appliedCoupon?.code || appliedCoupon?.id || "",
         referralCode: cleanRef,
         status: "pending",
         createdAt: serverTimestamp(),
@@ -317,7 +337,6 @@ export default function Pricing() {
 
       const docRef = await addDoc(collection(db, "paymentRequests"), payload);
       const savedReq = { id: docRef.id, ...payload };
-      setMyRequests((prev) => [savedReq, ...prev]);
       setLastSubmittedReq(savedReq);
       setTrxId("");
       setSubmitFeedback({
@@ -724,7 +743,7 @@ export default function Pricing() {
               </label>
               <input
                 type="tel"
-                required
+                required={!(finalAmount === 0 && Boolean(appliedCoupon))}
                 placeholder="017XXXXXXXX"
                 value={senderNumber}
                 onChange={(e) => setSenderNumber(e.target.value)}
@@ -738,7 +757,7 @@ export default function Pricing() {
               </label>
               <input
                 type="text"
-                required
+                required={!(finalAmount === 0 && Boolean(appliedCoupon))}
                 placeholder="যেমন: 9K7A2BC3DE"
                 value={trxId}
                 onChange={(e) => setTrxId(e.target.value)}

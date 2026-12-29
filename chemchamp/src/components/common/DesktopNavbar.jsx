@@ -32,11 +32,10 @@ import { notificationService } from "../../services/notificationService";
 const GlobalSearchModal = lazy(() => import("./GlobalSearchModal"));
 
 export default function DesktopNavbar() {
-  const { user, profile, logout } = useAuth();
+  const { user, profile, isAdmin, logout } = useAuth();
   const { isPaidPro, isTrial, daysLeft, isPreviewFreeMode, togglePreviewFreeMode } = useSubscription();
   const navigate = useNavigate();
   const location = useLocation();
-  const isAdmin = profile?.role === "admin";
 
   const mobilePageTitles = {
     "/dashboard": null,
@@ -155,7 +154,7 @@ export default function DesktopNavbar() {
                 </span>
               </>
             ) : (
-              <BrandLogo size="sm" badge="PRO" />
+              <BrandLogo size="sm" badge={isPaidPro ? "PRO" : ""} />
             )}
           </Link>
 

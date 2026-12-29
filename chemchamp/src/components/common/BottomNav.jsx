@@ -27,8 +27,7 @@ const MORE_ROUTES = ["/question-bank", "/vault", "/leaderboard", "/profile", "/p
 export default function BottomNav() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { profile } = useAuth();
-  const isAdmin = profile?.role === "admin";
+  const { isAdmin } = useAuth();
 
   const [visible, setVisible] = useState(true);
   const [moreOpen, setMoreOpen] = useState(false);

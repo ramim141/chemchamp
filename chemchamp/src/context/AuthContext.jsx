@@ -11,13 +11,31 @@ import {
   sendPasswordResetEmail,
   updateProfile as updateAuthProfile,
 } from "firebase/auth";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "firebase/firestore";
 import { AppInitialSkeleton } from "../components/common/SkeletonLoader";
 import { contentVersionService } from "../services/contentVersionService";
 
 const AuthContext = createContext();
 const CACHE_KEY = "chemchamp_cached_profile";
 const PENDING_SYNC_KEY = "chemchamp_pending_profile_sync";
+const PROTECTED_USER_FIELDS = [
+  "role",
+  "isPro",
+  "isBanned",
+  "banReason",
+  "proExpiresAt",
+  "proPlanId",
+  "proPlanName",
+];
+
+function stripProtectedFields(obj = {}) {
+  if (!obj || typeof obj !== "object") return {};
+  const cleaned = { ...obj };
+  for (const key of PROTECTED_USER_FIELDS) {
+    delete cleaned[key];
+  }
+  return cleaned;
+}
 
 export const getRpgRankInfo = (xp = 100) => {
   if (xp >= 1000) {
@@ -106,11 +124,15 @@ export const AuthProvider = ({ children }) => {
     if (!currentUid || !pendingUpdatesRef.current || Object.keys(pendingUpdatesRef.current).length === 0) {
       return;
     }
-    const updates = { ...pendingUpdatesRef.current };
+    const updates = stripProtectedFields({ ...pendingUpdatesRef.current });
     pendingUpdatesRef.current = {};
     if (flushTimerRef.current) {
       clearTimeout(flushTimerRef.current);
       flushTimerRef.current = null;
+    }
+    if (Object.keys(updates).length === 0) {
+      localStorage.removeItem(PENDING_SYNC_KEY);
+      return;
     }
     try {
       const userDocRef = doc(db, "users", currentUid);
@@ -144,8 +166,11 @@ export const AuthProvider = ({ children }) => {
         if (!pendingRaw) return;
         const pendingData = JSON.parse(pendingRaw);
         if (pendingData && pendingData.uid === auth.currentUser.uid) {
-          const userDocRef = doc(db, "users", auth.currentUser.uid);
-          await setDoc(userDocRef, pendingData.payload, { merge: true });
+          const safePayload = stripProtectedFields(pendingData.payload);
+          if (Object.keys(safePayload).length > 0) {
+            const userDocRef = doc(db, "users", auth.currentUser.uid);
+            await setDoc(userDocRef, safePayload, { merge: true });
+          }
           localStorage.removeItem(PENDING_SYNC_KEY);
         }
       } catch (err) {
@@ -237,6 +262,7 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     let isMounted = true;
+    let unsubscribeProfile = null;
 
     const safetyTimer = setTimeout(() => {
       if (isMounted) setLoading(false);
@@ -246,66 +272,128 @@ export const AuthProvider = ({ children }) => {
       console.warn("Redirect result check:", err);
     });
 
+    const normalizeProfileDoc = (data, currentUser, todayStr) => {
+      const authEmail = (currentUser?.email || "").trim().toLowerCase();
+      return {
+        ...data,
+        uid: data.uid || currentUser.uid,
+        email: (data.email || authEmail || "").trim().toLowerCase(),
+        streakCount: data.streakCount || data.gamification?.streakCount || 1,
+        gamification: {
+          currentXP: 120,
+          level: 1,
+          streakCount: data.streakCount || 1,
+          lastActiveDate: todayStr,
+          ...(data.gamification || {}),
+        },
+        stats: {
+          totalSolvedMCQ: 0,
+          accuracyRate: 88,
+          totalStudyMinutes: 20,
+          ...(data.stats || {}),
+        },
+        preferences: {
+          target: "HSC_26",
+          paper: "both",
+          dailyGoalMinutes: 45,
+          deadlineDays: 90,
+          lowBandwidthMode: false,
+          ...(data.preferences || {}),
+        },
+      };
+    };
+
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (!isMounted) return;
+
+      if (unsubscribeProfile) {
+        unsubscribeProfile();
+        unsubscribeProfile = null;
+      }
 
       if (currentUser) {
         setUser(currentUser);
         const todayStr = new Date().toISOString().split("T")[0];
+        const userDocRef = doc(db, "users", currentUser.uid);
+        let initializedMissingDoc = false;
 
-        try {
-          const userDocRef = doc(db, "users", currentUser.uid);
-          const docSnap = await getDoc(userDocRef);
+        // Real-time listener so Admin PRO approval / extension / revocation activates instantly
+        unsubscribeProfile = onSnapshot(
+          userDocRef,
+          async (docSnap) => {
+            if (!isMounted) return;
+            if (docSnap.exists()) {
+              const data = docSnap.data();
+              const normalized = normalizeProfileDoc(data, currentUser, todayStr);
+              updateProfileState(normalized);
 
-          if (docSnap.exists()) {
-            const data = docSnap.data();
-            // Ensure schema defaults exist
-            const normalized = {
-              ...data,
-              streakCount: data.streakCount || data.gamification?.streakCount || 1,
-              gamification: {
-                currentXP: 120,
-                level: 1,
-                streakCount: data.streakCount || 1,
-                lastActiveDate: todayStr,
-                ...(data.gamification || {}),
-              },
-              stats: {
-                totalSolvedMCQ: 0,
-                accuracyRate: 88,
-                totalStudyMinutes: 20,
-                ...(data.stats || {}),
-              },
-              preferences: {
-                target: "HSC_26",
-                paper: "both",
-                dailyGoalMinutes: 45,
-                deadlineDays: 90,
-                lowBandwidthMode: false,
-                ...(data.preferences || {}),
-              },
-            };
-            if (isMounted) updateProfileState(normalized);
-          } else {
-            const initialProfile = {
-              uid: currentUser.uid,
-              name: currentUser.displayName || "কেমিস্ট্রি শিক্ষার্থী",
-              email: (currentUser.email || "").trim().toLowerCase(),
-              photoURL: currentUser.photoURL || "",
-              role: "student",
-              onboardingCompleted: false,
-              streakCount: 1,
-              gamification: {
-                currentXP: 120,
-                level: 1,
+              // Backfill missing/non-lowercase email on user's own doc so email lookups always succeed
+              const authEmail = (currentUser.email || "").trim().toLowerCase();
+              if (authEmail && data.email !== authEmail) {
+                setDoc(userDocRef, { email: authEmail }, { merge: true }).catch(() => {});
+              }
+              setLoading(false);
+            } else if (!initializedMissingDoc) {
+              initializedMissingDoc = true;
+              const initialProfile = {
+                uid: currentUser.uid,
+                name: currentUser.displayName || "কেমিস্ট্রি শিক্ষার্থী",
+                email: (currentUser.email || "").trim().toLowerCase(),
+                photoURL: currentUser.photoURL || "",
+                role: "student",
+                onboardingCompleted: false,
                 streakCount: 1,
+                gamification: {
+                  currentXP: 120,
+                  level: 1,
+                  streakCount: 1,
+                  lastActiveDate: todayStr,
+                },
+                stats: {
+                  totalSolvedMCQ: 0,
+                  accuracyRate: 88,
+                  totalStudyMinutes: 20,
+                },
+                preferences: {
+                  target: "HSC_26",
+                  paper: "both",
+                  dailyGoalMinutes: 45,
+                  deadlineDays: 90,
+                  lowBandwidthMode: false,
+                },
+                createdAt: serverTimestamp(),
                 lastActiveDate: todayStr,
-              },
-              stats: {
-                totalSolvedMCQ: 0,
-                accuracyRate: 88,
-                totalStudyMinutes: 20,
-              },
+              };
+              try {
+                await setDoc(userDocRef, initialProfile, { merge: true });
+                if (isMounted) updateProfileState(initialProfile);
+              } catch (writeErr) {
+                console.warn("Initial profile write error:", writeErr);
+                if (isMounted) updateProfileState(initialProfile);
+              } finally {
+                if (isMounted) setLoading(false);
+              }
+            }
+          },
+          async (err) => {
+            console.warn("Firestore profile snapshot error:", err);
+            try {
+              const snap = await getDoc(userDocRef);
+              if (isMounted && snap.exists()) {
+                updateProfileState(normalizeProfileDoc(snap.data(), currentUser, todayStr));
+                setLoading(false);
+                return;
+              }
+            } catch {}
+            const fallback = {
+              uid: currentUser.uid,
+              name: currentUser.displayName || "ব্যবহারকারী",
+              email: (currentUser.email || "").trim().toLowerCase(),
+              role: "student",
+              onboardingCompleted: true,
+              streakCount: 1,
+              gamification: { currentXP: 120, level: 1, streakCount: 1 },
+              stats: { totalSolvedMCQ: 0, accuracyRate: 88, totalStudyMinutes: 20 },
               preferences: {
                 target: "HSC_26",
                 paper: "both",
@@ -313,44 +401,25 @@ export const AuthProvider = ({ children }) => {
                 deadlineDays: 90,
                 lowBandwidthMode: false,
               },
-              createdAt: serverTimestamp(),
-              lastActiveDate: todayStr,
             };
-            await setDoc(userDocRef, initialProfile, { merge: true });
-            if (isMounted) updateProfileState(initialProfile);
+            if (isMounted) {
+              updateProfileState(fallback);
+              setLoading(false);
+            }
           }
-        } catch (err) {
-          console.warn("Firestore profile sync error:", err);
-          const fallback = {
-            uid: currentUser.uid,
-            name: currentUser.displayName || "ব্যবহারকারী",
-            email: currentUser.email,
-            role: "student",
-            onboardingCompleted: true,
-            streakCount: 1,
-            gamification: { currentXP: 120, level: 1, streakCount: 1 },
-            stats: { totalSolvedMCQ: 0, accuracyRate: 88, totalStudyMinutes: 20 },
-            preferences: {
-              target: "HSC_26",
-              paper: "both",
-              dailyGoalMinutes: 45,
-              deadlineDays: 90,
-              lowBandwidthMode: false,
-            },
-          };
-          if (isMounted) updateProfileState(fallback);
-        }
+        );
       } else {
         setUser(null);
         setProfile(null);
         localStorage.removeItem(CACHE_KEY);
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => {
       isMounted = false;
       clearTimeout(safetyTimer);
+      if (unsubscribeProfile) unsubscribeProfile();
       unsubscribe();
     };
   }, []);
