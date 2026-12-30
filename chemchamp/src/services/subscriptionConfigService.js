@@ -1,5 +1,5 @@
 import { db } from "./firebase";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "firebase/firestore";
 
 const SETTINGS_COLLECTION = "system_settings";
 const SETTINGS_DOC = "subscription_config";
@@ -28,9 +28,19 @@ export const DEFAULT_SUBSCRIPTION_CONFIG = {
     bkashType: "Personal (Send Money)",
     nagadNumber: "01700-000000",
     nagadType: "Personal (Send Money)",
+    rocketNumber: "",
+    rocketType: "Personal (Send Money)",
+    upayNumber: "",
+    upayType: "Personal (Send Money)",
+    requireScreenshot: false,
     supportWhatsapp: "01700-000000",
     instructions:
       "নিচের বিকাশ/নগদ নম্বরে নির্ধারিত টাকা Send Money করে আপনার Transaction ID (TrxID) এবং প্রেরক নম্বর সাবমিট করুন। সাধারণত ১০–৩০ মিনিটের মধ্যে অ্যাডমিন ভেরিফাই করে আপনার PRO অ্যাক্সেস চালু করে দেবেন।",
+  },
+  flashSale: {
+    enabled: false,
+    label: "সীমিত সময়ের স্পেশাল অফার! সব PRO প্ল্যানে বিশেষ ছাড়",
+    endsAt: "",
   },
   plans: [
     {
@@ -149,6 +159,12 @@ export function normalizeSubscriptionConfig(raw = {}) {
     paymentMethods: {
       ...DEFAULT_SUBSCRIPTION_CONFIG.paymentMethods,
       ...pm,
+      requireScreenshot: Boolean(pm.requireScreenshot),
+    },
+    flashSale: {
+      ...DEFAULT_SUBSCRIPTION_CONFIG.flashSale,
+      ...(raw.flashSale || {}),
+      enabled: Boolean(raw.flashSale?.enabled),
     },
     plans:
       Array.isArray(raw.plans) && raw.plans.length > 0
@@ -247,5 +263,29 @@ export const subscriptionConfigService = {
       new CustomEvent("chemchamp-subscription-config-updated", { detail: normalized })
     );
     return normalized;
+  },
+
+  subscribeConfig(callback) {
+    try {
+      const ref = doc(db, SETTINGS_COLLECTION, SETTINGS_DOC);
+      return onSnapshot(
+        ref,
+        (snap) => {
+          if (snap.exists()) {
+            const normalized = normalizeSubscriptionConfig(snap.data());
+            this.saveLocalConfig(normalized);
+            try {
+              localStorage.setItem(`${LOCAL_STORAGE_KEY}_ts`, String(Date.now()));
+            } catch {}
+            callback(normalized);
+          }
+        },
+        (err) => {
+          console.warn("Subscription config snapshot error:", err);
+        }
+      );
+    } catch {
+      return () => {};
+    }
   },
 };

@@ -29,9 +29,11 @@ import {
   collection,
   getDocs,
   doc,
+  setDoc,
   updateDoc,
   deleteDoc,
   query,
+  where,
   limit,
   serverTimestamp,
   Timestamp,
@@ -53,9 +55,61 @@ export default function AdminUserManager() {
   const [proFilter, setProFilter] = useState("all"); // all | pro | free
   const [roleFilter, setRoleFilter] = useState("all"); // all | student | moderator | admin
   const [selectedUser, setSelectedUser] = useState(null);
+  const [inspectorData, setInspectorData] = useState({ loading: false, payments: [], doubts: [] });
+  const [inspectorEmailInput, setInspectorEmailInput] = useState("");
   const [actionSuccessMsg, setActionSuccessMsg] = useState("");
 
   useEscClose(!!selectedUser, () => setSelectedUser(null));
+
+  // Load Student 360° Inspector live data (payments & doubts) when a student is selected
+  useEffect(() => {
+    if (!selectedUser?.id) return;
+    setInspectorEmailInput(selectedUser.email || "");
+    let active = true;
+    setInspectorData({ loading: true, payments: [], doubts: [] });
+    Promise.all([
+      getDocs(query(collection(db, "paymentRequests"), where("uid", "==", selectedUser.id), limit(10))).catch(
+        () => ({ docs: [] })
+      ),
+      getDocs(query(collection(db, "doubtBox"), where("studentUid", "==", selectedUser.id), limit(10))).catch(
+        () => ({ docs: [] })
+      ),
+    ]).then(([paySnap, doubtSnap]) => {
+      if (!active) return;
+      setInspectorData({
+        loading: false,
+        payments: paySnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+        doubts: doubtSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedUser?.id]);
+
+  const handleResetUserQuotas = async (userObj) => {
+    try {
+      await setDoc(doc(db, "users", userObj.id), { usage: {} }, { merge: true });
+      setUsers((prev) => prev.map((u) => (u.id === userObj.id ? { ...u, usage: {} } : u)));
+      setSelectedUser((prev) => (prev ? { ...prev, usage: {} } : null));
+      showNotification("ইউজারের AI ও ডাউট কোটা রিসেট করা হয়েছে!");
+    } catch (err) {
+      console.warn("Quota reset error:", err);
+    }
+  };
+
+  const handleUpdateUserEmail = async (userObj) => {
+    const clean = inspectorEmailInput.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return;
+    try {
+      await setDoc(doc(db, "users", userObj.id), { email: clean }, { merge: true });
+      setUsers((prev) => prev.map((u) => (u.id === userObj.id ? { ...u, email: clean } : u)));
+      setSelectedUser((prev) => (prev ? { ...prev, email: clean } : null));
+      showNotification(`ইমেইল আপডেট হয়ে "${clean}" হয়েছে!`);
+    } catch (err) {
+      console.warn("Email update error:", err);
+    }
+  };
 
   const showNotification = (msg) => {
     setActionSuccessMsg(msg);
@@ -746,14 +800,100 @@ export default function AdminUserManager() {
             </div>
 
             {/* UID ও সিস্টেম মেটা */}
-            <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-500 space-y-1">
+            <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-400 space-y-1.5">
               <div>UID: {selectedUser.id}</div>
-              <div>রোল: {selectedUser.role || "student"}</div>
+              <div>
+                রোল: <span className="text-white">{selectedUser.role || "student"}</span> • PRO:{" "}
+                <span className="text-amber-300">{getUserProBadgeMeta(selectedUser).label}</span>
+              </div>
               <div>
                 স্ট্যাটাস:{" "}
                 <span className={selectedUser.isBanned ? "text-rose-400" : "text-emerald-400"}>
                   {selectedUser.isBanned ? "সাসপেন্ডেড" : "অ্যাক্টিভ"}
                 </span>
+              </div>
+              {selectedUser.adminProNote && (
+                <div className="text-cyan-300">অ্যাডমিন নোট: {selectedUser.adminProNote}</div>
+              )}
+            </div>
+
+            {/* 360° Quick Admin Controls */}
+            <div className="space-y-2.5 text-xs">
+              <div className="flex gap-2">
+                <input
+                  type="email"
+                  value={inspectorEmailInput}
+                  onChange={(e) => setInspectorEmailInput(e.target.value)}
+                  className="flex-1 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 font-mono text-white"
+                  placeholder="ইমেইল এডিট করুন..."
+                />
+                <button
+                  type="button"
+                  onClick={() => handleUpdateUserEmail(selectedUser)}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-bold cursor-pointer shrink-0"
+                >
+                  ইমেইল সেভ
+                </button>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProModalUser(selectedUser);
+                    setSelectedUser(null);
+                  }}
+                  className="py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-black cursor-pointer"
+                >
+                  PRO ম্যানেজ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleResetUserQuotas(selectedUser)}
+                  className="py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-300 font-bold cursor-pointer"
+                >
+                  কোটা রিসেট
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleBan(selectedUser)}
+                  className="py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 font-bold cursor-pointer"
+                >
+                  {selectedUser.isBanned ? "আন-ব্যান" : "ব্যান করুন"}
+                </button>
+              </div>
+            </div>
+
+            {/* 360° Live Payments & Doubts Summary */}
+            <div className="grid grid-cols-2 gap-2.5 text-[11px]">
+              <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1 max-h-28 overflow-y-auto">
+                <p className="font-black text-slate-300">পেমেন্ট ({inspectorData.payments.length})</p>
+                {inspectorData.loading ? (
+                  <p className="text-slate-500">লোড হচ্ছে...</p>
+                ) : inspectorData.payments.length === 0 ? (
+                  <p className="text-slate-500">কোনো পেমেন্ট নেই</p>
+                ) : (
+                  inspectorData.payments.map((p) => (
+                    <div key={p.id} className="flex justify-between gap-1 font-mono text-slate-400">
+                      <span className="truncate">{p.trxId || p.planName}</span>
+                      <span className="text-emerald-400 uppercase">{p.status}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1 max-h-28 overflow-y-auto">
+                <p className="font-black text-slate-300">ডাউট ({inspectorData.doubts.length})</p>
+                {inspectorData.loading ? (
+                  <p className="text-slate-500">লোড হচ্ছে...</p>
+                ) : inspectorData.doubts.length === 0 ? (
+                  <p className="text-slate-500">কোনো ডাউট নেই</p>
+                ) : (
+                  inspectorData.doubts.map((d) => (
+                    <div key={d.id} className="flex justify-between gap-1 text-slate-400">
+                      <span className="truncate">{d.chapterName || "ডাউট"}</span>
+                      <span className="text-amber-300 uppercase">{d.status}</span>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 

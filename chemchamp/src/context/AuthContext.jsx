@@ -11,7 +11,7 @@ import {
   sendPasswordResetEmail,
   updateProfile as updateAuthProfile,
 } from "firebase/auth";
-import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, getDocFromServer, setDoc, onSnapshot, serverTimestamp } from "firebase/firestore";
 import { AppInitialSkeleton } from "../components/common/SkeletonLoader";
 import { contentVersionService } from "../services/contentVersionService";
 
@@ -26,6 +26,11 @@ const PROTECTED_USER_FIELDS = [
   "proExpiresAt",
   "proPlanId",
   "proPlanName",
+  "proPaused",
+  "customAiDailyLimit",
+  "customMonthlyDoubtsLimit",
+  "adminProNote",
+  "proHistory",
 ];
 
 function stripProtectedFields(obj = {}) {
@@ -378,7 +383,7 @@ export const AuthProvider = ({ children }) => {
           async (err) => {
             console.warn("Firestore profile snapshot error:", err);
             try {
-              const snap = await getDoc(userDocRef);
+              const snap = await getDocFromServer(userDocRef).catch(() => getDoc(userDocRef));
               if (isMounted && snap.exists()) {
                 updateProfileState(normalizeProfileDoc(snap.data(), currentUser, todayStr));
                 setLoading(false);
@@ -408,6 +413,16 @@ export const AuthProvider = ({ children }) => {
             }
           }
         );
+
+        // Force fresh server read on login to bypass any stale persistentLocalCache
+        getDocFromServer(userDocRef)
+          .then((serverSnap) => {
+            if (isMounted && serverSnap.exists()) {
+              updateProfileState(normalizeProfileDoc(serverSnap.data(), currentUser, todayStr));
+              setLoading(false);
+            }
+          })
+          .catch(() => {});
       } else {
         setUser(null);
         setProfile(null);

@@ -94,7 +94,7 @@ export const AdminRoute = () => {
     return <Navigate to="/login" replace />;
   }
 
-  if (!["admin", "super_admin"].includes(profile?.role)) {
+  if (!["admin", "super_admin", "moderator"].includes(profile?.role)) {
     // সাধারণ স্টুডেন্ট যদি সরাসরি /admin ইউআরএলে ঢোকার চেষ্টা করে
     return <Navigate to="/dashboard" replace />;
   }

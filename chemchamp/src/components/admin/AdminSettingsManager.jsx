@@ -433,25 +433,67 @@ export default function AdminSettingsManager() {
           </div>
 
           <div className="space-y-2.5">
-            <div className="p-3.5 rounded-xl bg-slate-950/75 border border-slate-800 flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold text-white">অডিও রিক্যাপ (Audio Recap)</p>
-                <p className="text-[11px] text-slate-400">
-                  অধ্যায় ও টপিকের ভয়েস রিক্যাপ ফিচার শিক্ষার্থীদের জন্য চালু/বন্ধ করুন
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleToggleFlag("audioRecapEnabled")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-black border transition cursor-pointer shrink-0 ${
-                  flags.audioRecapEnabled
-                    ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-300"
-                    : "bg-slate-800 border-slate-700 text-slate-400"
-                }`}
-              >
-                {flags.audioRecapEnabled ? "চালু (ON)" : "বন্ধ (OFF)"}
-              </button>
-            </div>
+            {[
+              {
+                key: "audioRecapEnabled",
+                label: "অডিও রিক্যাপ (Audio Recap)",
+                desc: "অধ্যায় ও টপিকের ভয়েস রিক্যাপ ফিচার চালু/বন্ধ করুন",
+              },
+              {
+                key: "lab3dEnabled",
+                label: "৩ডি কেমিস্ট্রি ল্যাব (3D Lab)",
+                desc: "ইন্টারেক্টিভ ৩ডি অণু ও ল্যাব সিমুলেশন মডিউল",
+              },
+              {
+                key: "liveDuelEnabled",
+                label: "১v১ লাইভ কুইজ ডুয়েল",
+                desc: "লিডারবোর্ডে বন্ধুদের সাথে ১v১ লাইভ ডুয়েল ব্যাটল",
+              },
+              {
+                key: "bossFightEnabled",
+                label: "চ্যাপ্টার বস ফাইট (Boss Fight)",
+                desc: "এক্সাম রুমে অধ্যায়ভিত্তিক বস ফাইট চ্যালেঞ্জ",
+              },
+              {
+                key: "doubtBoxEnabled",
+                label: "স্যারের ডাউট বক্স (Doubt Box)",
+                desc: "ফ্লোটিং ডাউট বাটন ও ছবি সহ প্রশ্ন পাঠানোর সুবিধা",
+              },
+              {
+                key: "couponsEnabled",
+                label: "প্রোমো / কুপন কোড বক্স",
+                desc: "প্রাইসিং পেজে কুপন কোড অ্যাপ্লাই করার অপশন",
+              },
+              {
+                key: "registrationEnabled",
+                label: "নতুন শিক্ষার্থী সাইনআপ",
+                desc: "নতুন অ্যাকাউন্ট রেজিস্ট্রেশন চালু/বন্ধ (জরুরি কিল-সুইচ)",
+              },
+            ].map((item) => {
+              const isOn = Boolean(flags[item.key]);
+              return (
+                <div
+                  key={item.key}
+                  className="p-3.5 rounded-xl bg-slate-950/75 border border-slate-800 flex items-center justify-between gap-3"
+                >
+                  <div>
+                    <p className="text-xs font-bold text-white">{item.label}</p>
+                    <p className="text-[11px] text-slate-400">{item.desc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleFlag(item.key)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-black border transition cursor-pointer shrink-0 ${
+                      isOn
+                        ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-300"
+                        : "bg-slate-800 border-slate-700 text-slate-400"
+                    }`}
+                  >
+                    {isOn ? "চালু (ON)" : "বন্ধ (OFF)"}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </section>
 

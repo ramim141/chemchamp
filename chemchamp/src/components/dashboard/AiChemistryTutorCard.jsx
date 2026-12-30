@@ -43,6 +43,7 @@ export default function AiChemistryTutorCard() {
     isPro,
     isPreviewFreeMode,
     dailyAiUsed,
+    customAiDailyLimit,
     incrementDailyAi,
     openUpgradeModal,
   } = useSubscription();
@@ -175,7 +176,7 @@ export default function AiChemistryTutorCard() {
   const isUnlimitedAdmin = Boolean(isAdmin && !isPreviewFreeMode);
   const aiFreeLimit = Number(siteSettings?.aiFreeDailyLimit ?? 2);
   const aiProLimit = Number(siteSettings?.aiProDailyLimit ?? 5);
-  const dailyAiLimit = isPro ? aiProLimit : aiFreeLimit;
+  const dailyAiLimit = customAiDailyLimit || (isPro ? aiProLimit : aiFreeLimit);
   const dailyAiRemaining = isUnlimitedAdmin
     ? 999
     : Math.max(0, dailyAiLimit - dailyAiUsed);

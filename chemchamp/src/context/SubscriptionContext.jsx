@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
+import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { db } from "../services/firebase";
 import { useAuth } from "./AuthContext";
 import {
   subscriptionConfigService,
@@ -8,6 +10,7 @@ import {
   parseTimestampMillis,
   isUserActivePro,
   isUserProExpired,
+  isUserProPaused,
   getUserProDaysLeft,
 } from "../utils/subscriptionHelpers";
 
@@ -26,6 +29,63 @@ export const SubscriptionProvider = ({ children }) => {
   const { user, profile, isAdmin, syncUserProfile } = useAuth();
   const [config, setConfig] = useState(() => subscriptionConfigService.getLocalConfig());
   const [configLoading, setConfigLoading] = useState(false);
+  const [approvedPaymentPro, setApprovedPaymentPro] = useState(null);
+
+  // Live fallback: if user has an approved paymentRequest for their account, ensure PRO unlocks
+  // even if a duplicate/legacy users doc was updated or cache lagged
+  useEffect(() => {
+    if (!user?.uid) {
+      setApprovedPaymentPro(null);
+      return;
+    }
+    const userEmail = (user.email || profile?.email || "").trim().toLowerCase();
+    const q = query(collection(db, "paymentRequests"), where("uid", "==", user.uid));
+    const unsubscribe = onSnapshot(
+      q,
+      (snap) => {
+        const now = Date.now();
+        let best = null;
+        snap.docs.forEach((d) => {
+          const r = d.data();
+          if (r.status !== "approved") return;
+
+          const targetUid = r.approvedTargetUid || r.targetUid || "";
+          const targetEmail = String(r.approvedTargetEmail || r.email || "").trim().toLowerCase();
+          const belongsToUser =
+            (targetUid && targetUid === user.uid) ||
+            (userEmail && targetEmail && targetEmail === userEmail) ||
+            (!targetUid && !targetEmail && r.uid === user.uid);
+          if (!belongsToUser) return;
+
+          let expiresMs = parseTimestampMillis(r.proExpiresAt);
+          if (!expiresMs) {
+            const baseMs =
+              parseTimestampMillis(r.approvedAt) ||
+              parseTimestampMillis(r.createdAt) ||
+              Number(r.createdAtMs) ||
+              0;
+            const days = Math.max(1, Number(r.durationDays) || 30);
+            if (baseMs) expiresMs = baseMs + days * 24 * 60 * 60 * 1000;
+          }
+          if (expiresMs && expiresMs > now) {
+            if (!best || expiresMs > best.proExpiresAt) {
+              best = {
+                isPro: true,
+                proExpiresAt: expiresMs,
+                proPlanName: r.planName || "ChemChamp PRO",
+                proPlanId: r.planId || "monthly",
+              };
+            }
+          }
+        });
+        setApprovedPaymentPro(best);
+      },
+      () => {
+        // Ignore permission/offline errors — primary source is profile
+      }
+    );
+    return () => unsubscribe();
+  }, [user?.uid, user?.email, profile?.email]);
 
   // Admin-only toggle to preview the exact non-PRO (Free Student) experience live
   const [previewFreeMode, setPreviewFreeMode] = useState(() => {
@@ -123,11 +183,17 @@ export const SubscriptionProvider = ({ children }) => {
 
   useEffect(() => {
     refreshConfig(false);
+    const unsubConfig = subscriptionConfigService.subscribeConfig((next) => {
+      if (next) setConfig(next);
+    });
     const onUpdated = (e) => {
       if (e.detail) setConfig(e.detail);
     };
     window.addEventListener("chemchamp-subscription-config-updated", onUpdated);
-    return () => window.removeEventListener("chemchamp-subscription-config-updated", onUpdated);
+    return () => {
+      unsubConfig();
+      window.removeEventListener("chemchamp-subscription-config-updated", onUpdated);
+    };
   }, [refreshConfig]);
 
   const incrementDailyMcq = useCallback(
@@ -211,8 +277,16 @@ export const SubscriptionProvider = ({ children }) => {
 
   const computed = useMemo(() => {
     const now = Date.now();
-    const hasUnexpiredPaidPro = isUserActivePro(profile, now);
-    const proExpired = isUserProExpired(profile, now);
+    const profilePaused = isUserProPaused(profile);
+    const profileActivePro = isUserActivePro(profile, now);
+    const paymentFallbackActivePro = !profilePaused && isUserActivePro(approvedPaymentPro, now);
+    const effectiveProSource = profileActivePro
+      ? profile
+      : paymentFallbackActivePro
+      ? approvedPaymentPro
+      : profile;
+    const hasUnexpiredPaidPro = profileActivePro || paymentFallbackActivePro;
+    const proExpired = !hasUnexpiredPaidPro && !profilePaused && isUserProExpired(profile, now);
 
     // Free trial calculation from user's account createdAt
     const createdAtMs = parseTimestampMillis(profile?.createdAt);
@@ -240,7 +314,7 @@ export const SubscriptionProvider = ({ children }) => {
 
     let daysLeft = null;
     if (effectivePaidPro) {
-      daysLeft = getUserProDaysLeft(profile, now);
+      daysLeft = getUserProDaysLeft(effectiveProSource, now);
     } else if (effectiveTrial) {
       daysLeft = trialDaysLeft;
     }
@@ -253,21 +327,35 @@ export const SubscriptionProvider = ({ children }) => {
       return Boolean(freeFeatures[featureKey]);
     };
 
+    const customAiDailyLimit =
+      Number.isFinite(Number(profile?.customAiDailyLimit)) && Number(profile?.customAiDailyLimit) > 0
+        ? Math.floor(Number(profile.customAiDailyLimit))
+        : null;
+    const customMonthlyDoubtsLimit =
+      Number.isFinite(Number(profile?.customMonthlyDoubtsLimit)) &&
+      Number(profile?.customMonthlyDoubtsLimit) > 0
+        ? Math.floor(Number(profile.customMonthlyDoubtsLimit))
+        : null;
+
     return {
       config,
       configLoading,
       refreshConfig,
       paywallEnabled,
       isPaidPro: effectivePaidPro,
+      isProPaused: isAdminSimulatingFree ? false : profilePaused,
       isProExpired: effectiveExpired,
       isTrial: effectiveTrial,
       isPro: hasProAccess,
       isPreviewFreeMode: isAdminSimulatingFree,
       togglePreviewFreeMode,
       daysLeft,
+      customAiDailyLimit,
+      customMonthlyDoubtsLimit,
+      proHistory: Array.isArray(profile?.proHistory) ? profile.proHistory : [],
       proPlanName: isAdminSimulatingFree
         ? "ফ্রি প্ল্যান (প্রিভিউ)"
-        : profile?.proPlanName ||
+        : effectiveProSource?.proPlanName ||
           (effectivePaidPro ? "ChemChamp PRO" : effectiveTrial ? "ফ্রি ট্রায়াল" : "ফ্রি প্ল্যান"),
       freeLimits,
       freeFeatures,
@@ -287,6 +375,7 @@ export const SubscriptionProvider = ({ children }) => {
     configLoading,
     refreshConfig,
     profile,
+    approvedPaymentPro,
     isAdmin,
     previewFreeMode,
     togglePreviewFreeMode,

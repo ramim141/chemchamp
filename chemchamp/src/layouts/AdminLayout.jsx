@@ -38,6 +38,8 @@ import {
   Settings,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { db } from "../services/firebase";
+import { collection, query, where, onSnapshot } from "firebase/firestore";
 import ThemeToggle from "../components/common/ThemeToggle";
 import { AdminToastProvider } from "../components/admin/AdminUxContext";
 
@@ -158,9 +160,60 @@ const SECONDARY_NAV_ITEMS = [
 const ALL_NAV_LINKS = [...PRIMARY_NAV_ITEMS, ...SECONDARY_NAV_ITEMS];
 
 export default function AdminLayout() {
-  const { user, logout } = useAuth();
+  const { user, profile, logout } = useAuth();
+  const isModeratorOnly = profile?.role === "moderator";
+  const ADMIN_ONLY_ROUTES = [
+    "/admin/subscriptions",
+    "/admin/settings",
+    "/admin/users",
+    "/admin/backup-audit",
+    "/admin/analytics",
+    "/admin/landing-manager",
+  ];
+  const visiblePrimaryNav = isModeratorOnly
+    ? PRIMARY_NAV_ITEMS.filter((i) => !ADMIN_ONLY_ROUTES.includes(i.to))
+    : PRIMARY_NAV_ITEMS;
+  const [liveBadges, setLiveBadges] = useState({ payments: 0, doubts: 0, reports: 0 });
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Redirect moderator away from admin-only routes
+  useEffect(() => {
+    if (isModeratorOnly && ADMIN_ONLY_ROUTES.some((p) => location.pathname.startsWith(p))) {
+      navigate("/admin/doubts", { replace: true });
+    }
+  }, [isModeratorOnly, location.pathname, navigate]);
+
+  // Live sidebar notification badges (pending payments, doubts, question reports)
+  useEffect(() => {
+    const unsubs = [];
+    try {
+      if (!isModeratorOnly) {
+        unsubs.push(
+          onSnapshot(
+            query(collection(db, "paymentRequests"), where("status", "==", "pending")),
+            (snap) => setLiveBadges((prev) => ({ ...prev, payments: snap.size })),
+            () => {}
+          )
+        );
+      }
+      unsubs.push(
+        onSnapshot(
+          query(collection(db, "doubtBox"), where("status", "==", "pending")),
+          (snap) => setLiveBadges((prev) => ({ ...prev, doubts: snap.size })),
+          () => {}
+        )
+      );
+      unsubs.push(
+        onSnapshot(
+          query(collection(db, "questionReports"), where("status", "==", "open")),
+          (snap) => setLiveBadges((prev) => ({ ...prev, reports: snap.size })),
+          () => {}
+        )
+      );
+    } catch {}
+    return () => unsubs.forEach((u) => u && u());
+  }, [isModeratorOnly]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
@@ -405,9 +458,15 @@ export default function AdminLayout() {
                   দৈনিক কাজ
                 </span>
               )}
-              {PRIMARY_NAV_ITEMS.map((item) => {
+              {visiblePrimaryNav.map((item) => {
                 const Icon = item.icon;
                 const isActive = location.pathname.startsWith(item.to);
+                const badgeCount =
+                  item.to === "/admin/subscriptions"
+                    ? liveBadges.payments
+                    : item.to === "/admin/doubts"
+                    ? liveBadges.doubts
+                    : 0;
                 return (
                   <NavLink
                     key={item.to}
@@ -415,15 +474,25 @@ export default function AdminLayout() {
                     title={sidebarCollapsed ? item.label : undefined}
                     onClick={() => setMobileMenuOpen(false)}
                     className={`flex items-center ${
-                      sidebarCollapsed ? "justify-center p-2.5" : "gap-3 px-3 py-2.5"
-                    } rounded-xl text-[13px] transition-all ${
+                      sidebarCollapsed ? "justify-center p-2.5" : "justify-between gap-2 px-3 py-2.5"
+                    } rounded-xl text-[13px] transition-all relative ${
                       isActive
                         ? "bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/35"
                         : "text-slate-200 hover:text-white hover:bg-white/[0.07] font-medium border border-transparent"
                     }`}
                   >
-                    <Icon className="w-[17px] h-[17px] shrink-0" />
-                    {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                    <span className="flex items-center gap-3 min-w-0">
+                      <Icon className="w-[17px] h-[17px] shrink-0" />
+                      {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                    </span>
+                    {badgeCount > 0 && !sidebarCollapsed && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black text-[10px] leading-none shrink-0">
+                        {badgeCount}
+                      </span>
+                    )}
+                    {badgeCount > 0 && sidebarCollapsed && (
+                      <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400" />
+                    )}
                   </NavLink>
                 );
               })}

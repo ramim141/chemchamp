@@ -9,6 +9,12 @@ const LOCAL_KEY = "chemchamp_feature_flags";
 
 export const DEFAULT_FLAGS = {
   audioRecapEnabled: false, // Default is disabled (Coming Soon) as requested by user
+  lab3dEnabled: true,
+  liveDuelEnabled: true,
+  bossFightEnabled: true,
+  doubtBoxEnabled: true,
+  couponsEnabled: true,
+  registrationEnabled: true,
 };
 
 export const featureFlagService = {
@@ -91,19 +97,12 @@ export function useFeatureFlags() {
 
   useEffect(() => {
     let mounted = true;
-    // Check 1h cached flags
-    cacheService.getOrFetch(
-      "chemchamp_feature_flags_1h",
-      async () => {
-        return await featureFlagService.getFlags();
-      },
-      60 * 60 * 1000 // 1 hour TTL
-    ).then((cached) => {
-      if (mounted && cached) setFlags(cached);
+    const unsubscribe = featureFlagService.subscribe((next) => {
+      if (mounted && next) setFlags(next);
     });
-
     return () => {
       mounted = false;
+      unsubscribe();
     };
   }, []);
 

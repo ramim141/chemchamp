@@ -17,6 +17,7 @@ import { db } from "../../services/firebase";
 import { useAuth } from "../../context/AuthContext";
 import { useSubscription } from "../../context/SubscriptionContext";
 import { useSiteSettings } from "../../services/siteSettingsService";
+import { useFeatureFlags } from "../../services/featureFlagService";
 import { uploadToImgBB } from "../../utils/imgbb";
 import { soundService } from "../../services/soundService";
 import { cacheService } from "../../services/cacheService";
@@ -37,10 +38,12 @@ const CHAPTER_OPTIONS = [
 export default function FloatingDoubtButton() {
   const { user, profile } = useAuth();
   const siteSettings = useSiteSettings();
+  const featureFlags = useFeatureFlags();
   const {
     isPro,
     freeLimits,
     monthlyDoubtsUsed,
+    customMonthlyDoubtsLimit,
     incrementMonthlyDoubt,
     openUpgradeModal,
   } = useSubscription();
@@ -149,8 +152,9 @@ export default function FloatingDoubtButton() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  const effectiveDoubtsLimit = customMonthlyDoubtsLimit || (freeLimits?.monthlyDoubtsLimit ?? 2);
   const isDoubtLocked =
-    !isPro && monthlyDoubtsUsed >= (freeLimits?.monthlyDoubtsLimit ?? 2);
+    !isPro && monthlyDoubtsUsed >= effectiveDoubtsLimit;
 
   const handleOpen = React.useCallback(() => {
     soundService.playClick();
@@ -279,6 +283,8 @@ export default function FloatingDoubtButton() {
       setIsSubmitting(false);
     }
   };
+
+  if (featureFlags?.doubtBoxEnabled === false) return null;
 
   return (
     <>

@@ -17,6 +17,12 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'super_admin'];
     }
 
+    function isStaff() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'super_admin', 'moderator'];
+    }
+
     function isRecordOwner(data) {
       return isAuthenticated() && (
         ('uid' in data && data.uid == request.auth.uid) ||
@@ -67,7 +73,12 @@ service cloud.firestore {
           'banReason',
           'proExpiresAt',
           'proPlanId',
-          'proPlanName'
+          'proPlanName',
+          'proPaused',
+          'customAiDailyLimit',
+          'customMonthlyDoubtsLimit',
+          'adminProNote',
+          'proHistory'
         ])
       );
       allow delete: if isAdmin();
@@ -113,18 +124,18 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // ডাউট বক্স: স্টুডেন্ট নিজের ডাউট তৈরি/পড়তে পারবে, অ্যাডমিন সব সমাধান/এডিট করতে পারবে
+    // ডাউট বক্স: স্টুডেন্ট নিজের ডাউট তৈরি/পড়তে পারবে, অ্যাডমিন/মডারেটর সব সমাধান/এডিট করতে পারবে
     match /doubtBox/{doubtId} {
-      allow read: if isAdmin() || isRecordOwner(resource.data);
+      allow read: if isStaff() || isRecordOwner(resource.data);
       allow create: if isAuthenticated() && isRecordOwner(request.resource.data);
-      allow update, delete: if isAdmin() || isRecordOwner(resource.data);
+      allow update, delete: if isStaff() || isRecordOwner(resource.data);
     }
 
     // প্রশ্ন ভুল/টাইপো রিপোর্ট ইনবক্স
     match /questionReports/{reportId} {
-      allow read: if isAdmin() || (isAuthenticated() && resource.data.reporterUid == request.auth.uid);
+      allow read: if isStaff() || (isAuthenticated() && resource.data.reporterUid == request.auth.uid);
       allow create: if isAuthenticated() && request.resource.data.reporterUid == request.auth.uid;
-      allow update, delete: if isAdmin();
+      allow update, delete: if isStaff();
     }
 
     // প্রোমো কুপন ও অ্যাক্সেস কোড (নির্দিষ্ট কোড ভেরিফাই করা যাবে, কিন্তু পুরো তালিকা শুধু অ্যাডমিন দেখতে পারবে)
@@ -136,10 +147,24 @@ service cloud.firestore {
 
     // সাবস্ক্রিপশন পেমেন্ট রিকোয়েস্ট (স্টুডেন্ট নিজের pending রিকোয়েস্ট তৈরি ও দেখতে পারবে, অ্যাপ্রুভ/রিজেক্ট শুধু অ্যাডমিন)
     match /paymentRequests/{requestId} {
-      allow read: if isAdmin() || (isAuthenticated() && resource.data.uid == request.auth.uid);
+      allow read: if isAdmin() || (
+        isAuthenticated() && (
+          resource.data.uid == request.auth.uid ||
+          resource.data.targetUid == request.auth.uid ||
+          resource.data.approvedTargetUid == request.auth.uid
+        )
+      );
       allow create: if isAuthenticated() &&
         request.resource.data.uid == request.auth.uid &&
         request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
+    }
+
+    // গ্লোবাল ইউনিক TrxID রেজিস্ট্রি (একই TrxID দিয়ে একাধিক স্টুডেন্টের অপব্যবহার রোধে)
+    match /usedTrxIds/{trxId} {
+      allow get: if isAuthenticated();
+      allow list: if isAdmin();
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
       allow update, delete: if isAdmin();
     }
 

@@ -6,6 +6,7 @@ import {
   addDoc,
   getDoc,
   getDocs,
+  setDoc,
   onSnapshot,
   doc,
   query,
@@ -29,11 +30,14 @@ import {
   Gift,
   Mail,
   MessageCircle,
+  Image as ImageIcon,
+  X,
 } from "lucide-react";
 import Seo from "../components/common/Seo";
 import { useAuth } from "../context/AuthContext";
 import { useSubscription } from "../context/SubscriptionContext";
 import { useSiteSettings } from "../services/siteSettingsService";
+import { uploadToImgBB } from "../utils/imgbb";
 
 function BkashIcon({ className = "w-8 h-8" }) {
   return (
@@ -75,6 +79,7 @@ export default function Pricing() {
   const {
     config,
     isPaidPro,
+    isProPaused,
     isProExpired,
     isTrial,
     daysLeft,
@@ -124,6 +129,8 @@ export default function Pricing() {
   const [submitFeedback, setSubmitFeedback] = useState(null);
   const [lastSubmittedReq, setLastSubmittedReq] = useState(null);
   const [copiedNum, setCopiedNum] = useState("");
+  const [screenshotFile, setScreenshotFile] = useState(null);
+  const [screenshotPreview, setScreenshotPreview] = useState("");
 
   const myReferralCode = user?.uid ? `CHEM-${user.uid.slice(0, 6).toUpperCase()}` : "";
   const siteBase = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, "");
@@ -285,9 +292,44 @@ export default function Pricing() {
       return;
     }
 
+    if (!isFreeCouponOrder && config?.paymentMethods?.requireScreenshot && !screenshotFile) {
+      setSubmitFeedback({
+        type: "err",
+        text: "পেমেন্টের স্ক্রিনশট আপলোড করা বাধ্যতামূলক। অনুগ্রহ করে স্ক্রিনশট যুক্ত করুন।",
+      });
+      return;
+    }
+
     setSubmitting(true);
     setSubmitFeedback(null);
     try {
+      // Global unique TrxID guard (prevents different students from reusing the same TrxID)
+      if (!isFreeCouponOrder) {
+        try {
+          const trxRef = doc(db, "usedTrxIds", cleanTrx);
+          const trxSnap = await getDoc(trxRef);
+          if (trxSnap.exists() && trxSnap.data()?.status !== "rejected") {
+            setSubmitFeedback({
+              type: "err",
+              text: "এই Transaction ID (TrxID) ইতিপূর্বে ব্যবহৃত হয়েছে। অনুগ্রহ করে সঠিক নতুন TrxID দিন।",
+            });
+            setSubmitting(false);
+            return;
+          }
+        } catch {
+          // Graceful fallback if usedTrxIds rule isn't deployed yet
+        }
+      }
+
+      let screenshotUrl = "";
+      if (screenshotFile) {
+        try {
+          screenshotUrl = await uploadToImgBB(screenshotFile);
+        } catch (uploadErr) {
+          console.warn("Screenshot upload warning:", uploadErr);
+        }
+      }
+
       const rawEmail = accountEmail.trim();
       const submittedByEmail = (user.email || profile?.email || "").trim().toLowerCase();
       let resolvedTargetUid = cleanEmail === submittedByEmail ? user.uid : null;
@@ -328,6 +370,7 @@ export default function Pricing() {
         method: isFreeCouponOrder ? "coupon" : paymentMethod,
         senderNumber: cleanPhone || "N/A",
         trxId: cleanTrx,
+        screenshotUrl: screenshotUrl || "",
         couponCode: appliedCoupon?.code || appliedCoupon?.id || "",
         referralCode: cleanRef,
         status: "pending",
@@ -336,9 +379,24 @@ export default function Pricing() {
       };
 
       const docRef = await addDoc(collection(db, "paymentRequests"), payload);
+      if (!isFreeCouponOrder) {
+        setDoc(
+          doc(db, "usedTrxIds", cleanTrx),
+          {
+            uid: user.uid,
+            email: cleanEmail,
+            requestId: docRef.id,
+            status: "pending",
+            createdAt: serverTimestamp(),
+          },
+          { merge: true }
+        ).catch(() => {});
+      }
       const savedReq = { id: docRef.id, ...payload };
       setLastSubmittedReq(savedReq);
       setTrxId("");
+      setScreenshotFile(null);
+      setScreenshotPreview("");
       setSubmitFeedback({
         type: "ok",
         text: `আপনার পেমেন্ট রিকোয়েস্ট সফলভাবে জমা হয়েছে! অ্যাডমিন ভেরিফাই করলেই "${cleanEmail}" অ্যাকাউন্টে PRO অ্যাক্সেস চালু হয়ে যাবে।`,
@@ -384,6 +442,21 @@ export default function Pricing() {
     <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6 text-slate-100">
       <Seo title="ChemChamp PRO সাবস্ক্রিপশন" />
 
+      {/* Flash Sale Banner (Admin Configurable) */}
+      {config?.flashSale?.enabled && (
+        <div className="rounded-2xl bg-gradient-to-r from-amber-500/20 via-rose-500/15 to-emerald-500/20 border border-amber-400/40 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 font-black text-amber-200">
+            <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+            <span>{config.flashSale.label || "সীমিত সময়ের স্পেশাল অফার চলছে!"}</span>
+          </div>
+          {config.flashSale.endsAt && (
+            <span className="px-2.5 py-0.5 rounded-full bg-slate-950/70 border border-amber-500/30 text-amber-300 font-mono font-bold text-[11px]">
+              শেষ তারিখ: {config.flashSale.endsAt}
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Current Status Hero */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/50 border border-white/10 p-6 sm:p-8">
         <div className="absolute -top-24 -right-24 w-64 h-64 bg-amber-500/10 blur-3xl rounded-full pointer-events-none" />
@@ -394,6 +467,8 @@ export default function Pricing() {
               <span>
                 {isPaidPro
                   ? `PRO সক্রিয় • ${proPlanName}`
+                  : isProPaused
+                  ? "PRO সাময়িকভাবে পজড • সাপোর্টে যোগাযোগ করুন"
                   : isProExpired
                   ? "PRO মেয়াদোত্তীর্ণ • এখনই রিনিউ করুন"
                   : isTrial
@@ -604,6 +679,82 @@ export default function Pricing() {
                   {copiedNum === "nagad" ? "কপি হয়েছে" : "কপি"}
                 </button>
               </div>
+
+              {/* Rocket Number Card (Shown when configured by admin) */}
+              {pm.rocketNumber && (
+                <div
+                  onClick={() => setPaymentMethod("rocket")}
+                  className={`p-3 rounded-xl border flex items-center justify-between gap-2.5 transition-all cursor-pointer ${
+                    paymentMethod === "rocket"
+                      ? "bg-[#8C3494]/15 border-[#8C3494]/60 shadow-sm"
+                      : "bg-slate-950/70 border-slate-800/80 hover:border-[#8C3494]/40"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-10 h-10 rounded-xl bg-[#8C3494] text-white preserve-white font-black text-xs inline-flex items-center justify-center shrink-0">
+                      RKT
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-black text-purple-300">
+                        Rocket • {pm.rocketType || "Personal"}
+                      </p>
+                      <p className="text-sm font-mono font-black text-white tracking-wide truncate">
+                        {pm.rocketNumber}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPaymentMethod("rocket");
+                      handleCopyNumber(pm.rocketNumber, "rocket");
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/35 text-purple-300 text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+                  >
+                    {copiedNum === "rocket" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedNum === "rocket" ? "কপি হয়েছে" : "কপি"}
+                  </button>
+                </div>
+              )}
+
+              {/* Upay Number Card (Shown when configured by admin) */}
+              {pm.upayNumber && (
+                <div
+                  onClick={() => setPaymentMethod("upay")}
+                  className={`p-3 rounded-xl border flex items-center justify-between gap-2.5 transition-all cursor-pointer ${
+                    paymentMethod === "upay"
+                      ? "bg-[#FFD100]/12 border-[#FFD100]/55 shadow-sm"
+                      : "bg-slate-950/70 border-slate-800/80 hover:border-[#FFD100]/35"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-10 h-10 rounded-xl bg-[#0057A8] text-[#FFD100] font-black text-xs inline-flex items-center justify-center shrink-0">
+                      UPAY
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-black text-amber-300">
+                        Upay • {pm.upayType || "Personal"}
+                      </p>
+                      <p className="text-sm font-mono font-black text-white tracking-wide truncate">
+                        {pm.upayNumber}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPaymentMethod("upay");
+                      handleCopyNumber(pm.upayNumber, "upay");
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+                  >
+                    {copiedNum === "upay" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedNum === "upay" ? "কপি হয়েছে" : "কপি"}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -715,6 +866,56 @@ export default function Pricing() {
                   <CheckCircle2 className="w-4 h-4 text-orange-400 shrink-0" />
                 )}
               </button>
+
+              {pm.rocketNumber && (
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("rocket")}
+                  className={`p-2.5 sm:p-3 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                    paymentMethod === "rocket"
+                      ? "bg-[#8C3494]/15 border-[#8C3494]/60 text-white shadow-sm"
+                      : "bg-slate-950/75 border-slate-800/80 text-slate-400 hover:text-slate-200 hover:border-slate-700"
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-xl bg-[#8C3494] text-white preserve-white font-black text-[10px] inline-flex items-center justify-center shrink-0">
+                      RKT
+                    </span>
+                    <span className="text-left min-w-0">
+                      <span className="block text-xs font-black leading-tight">Rocket</span>
+                      <span className="block text-[10.5px] text-slate-400">রকেট Send Money</span>
+                    </span>
+                  </span>
+                  {paymentMethod === "rocket" && (
+                    <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0" />
+                  )}
+                </button>
+              )}
+
+              {pm.upayNumber && (
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("upay")}
+                  className={`p-2.5 sm:p-3 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                    paymentMethod === "upay"
+                      ? "bg-[#FFD100]/12 border-[#FFD100]/60 text-white shadow-sm"
+                      : "bg-slate-950/75 border-slate-800/80 text-slate-400 hover:text-slate-200 hover:border-slate-700"
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-xl bg-[#0057A8] text-[#FFD100] font-black text-[9px] inline-flex items-center justify-center shrink-0">
+                      UPAY
+                    </span>
+                    <span className="text-left min-w-0">
+                      <span className="block text-xs font-black leading-tight">Upay</span>
+                      <span className="block text-[10.5px] text-slate-400">উপায় Send Money</span>
+                    </span>
+                  </span>
+                  {paymentMethod === "upay" && (
+                    <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
+                  )}
+                </button>
+              )}
             </div>
           </div>
 
@@ -765,6 +966,58 @@ export default function Pricing() {
               />
             </div>
           </div>
+
+          {/* Payment Screenshot Upload (Optional or Required by Admin) */}
+          {!(finalAmount === 0 && Boolean(appliedCoupon)) && (
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
+                <ImageIcon className="w-3.5 h-3.5 text-cyan-400" />
+                <span>
+                  পেমেন্ট স্ক্রিনশট {pm.requireScreenshot ? "(বাধ্যতামূলক *)" : "(ঐচ্ছিক — দ্রুত ভেরিফিকেশনের জন্য)"}
+                </span>
+              </label>
+              {screenshotPreview ? (
+                <div className="relative inline-flex items-center gap-3 p-2 rounded-xl bg-slate-950 border border-emerald-500/35">
+                  <img
+                    src={screenshotPreview}
+                    alt="Payment screenshot"
+                    className="w-14 h-14 object-cover rounded-lg"
+                  />
+                  <div className="text-[11px] text-slate-300 pr-2">
+                    <p className="font-bold text-emerald-400">স্ক্রিনশট সংযুক্ত ✓</p>
+                    <p className="text-slate-400 truncate max-w-[180px]">{screenshotFile?.name}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScreenshotFile(null);
+                      setScreenshotPreview("");
+                    }}
+                    className="p-1 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 cursor-pointer"
+                    aria-label="মুছুন"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    if (file.size > 5 * 1024 * 1024) {
+                      setSubmitFeedback({ type: "err", text: "ছবির সাইজ সর্বোচ্চ ৫MB হতে পারবে।" });
+                      return;
+                    }
+                    setScreenshotFile(file);
+                    setScreenshotPreview(URL.createObjectURL(file));
+                  }}
+                  className="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-300 hover:file:bg-slate-700 bg-slate-950 border border-slate-800 rounded-xl p-2 cursor-pointer"
+                />
+              )}
+            </div>
+          )}
 
           {referralEnabled && (
             <div>

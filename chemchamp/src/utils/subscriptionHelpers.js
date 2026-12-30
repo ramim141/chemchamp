@@ -25,10 +25,18 @@ function hasProFlag(userObj) {
 }
 
 /**
- * Returns true ONLY if the user has isPro === true AND their proExpiresAt (if set) is in the future.
+ * Returns true if the user's PRO is currently paused by admin.
+ */
+export function isUserProPaused(userObj) {
+  return hasProFlag(userObj) && Boolean(userObj?.proPaused);
+}
+
+/**
+ * Returns true ONLY if the user has isPro === true, is NOT paused, AND their proExpiresAt (if set) is in the future.
  */
 export function isUserActivePro(userObj, now = Date.now()) {
   if (!hasProFlag(userObj)) return false;
+  if (userObj?.proPaused) return false;
   const expiresMs = parseTimestampMillis(userObj.proExpiresAt);
   if (!expiresMs) return true; // Lifetime / manual PRO without expiry
   return expiresMs > now;
@@ -73,6 +81,14 @@ export function computeStackedExpiryDate(existingUserObj, durationDays, now = Da
  * Structured badge/status summary for Admin CRM tables & Profile views.
  */
 export function getUserProBadgeMeta(userObj, now = Date.now()) {
+  if (isUserProPaused(userObj)) {
+    return {
+      state: "paused",
+      label: "PRO পজড (বিরতি)",
+      daysLeft: getUserProDaysLeft(userObj, now),
+      planName: userObj.proPlanName || "Paused PRO",
+    };
+  }
   if (isUserActivePro(userObj, now)) {
     const daysLeft = getUserProDaysLeft(userObj, now);
     return {

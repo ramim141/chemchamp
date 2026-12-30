@@ -8,6 +8,8 @@ import {
   doc,
   setDoc,
   updateDoc,
+  writeBatch,
+  arrayUnion,
   increment,
   query,
   where,
@@ -45,6 +47,15 @@ import {
   UserPlus,
   Ban,
   Ticket,
+  Download,
+  Trash2,
+  Pencil,
+  PauseCircle,
+  PlayCircle,
+  MessageCircle,
+  Wrench,
+  RotateCcw,
+  ExternalLink,
 } from "lucide-react";
 
 const AdminCouponManager = lazy(() => import("./AdminCouponManager"));
@@ -229,11 +240,11 @@ function formatDateBn(val) {
 export default function AdminSubscriptionManager() {
   const toast = useAdminToast();
   const [searchParams, setSearchParams] = useSearchParams();
-  const validTabs = ["limits", "pro_users", "requests", "plans", "coupons"];
+  const validTabs = ["limits", "pro_users", "requests", "plans", "coupons", "diagnostics"];
   const initialTab = validTabs.includes(searchParams.get("tab"))
     ? searchParams.get("tab")
     : "limits";
-  const [activeTab, setActiveTab] = useState(initialTab); // limits | pro_users | requests | plans | coupons
+  const [activeTab, setActiveTab] = useState(initialTab); // limits | pro_users | requests | plans | coupons | diagnostics
 
   useEffect(() => {
     const t = searchParams.get("tab");
@@ -254,7 +265,11 @@ export default function AdminSubscriptionManager() {
   const [requests, setRequests] = useState([]);
   const [loadingRequests, setLoadingRequests] = useState(false);
   const [requestFilter, setRequestFilter] = useState("pending");
+  const [requestSearch, setRequestSearch] = useState("");
+  const [requestMethodFilter, setRequestMethodFilter] = useState("all");
   const [processingId, setProcessingId] = useState("");
+  const [editingReqId, setEditingReqId] = useState("");
+  const [editReqDraft, setEditReqDraft] = useState({ email: "", durationDays: 30, amount: 0 });
 
   // PRO User Management state
   const [users, setUsers] = useState([]);
@@ -266,6 +281,21 @@ export default function AdminSubscriptionManager() {
   const [grantingUser, setGrantingUser] = useState(false);
   const [managingUser, setManagingUser] = useState(null);
   const [customDaysInput, setCustomDaysInput] = useState(30);
+  const [exactExpiryDate, setExactExpiryDate] = useState("");
+  const [customAiOverride, setCustomAiOverride] = useState("");
+  const [customDoubtsOverride, setCustomDoubtsOverride] = useState("");
+  const [adminNoteInput, setAdminNoteInput] = useState("");
+
+  // Bulk PRO Grant state
+  const [showBulkGrant, setShowBulkGrant] = useState(false);
+  const [bulkEmailsText, setBulkEmailsText] = useState("");
+  const [bulkGrantDays, setBulkGrantDays] = useState(30);
+
+  // Diagnostics state
+  const [diagEmail, setDiagEmail] = useState("");
+  const [diagLoading, setDiagLoading] = useState(false);
+  const [diagResult, setDiagResult] = useState(null);
+  const [diagFixing, setDiagFixing] = useState(false);
 
   const loadConfig = async () => {
     setLoadingConfig(true);
@@ -376,6 +406,374 @@ export default function AdminSubscriptionManager() {
     }));
   };
 
+  const updateFlashSaleField = (field, value) => {
+    setConfig((prev) => ({
+      ...prev,
+      flashSale: { ...(prev.flashSale || {}), [field]: value },
+    }));
+  };
+
+  const handleAddPlan = () => {
+    const newId = `plan_${Date.now().toString(36).slice(-4)}`;
+    setConfig((prev) => ({
+      ...prev,
+      plans: [
+        ...(prev.plans || []),
+        {
+          id: newId,
+          name: "নতুন PRO প্ল্যান",
+          badge: "স্পেশাল",
+          price: 199,
+          originalPrice: 299,
+          durationDays: 60,
+          durationLabel: "২ মাস",
+          popular: false,
+          enabled: true,
+          highlights: [
+            "১ম ও ২য় পত্রের সব অধ্যায় আনলক",
+            "আনলিমিটেড প্রশ্ন ব্যাংক ও OMR মক টেস্ট",
+          ],
+        },
+      ],
+    }));
+    toast.success("নতুন প্ল্যান যোগ হয়েছে—এডিট করে 'পরিবর্তন সেভ করুন' বাটনে ক্লিক করুন।");
+  };
+
+  const handleDeletePlan = (index) => {
+    if ((config.plans || []).length <= 1) {
+      toast.error("কমপক্ষে ১টি প্ল্যান রাখতে হবে।");
+      return;
+    }
+    if (!window.confirm("এই প্ল্যানটি ডিলিট করতে চান?")) return;
+    setConfig((prev) => ({
+      ...prev,
+      plans: prev.plans.filter((_, i) => i !== index),
+    }));
+  };
+
+  // CSV Export helper
+  const exportCsvFile = (filename, headers, rows) => {
+    const escapeCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const csv = [headers.map(escapeCell).join(","), ...rows.map((r) => r.map(escapeCell).join(","))].join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportRevenueCsv = () => {
+    const approved = requests.filter((r) => r.status === "approved");
+    exportCsvFile(
+      `chemchamp-revenue-${new Date().toISOString().split("T")[0]}.csv`,
+      ["Date", "Student", "Target Email", "Plan", "Days", "Amount (BDT)", "Method", "Sender", "TrxID", "Coupon"],
+      approved.map((r) => [
+        formatDateBn(r.approvedAt || r.createdAt || r.createdAtMs),
+        r.studentName || "",
+        r.approvedTargetEmail || r.email || "",
+        r.planName || "",
+        r.durationDays || "",
+        r.amount || 0,
+        r.method || "",
+        r.senderNumber || "",
+        r.trxId || "",
+        r.couponCode || "",
+      ])
+    );
+    toast.success(`${approved.length}টি অ্যাপ্রুভড পেমেন্ট CSV এক্সপোর্ট হয়েছে!`);
+  };
+
+  const handleBulkGrantSubmit = async (e) => {
+    e.preventDefault();
+    const rawEmails = bulkEmailsText
+      .split(/[\n,;]+/)
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s));
+    const uniqueEmails = Array.from(new Set(rawEmails));
+    if (uniqueEmails.length === 0) {
+      toast.error("সঠিক ইমেইল তালিকা দিন (প্রতি লাইনে বা কমা দিয়ে)।");
+      return;
+    }
+    setGrantingUser(true);
+    let successCount = 0;
+    const missing = [];
+    try {
+      for (const em of uniqueEmails) {
+        const matches = await findAllUsersByEmailInFirestore(em);
+        if (matches.length === 0) {
+          missing.push(em);
+          continue;
+        }
+        const batch = writeBatch(db);
+        const isLifetime = Number(bulkGrantDays) === -1;
+        const primary = matches[0];
+        const nextExpiry = !isLifetime ? computeStackedExpiryDate(primary, Number(bulkGrantDays)) : null;
+        const label = isLifetime ? "Bulk Lifetime PRO" : `Bulk PRO (${bulkGrantDays} দিন)`;
+        matches.forEach((m) => {
+          batch.set(
+            doc(db, "users", m.id),
+            {
+              isPro: true,
+              proPaused: false,
+              proExpiresAt: nextExpiry ? Timestamp.fromDate(nextExpiry) : null,
+              proPlanName: label,
+              proPlanId: isLifetime ? "lifetime" : `bulk_${bulkGrantDays}d`,
+              proUpdatedAt: serverTimestamp(),
+              proHistory: arrayUnion({
+                action: "bulk_grant",
+                planName: label,
+                days: Number(bulkGrantDays),
+                at: Date.now(),
+              }),
+            },
+            { merge: true }
+          );
+        });
+        await batch.commit();
+        successCount += 1;
+      }
+      try {
+        await logAdminAction(
+          "BULK_PRO_GRANTED",
+          `${successCount} users`,
+          `Days: ${bulkGrantDays} | Missing: ${missing.length}`
+        );
+      } catch {}
+      loadUsers(true);
+      setBulkEmailsText("");
+      toast.success(
+        `${successCount} জনকে PRO দেওয়া হয়েছে!${missing.length ? ` (${missing.length}টি ইমেইল পাওয়া যায়নি: ${missing.slice(0, 3).join(", ")})` : ""}`
+      );
+    } catch (err) {
+      toast.error("বাল্ক গ্র্যান্ট ব্যর্থ: " + err.message);
+    } finally {
+      setGrantingUser(false);
+    }
+  };
+
+  // Save custom user overrides (exact expiry date, pause/resume, custom AI/Doubt limits, admin note)
+  const handleSaveUserOverrides = async (userObj) => {
+    setGrantingUser(true);
+    try {
+      const patch = {
+        proUpdatedAt: serverTimestamp(),
+        adminProNote: adminNoteInput.trim(),
+        customAiDailyLimit: customAiOverride ? Math.max(0, Math.floor(Number(customAiOverride))) : null,
+        customMonthlyDoubtsLimit: customDoubtsOverride ? Math.max(0, Math.floor(Number(customDoubtsOverride))) : null,
+      };
+      let nextExpiryMs = parseTimestampMillis(userObj.proExpiresAt);
+      if (exactExpiryDate) {
+        const dt = new Date(`${exactExpiryDate}T23:59:59`);
+        if (!Number.isNaN(dt.getTime())) {
+          patch.isPro = true;
+          patch.proExpiresAt = Timestamp.fromDate(dt);
+          patch.proPlanName = userObj.proPlanName || "Custom Expiry PRO";
+          nextExpiryMs = dt.getTime();
+        }
+      }
+      await setDoc(doc(db, "users", userObj.id), patch, { merge: true });
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === userObj.id
+            ? {
+                ...u,
+                ...patch,
+                proExpiresAt: nextExpiryMs,
+              }
+            : u
+        )
+      );
+      setManagingUser(null);
+      toast.success("ইউজারের কাস্টম ওভাররাইড সেভ হয়েছে!");
+    } catch (err) {
+      toast.error("ওভাররাইড সেভ ব্যর্থ: " + err.message);
+    } finally {
+      setGrantingUser(false);
+    }
+  };
+
+  const handleTogglePauseUserPro = async (userObj) => {
+    setGrantingUser(true);
+    try {
+      const nextPaused = !userObj.proPaused;
+      await setDoc(
+        doc(db, "users", userObj.id),
+        {
+          proPaused: nextPaused,
+          proUpdatedAt: serverTimestamp(),
+          proHistory: arrayUnion({
+            action: nextPaused ? "paused" : "resumed",
+            at: Date.now(),
+          }),
+        },
+        { merge: true }
+      );
+      setUsers((prev) =>
+        prev.map((u) => (u.id === userObj.id ? { ...u, proPaused: nextPaused } : u))
+      );
+      setManagingUser((prev) => (prev ? { ...prev, proPaused: nextPaused } : null));
+      toast.success(nextPaused ? "PRO সাময়িকভাবে পজ করা হয়েছে।" : "PRO আবার চালু (Resume) করা হয়েছে!");
+    } catch (err) {
+      toast.error("আপডেট ব্যর্থ: " + err.message);
+    } finally {
+      setGrantingUser(false);
+    }
+  };
+
+  // Undo / Revoke an already approved payment request (optional refund mark)
+  const handleRevokeApprovedRequest = async (req, markRefunded = false) => {
+    if (
+      !window.confirm(
+        markRefunded
+          ? `এই পেমেন্টটি Refunded মার্ক করে ইউজারের PRO বাতিল করতে চান?`
+          : `এই অ্যাপ্রুভড পেমেন্টটি Undo করে ইউজারের PRO বাতিল করতে চান?`
+      )
+    ) {
+      return;
+    }
+    setProcessingId(req.id);
+    try {
+      const batch = writeBatch(db);
+      const targetEmail = String(req.approvedTargetEmail || req.email || "").trim().toLowerCase();
+      const targetUids = new Set();
+      if (req.approvedTargetUid) targetUids.add(req.approvedTargetUid);
+      if (req.targetUid) targetUids.add(req.targetUid);
+      if (targetEmail) {
+        const matches = await findAllUsersByEmailInFirestore(targetEmail);
+        matches.forEach((m) => targetUids.add(m.id));
+      }
+      targetUids.forEach((uid) => {
+        batch.set(
+          doc(db, "users", uid),
+          {
+            isPro: false,
+            proPaused: false,
+            proExpiresAt: null,
+            proPlanName: "Free",
+            proPlanId: "free",
+            proUpdatedAt: serverTimestamp(),
+            proHistory: arrayUnion({
+              action: markRefunded ? "refunded" : "revoked",
+              trxId: req.trxId || "",
+              at: Date.now(),
+            }),
+          },
+          { merge: true }
+        );
+      });
+      batch.update(doc(db, "paymentRequests", req.id), {
+        status: markRefunded ? "refunded" : "rejected",
+        rejectionReason: markRefunded ? "Refunded by Admin" : "Revoked / Undone by Admin",
+        revokedAt: serverTimestamp(),
+      });
+      if (req.trxId) {
+        batch.set(
+          doc(db, "usedTrxIds", String(req.trxId).trim().toUpperCase()),
+          { status: "rejected", updatedAt: serverTimestamp() },
+          { merge: true }
+        );
+      }
+      await batch.commit();
+      try {
+        await logAdminAction(
+          markRefunded ? "PAYMENT_REFUNDED" : "PAYMENT_REVOKED",
+          req.trxId || req.id,
+          `${targetEmail || req.uid} — PRO revoked`
+        );
+      } catch {}
+      setRequests((prev) =>
+        prev.map((r) =>
+          r.id === req.id ? { ...r, status: markRefunded ? "refunded" : "rejected" } : r
+        )
+      );
+      loadUsers(true);
+      toast.success(markRefunded ? "রিফান্ড মার্ক ও PRO বাতিল হয়েছে।" : "অ্যাপ্রুভাল Undo ও PRO বাতিল হয়েছে।");
+    } catch (err) {
+      toast.error("বাতিল করতে সমস্যা: " + err.message);
+    } finally {
+      setProcessingId("");
+    }
+  };
+
+  // Diagnostics: inspect any email across users + paymentRequests
+  const handleRunDiagnostics = async (e) => {
+    if (e) e.preventDefault();
+    const target = diagEmail.trim().toLowerCase();
+    if (!target) return;
+    setDiagLoading(true);
+    try {
+      const matchedUsers = await findAllUsersByEmailInFirestore(target);
+      const matchedReqs = requests.filter((r) => {
+        const em = String(r.approvedTargetEmail || r.email || r.submittedByEmail || "").trim().toLowerCase();
+        return em === target || matchedUsers.some((u) => u.id === r.uid || u.id === r.approvedTargetUid);
+      });
+      setDiagResult({ email: target, users: matchedUsers, requests: matchedReqs });
+    } catch (err) {
+      toast.error("ডায়াগনস্টিক ব্যর্থ: " + err.message);
+    } finally {
+      setDiagLoading(false);
+    }
+  };
+
+  const handleDiagSyncPro = async (daysOverride = null) => {
+    if (!diagResult || diagResult.users.length === 0) return;
+    setDiagFixing(true);
+    try {
+      const now = Date.now();
+      let bestExpiryMs = 0;
+      let bestPlan = "ChemChamp PRO";
+      diagResult.users.forEach((u) => {
+        const ms = parseTimestampMillis(u.proExpiresAt);
+        if (u.isPro && ms && ms > bestExpiryMs) {
+          bestExpiryMs = ms;
+          bestPlan = u.proPlanName || bestPlan;
+        }
+      });
+      diagResult.requests
+        .filter((r) => r.status === "approved")
+        .forEach((r) => {
+          const ms = parseTimestampMillis(r.proExpiresAt);
+          if (ms && ms > bestExpiryMs) {
+            bestExpiryMs = ms;
+            bestPlan = r.planName || bestPlan;
+          }
+        });
+      if (daysOverride) {
+        bestExpiryMs = now + Number(daysOverride) * 24 * 60 * 60 * 1000;
+      } else if (bestExpiryMs <= now) {
+        bestExpiryMs = now + 30 * 24 * 60 * 60 * 1000;
+      }
+
+      const batch = writeBatch(db);
+      diagResult.users.forEach((u) => {
+        batch.set(
+          doc(db, "users", u.id),
+          {
+            isPro: true,
+            proPaused: false,
+            email: diagResult.email,
+            proPlanName: bestPlan,
+            proExpiresAt: Timestamp.fromDate(new Date(bestExpiryMs)),
+            proUpdatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+      });
+      await batch.commit();
+      toast.success(`${diagResult.users.length}টি ইউজার ডকে PRO সফলভাবে সিঙ্ক ও ফিক্স হয়েছে!`);
+      await handleRunDiagnostics();
+      loadUsers(true);
+    } catch (err) {
+      toast.error("ফিক্স ব্যর্থ: " + err.message);
+    } finally {
+      setDiagFixing(false);
+    }
+  };
+
   const handleSaveConfig = async () => {
     setSaving(true);
     try {
@@ -457,55 +855,64 @@ export default function AdminSubscriptionManager() {
     }
   };
 
-  // Live Firestore lookup by email (handles lowercase, mixed-case, and unloaded users list)
-  const findUserByEmailInFirestore = async (rawEmail) => {
+  // Find ALL user docs matching an email (handles duplicate docs, mixed-case, and unloaded users list)
+  const findAllUsersByEmailInFirestore = async (rawEmail) => {
     const trimmed = String(rawEmail || "").trim();
     const targetEmail = trimmed.toLowerCase();
-    if (!targetEmail) return null;
+    if (!targetEmail) return [];
 
-    // 1. Check already-loaded users in memory first (case-insensitive, 0 extra reads)
-    const cachedMatch = users.find(
-      (u) => String(u.email || "").trim().toLowerCase() === targetEmail
-    );
-    if (cachedMatch) return cachedMatch;
+    const byId = new Map();
+    const addDocObj = (obj) => {
+      if (obj?.id && !byId.has(obj.id)) byId.set(obj.id, obj);
+    };
 
-    // 2. Query Firestore directly by exact lowercase email
-    const lowerSnap = await getDocs(
-      query(collection(db, "users"), where("email", "==", targetEmail), limit(1))
-    );
-    if (!lowerSnap.empty) {
-      const d = lowerSnap.docs[0];
-      return { id: d.id, ...d.data() };
-    }
+    // 1. Check already-loaded users in memory (case-insensitive)
+    users.forEach((u) => {
+      if (String(u.email || "").trim().toLowerCase() === targetEmail) addDocObj(u);
+    });
 
-    // 3. Fallback: exact trimmed email if mixed-case was stored
-    if (trimmed !== targetEmail) {
-      const rawSnap = await getDocs(
-        query(collection(db, "users"), where("email", "==", trimmed), limit(1))
+    // 2. Query Firestore directly by exact lowercase email (without limit(1) so duplicates are caught)
+    try {
+      const lowerSnap = await getDocs(
+        query(collection(db, "users"), where("email", "==", targetEmail))
       );
-      if (!rawSnap.empty) {
-        const d = rawSnap.docs[0];
-        return { id: d.id, ...d.data() };
-      }
+      lowerSnap.docs.forEach((d) => addDocObj({ id: d.id, ...d.data() }));
+    } catch {}
+
+    // 3. Fallback: exact trimmed email if mixed-case was passed
+    if (trimmed !== targetEmail) {
+      try {
+        const rawSnap = await getDocs(
+          query(collection(db, "users"), where("email", "==", trimmed))
+        );
+        rawSnap.docs.forEach((d) => addDocObj({ id: d.id, ...d.data() }));
+      } catch {}
     }
 
     // 4. Case-insensitive scan fallback for legacy mixed-case emails (e.g. "Name@Gmail.com")
-    try {
-      const allSnap = await getDocs(query(collection(db, "users"), limit(500)));
-      const allList = allSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      if (!usersLoaded) {
-        setUsers(allList);
-        setUsersLoaded(true);
+    if (byId.size === 0) {
+      try {
+        const allSnap = await getDocs(query(collection(db, "users"), limit(500)));
+        const allList = allSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (!usersLoaded) {
+          setUsers(allList);
+          setUsersLoaded(true);
+        }
+        allList.forEach((u) => {
+          if (String(u.email || "").trim().toLowerCase() === targetEmail) addDocObj(u);
+        });
+      } catch (scanErr) {
+        console.warn("Case-insensitive user lookup warning:", scanErr);
       }
-      const ciMatch = allList.find(
-        (u) => String(u.email || "").trim().toLowerCase() === targetEmail
-      );
-      if (ciMatch) return ciMatch;
-    } catch (scanErr) {
-      console.warn("Case-insensitive user lookup warning:", scanErr);
     }
 
-    return null;
+    return Array.from(byId.values());
+  };
+
+  // Live Firestore lookup by email (returns primary match)
+  const findUserByEmailInFirestore = async (rawEmail) => {
+    const matches = await findAllUsersByEmailInFirestore(rawEmail);
+    return matches[0] || null;
   };
 
   const handleQuickGrantByEmail = async (e) => {
@@ -662,10 +1069,19 @@ export default function AdminSubscriptionManager() {
 
       const userProPayload = {
         isPro: true,
+        proPaused: false,
         proPlanId: req.planId || "monthly",
         proPlanName: req.planName || "ChemChamp PRO",
         proExpiresAt: Timestamp.fromDate(expiresDate),
         proUpdatedAt: serverTimestamp(),
+        proHistory: arrayUnion({
+          action: "payment_approved",
+          planName: req.planName || "ChemChamp PRO",
+          days,
+          amount: Number(req.amount) || 0,
+          trxId: req.trxId || "",
+          at: Date.now(),
+        }),
       };
       if (targetEmail && String(existingUser.email || "").trim().toLowerCase() !== targetEmail) {
         userProPayload.email = targetEmail;
@@ -678,7 +1094,35 @@ export default function AdminSubscriptionManager() {
         userProPayload.createdAt = serverTimestamp();
       }
 
-      await setDoc(userRef, userProPayload, { merge: true });
+      // Atomic writeBatch so user PRO, duplicate docs, paymentRequest, usedTrxIds & referrer update together
+      const batch = writeBatch(db);
+      batch.set(userRef, userProPayload, { merge: true });
+
+      // Also sync PRO to any duplicate user docs sharing the exact same target email
+      if (targetEmail) {
+        try {
+          const allMatches = await findAllUsersByEmailInFirestore(rawTargetEmail);
+          allMatches
+            .map((u) => u.id)
+            .filter((uid) => uid && uid !== targetUid)
+            .forEach((dupUid) => {
+              batch.set(
+                doc(db, "users", dupUid),
+                {
+                  isPro: true,
+                  proPaused: false,
+                  proPlanId: req.planId || "monthly",
+                  proPlanName: req.planName || "ChemChamp PRO",
+                  proExpiresAt: Timestamp.fromDate(expiresDate),
+                  proUpdatedAt: serverTimestamp(),
+                },
+                { merge: true }
+              );
+            });
+        } catch (dupErr) {
+          console.warn("Duplicate email doc sync warning:", dupErr);
+        }
+      }
 
       // Grant +7 bonus PRO days to referring friend if valid referral code was used
       let referrerExpiresDate = null;
@@ -688,10 +1132,11 @@ export default function AdminSubscriptionManager() {
           const refUserSnap = await getDoc(refUserDoc);
           const refExisting = refUserSnap.exists() ? refUserSnap.data() : {};
           referrerExpiresDate = computeStackedExpiryDate(refExisting, 7);
-          await setDoc(
+          batch.set(
             refUserDoc,
             {
               isPro: true,
+              proPaused: false,
               proPlanName: refExisting.proPlanName || "Referral Bonus PRO",
               proExpiresAt: Timestamp.fromDate(referrerExpiresDate),
               proUpdatedAt: serverTimestamp(),
@@ -703,6 +1148,34 @@ export default function AdminSubscriptionManager() {
         }
       }
 
+      batch.update(doc(db, "paymentRequests", req.id), {
+        status: "approved",
+        email: targetEmail || req.email || "",
+        durationDays: days,
+        amount: Number(req.amount) || 0,
+        approvedTargetUid: targetUid,
+        approvedTargetEmail: targetEmail || existingUser.email || "",
+        referralRewardedUid: referrerUser?.id || null,
+        approvedAt: serverTimestamp(),
+        proExpiresAt: Timestamp.fromDate(expiresDate),
+      });
+
+      if (req.trxId) {
+        batch.set(
+          doc(db, "usedTrxIds", String(req.trxId).trim().toUpperCase()),
+          {
+            uid: targetUid,
+            email: targetEmail || existingUser.email || "",
+            requestId: req.id,
+            status: "approved",
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
+
+      await batch.commit();
+
       if (req.couponCode) {
         try {
           await updateDoc(doc(db, "coupons", req.couponCode), {
@@ -710,15 +1183,6 @@ export default function AdminSubscriptionManager() {
           });
         } catch {}
       }
-
-      await updateDoc(doc(db, "paymentRequests", req.id), {
-        status: "approved",
-        approvedTargetUid: targetUid,
-        approvedTargetEmail: targetEmail || existingUser.email || "",
-        referralRewardedUid: referrerUser?.id || null,
-        approvedAt: serverTimestamp(),
-        proExpiresAt: Timestamp.fromDate(expiresDate),
-      });
 
       try {
         await logAdminAction(
@@ -836,9 +1300,22 @@ export default function AdminSubscriptionManager() {
   }, [requests]);
 
   const filteredRequests = useMemo(() => {
-    if (requestFilter === "all") return requests;
-    return requests.filter((r) => r.status === requestFilter);
-  }, [requests, requestFilter]);
+    const q = requestSearch.trim().toLowerCase();
+    return requests.filter((r) => {
+      if (requestFilter !== "all" && r.status !== requestFilter) return false;
+      if (requestMethodFilter !== "all" && String(r.method || "").toLowerCase() !== requestMethodFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        String(r.trxId || "").toLowerCase().includes(q) ||
+        String(r.email || "").toLowerCase().includes(q) ||
+        String(r.approvedTargetEmail || "").toLowerCase().includes(q) ||
+        String(r.senderNumber || "").toLowerCase().includes(q) ||
+        String(r.studentName || "").toLowerCase().includes(q)
+      );
+    });
+  }, [requests, requestFilter, requestSearch, requestMethodFilter]);
 
   const filteredUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase();
@@ -998,8 +1475,9 @@ export default function AdminSubscriptionManager() {
             badge: stats.pendingPayments,
             badgeTone: "amber",
           },
-          { id: "plans", label: "প্ল্যান ও বিকাশ/নগদ", icon: CreditCard },
+          { id: "plans", label: "প্ল্যান ও পেমেন্ট", icon: CreditCard },
           { id: "coupons", label: "কুপন ও PRO কোড", icon: Ticket },
+          { id: "diagnostics", label: "PRO ডায়াগনস্টিকস", icon: Wrench },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -1294,7 +1772,54 @@ export default function AdminSubscriptionManager() {
               <Crown className="w-4 h-4" />
               <span>PRO চালু করুন</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setShowBulkGrant((v) => !v)}
+              className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 shrink-0 cursor-pointer"
+            >
+              {showBulkGrant ? "বাল্ক বন্ধ" : "বাল্ক PRO"}
+            </button>
           </form>
+
+          {showBulkGrant && (
+            <form
+              onSubmit={handleBulkGrantSubmit}
+              className="bg-slate-900 border border-amber-500/30 rounded-2xl p-4 sm:p-5 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-black text-amber-300 flex items-center gap-1.5">
+                  <Users className="w-4 h-4" />
+                  বাল্ক PRO গ্র্যান্ট (একাধিক ইমেইল একসাথে)
+                </h3>
+                <select
+                  value={bulkGrantDays}
+                  onChange={(e) => setBulkGrantDays(Number(e.target.value))}
+                  className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white"
+                >
+                  <option value={7}>+৭ দিন</option>
+                  <option value={30}>+৩০ দিন</option>
+                  <option value={90}>+৯০ দিন</option>
+                  <option value={180}>+১৮০ দিন</option>
+                  <option value={365}>+৩৬৫ দিন</option>
+                  <option value={-1}>★ Lifetime PRO</option>
+                </select>
+              </div>
+              <textarea
+                rows={3}
+                value={bulkEmailsText}
+                onChange={(e) => setBulkEmailsText(e.target.value)}
+                placeholder="প্রতি লাইনে বা কমা দিয়ে ইমেইল লিখুন: student1@gmail.com, student2@gmail.com"
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-white"
+              />
+              <button
+                type="submit"
+                disabled={grantingUser}
+                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black cursor-pointer disabled:opacity-60"
+              >
+                {grantingUser ? "প্রসেসিং..." : "সবাইকে PRO চালু করুন"}
+              </button>
+            </form>
+          )}
 
           {/* Filter & Search Bar */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
@@ -1388,6 +1913,15 @@ export default function AdminSubscriptionManager() {
                           onClick={() => {
                             setManagingUser(u);
                             setCustomDaysInput(30);
+                            const expMs = parseTimestampMillis(u.proExpiresAt);
+                            setExactExpiryDate(
+                              expMs ? new Date(expMs).toISOString().split("T")[0] : ""
+                            );
+                            setCustomAiOverride(u.customAiDailyLimit ? String(u.customAiDailyLimit) : "");
+                            setCustomDoubtsOverride(
+                              u.customMonthlyDoubtsLimit ? String(u.customMonthlyDoubtsLimit) : ""
+                            );
+                            setAdminNoteInput(u.adminProNote || "");
                           }}
                           className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-400 text-xs font-black cursor-pointer"
                         >
@@ -1421,6 +1955,7 @@ export default function AdminSubscriptionManager() {
                 { id: "pending", label: `পেন্ডিং (${stats.pendingPayments})` },
                 { id: "approved", label: "অ্যাপ্রুভড" },
                 { id: "rejected", label: "রিজেক্টেড" },
+                { id: "refunded", label: "রিফান্ডেড" },
                 { id: "all", label: "সব" },
               ].map((f) => (
                 <button
@@ -1438,14 +1973,46 @@ export default function AdminSubscriptionManager() {
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={() => loadPaymentRequests(true)}
-              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingRequests ? "animate-spin" : ""}`} />
-              তালিকা রিফ্রেশ
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={requestSearch}
+                  onChange={(e) => setRequestSearch(e.target.value)}
+                  placeholder="TrxID, ইমেইল বা নম্বর..."
+                  className="pl-8 pr-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white w-44 sm:w-52"
+                />
+              </div>
+              <select
+                value={requestMethodFilter}
+                onChange={(e) => setRequestMethodFilter(e.target.value)}
+                className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200"
+              >
+                <option value="all">সব মাধ্যম</option>
+                <option value="bkash">bKash</option>
+                <option value="nagad">Nagad</option>
+                <option value="rocket">Rocket</option>
+                <option value="upay">Upay</option>
+                <option value="coupon">Coupon</option>
+              </select>
+              <button
+                type="button"
+                onClick={handleExportRevenueCsv}
+                className="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => loadPaymentRequests(true)}
+                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingRequests ? "animate-spin" : ""}`} />
+                রিফ্রেশ
+              </button>
+            </div>
           </div>
 
           {loadingRequests ? (
@@ -1531,31 +2098,147 @@ export default function AdminSubscriptionManager() {
                           রেফারেল: <strong className="font-mono">{req.referralCode}</strong> (+৭ দিন বোনাস)
                         </span>
                       )}
+                      {req.screenshotUrl && (
+                        <a
+                          href={req.screenshotUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-cyan-300 hover:underline font-bold"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          স্ক্রিনশট দেখুন
+                        </a>
+                      )}
                     </div>
+
+                    {/* Inline Edit Before Approve */}
+                    {editingReqId === req.id && (
+                      <div className="mt-2 p-3 rounded-xl bg-slate-900 border border-emerald-500/35 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+                        <input
+                          type="email"
+                          value={editReqDraft.email}
+                          onChange={(e) => setEditReqDraft((d) => ({ ...d, email: e.target.value }))}
+                          placeholder="টার্গেট ইমেইল"
+                          className="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono"
+                        />
+                        <input
+                          type="number"
+                          min={1}
+                          value={editReqDraft.durationDays}
+                          onChange={(e) =>
+                            setEditReqDraft((d) => ({ ...d, durationDays: Number(e.target.value) || 30 }))
+                          }
+                          placeholder="দিন"
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono"
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          value={editReqDraft.amount}
+                          onChange={(e) =>
+                            setEditReqDraft((d) => ({ ...d, amount: Number(e.target.value) || 0 }))
+                          }
+                          placeholder="টাকা"
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono"
+                        />
+                      </div>
+                    )}
                   </div>
 
-                  {req.status === "pending" && (
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        disabled={processingId === req.id}
-                        onClick={() => handleApproveRequest(req)}
-                        className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white preserve-white text-xs font-black flex items-center gap-1.5 transition disabled:opacity-60 cursor-pointer"
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {req.senderNumber && /^01\d{9}$/.test(String(req.senderNumber).replace(/\D/g, "")) && (
+                      <a
+                        href={`https://wa.me/88${String(req.senderNumber).replace(/\D/g, "")}?text=${encodeURIComponent(
+                          req.status === "approved"
+                            ? `আসসালামু আলাইকুম! আপনার ChemChamp PRO (${req.planName}) অ্যাপ্রুভ ও চালু হয়েছে (${req.approvedTargetEmail || req.email})। শুভ প্রস্তুতি!`
+                            : `আসসালামু আলাইকুম, আপনার ChemChamp PRO পেমেন্ট (TrxID: ${req.trxId}) সম্পর্কে যোগাযোগ করছি।`
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="WhatsApp মেসেজ পাঠান"
+                        className="p-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 transition"
                       >
-                        <CheckCircle2 className="w-4 h-4" />
-                        Approve PRO
-                      </button>
-                      <button
-                        type="button"
-                        disabled={processingId === req.id}
-                        onClick={() => handleRejectRequest(req)}
-                        className="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60 cursor-pointer"
-                      >
-                        <XCircle className="w-4 h-4" />
-                        Reject
-                      </button>
-                    </div>
-                  )}
+                        <MessageCircle className="w-4 h-4" />
+                      </a>
+                    )}
+
+                    {req.status === "pending" && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingReqId === req.id) {
+                              setEditingReqId("");
+                            } else {
+                              setEditingReqId(req.id);
+                              setEditReqDraft({
+                                email: req.email || "",
+                                durationDays: Number(req.durationDays) || 30,
+                                amount: Number(req.amount) || 0,
+                              });
+                            }
+                          }}
+                          className="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                          title="অ্যাপ্রুভের আগে ইমেইল/দিন এডিট করুন"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          {editingReqId === req.id ? "বাতিল" : "এডিট"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={processingId === req.id}
+                          onClick={() => {
+                            const reqToApprove =
+                              editingReqId === req.id
+                                ? {
+                                    ...req,
+                                    email: editReqDraft.email.trim().toLowerCase(),
+                                    durationDays: editReqDraft.durationDays,
+                                    amount: editReqDraft.amount,
+                                  }
+                                : req;
+                            setEditingReqId("");
+                            handleApproveRequest(reqToApprove);
+                          }}
+                          className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white preserve-white text-xs font-black flex items-center gap-1.5 transition disabled:opacity-60 cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          Approve PRO
+                        </button>
+                        <button
+                          type="button"
+                          disabled={processingId === req.id}
+                          onClick={() => handleRejectRequest(req)}
+                          className="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60 cursor-pointer"
+                        >
+                          <XCircle className="w-4 h-4" />
+                          Reject
+                        </button>
+                      </>
+                    )}
+
+                    {req.status === "approved" && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={processingId === req.id}
+                          onClick={() => handleRevokeApprovedRequest(req, false)}
+                          className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          Undo
+                        </button>
+                        <button
+                          type="button"
+                          disabled={processingId === req.id}
+                          onClick={() => handleRevokeApprovedRequest(req, true)}
+                          className="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-[11px] font-bold cursor-pointer"
+                        >
+                          Refund
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -1567,8 +2250,8 @@ export default function AdminSubscriptionManager() {
       {activeTab === "plans" && (
         <div className="space-y-5">
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-            <h2 className="text-sm font-black text-white">বিকাশ ও নগদ পেমেন্ট সেটিংস</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <h2 className="text-sm font-black text-white">পেমেন্ট মাধ্যম (bKash / Nagad / Rocket / Upay)</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
               <div>
                 <label className="block text-[11px] font-bold text-slate-400 mb-1">
                   বিকাশ নম্বর (bKash)
@@ -1593,6 +2276,30 @@ export default function AdminSubscriptionManager() {
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                  রকেট নম্বর (Rocket — খালি রাখলে হাইড)
+                </label>
+                <input
+                  type="text"
+                  placeholder="017XXXXXXXX"
+                  value={config.paymentMethods?.rocketNumber || ""}
+                  onChange={(e) => updatePaymentField("rocketNumber", e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                  উপায় নম্বর (Upay — খালি রাখলে হাইড)
+                </label>
+                <input
+                  type="text"
+                  placeholder="017XXXXXXXX"
+                  value={config.paymentMethods?.upayNumber || ""}
+                  onChange={(e) => updatePaymentField("upayNumber", e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-400 mb-1">
                   সাপোর্ট WhatsApp নম্বর
                 </label>
                 <input
@@ -1601,6 +2308,17 @@ export default function AdminSubscriptionManager() {
                   onChange={(e) => updatePaymentField("supportWhatsapp", e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-white"
                 />
+              </div>
+              <div className="flex items-end pb-1.5">
+                <label className="flex items-center gap-2 text-xs font-bold text-cyan-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(config.paymentMethods?.requireScreenshot)}
+                    onChange={(e) => updatePaymentField("requireScreenshot", e.target.checked)}
+                    className="accent-cyan-500"
+                  />
+                  পেমেন্ট স্ক্রিনশট বাধ্যতামূলক করুন
+                </label>
               </div>
             </div>
             <div>
@@ -1616,6 +2334,52 @@ export default function AdminSubscriptionManager() {
             </div>
           </div>
 
+          {/* Flash Sale Banner Config */}
+          <div className="bg-slate-900 border border-amber-500/25 rounded-2xl p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-black text-amber-300 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4" />
+                ফ্ল্যাশ সেল / স্পেশাল অফার ব্যানার
+              </h2>
+              <label className="flex items-center gap-2 text-xs font-bold text-slate-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(config.flashSale?.enabled)}
+                  onChange={(e) => updateFlashSaleField("enabled", e.target.checked)}
+                  className="accent-amber-500"
+                />
+                চালু রাখুন
+              </label>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input
+                type="text"
+                placeholder="অফার টেক্সট..."
+                value={config.flashSale?.label || ""}
+                onChange={(e) => updateFlashSaleField("label", e.target.value)}
+                className="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+              />
+              <input
+                type="date"
+                value={config.flashSale?.endsAt || ""}
+                onChange={(e) => updateFlashSaleField("endsAt", e.target.value)}
+                className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-black text-white">PRO সাবস্ক্রিপশন প্ল্যানসমূহ</h2>
+            <button
+              type="button"
+              onClick={handleAddPlan}
+              className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-black flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              নতুন প্ল্যান যোগ করুন
+            </button>
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {(config.plans || DEFAULT_SUBSCRIPTION_CONFIG.plans).map((plan, idx) => (
               <div
@@ -1626,15 +2390,25 @@ export default function AdminSubscriptionManager() {
                   <span className="text-[11px] font-mono uppercase text-slate-400">
                     Plan ID: {plan.id}
                   </span>
-                  <label className="flex items-center gap-1.5 text-xs font-bold text-slate-300 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={plan.enabled !== false}
-                      onChange={(e) => updatePlanField(idx, "enabled", e.target.checked)}
-                      className="accent-emerald-500"
-                    />
-                    সক্রিয়
-                  </label>
+                  <div className="flex items-center gap-2">
+                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={plan.enabled !== false}
+                        onChange={(e) => updatePlanField(idx, "enabled", e.target.checked)}
+                        className="accent-emerald-500"
+                      />
+                      সক্রিয়
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => handleDeletePlan(idx)}
+                      className="p-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 cursor-pointer"
+                      title="প্ল্যান ডিলিট"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
 
                 <div>
@@ -1706,6 +2480,24 @@ export default function AdminSubscriptionManager() {
                   </div>
                 </div>
 
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                    ফিচার হাইলাইটস (প্রতি লাইনে একটি)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={(plan.highlights || []).join("\n")}
+                    onChange={(e) =>
+                      updatePlanField(
+                        idx,
+                        "highlights",
+                        e.target.value.split("\n").map((s) => s.trim()).filter(Boolean)
+                      )
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-[11px] text-slate-200"
+                  />
+                </div>
+
                 <label className="flex items-center gap-2 text-xs font-bold text-amber-400 pt-1 cursor-pointer">
                   <input
                     type="checkbox"
@@ -1726,6 +2518,124 @@ export default function AdminSubscriptionManager() {
         <Suspense fallback={<SkeletonList count={4} />}>
           <AdminCouponManager />
         </Suspense>
+      )}
+
+      {/* TAB 6: PRO DIAGNOSTICS & 1-CLICK FIX */}
+      {activeTab === "diagnostics" && (
+        <div className="space-y-4">
+          <form
+            onSubmit={handleRunDiagnostics}
+            className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row gap-3 items-end"
+          >
+            <div className="flex-1 w-full">
+              <label className="block text-xs font-black text-white mb-1.5 flex items-center gap-1.5">
+                <Wrench className="w-4 h-4 text-cyan-400" />
+                যেকোনো ইউজারের ইমেইল দিয়ে PRO স্ট্যাটাস ও ডুপ্লিকেট ডক চেক করুন
+              </label>
+              <input
+                type="email"
+                required
+                placeholder="student@gmail.com"
+                value={diagEmail}
+                onChange={(e) => setDiagEmail(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-white"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={diagLoading}
+              className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-60 shrink-0"
+            >
+              {diagLoading ? "চেক হচ্ছে..." : "ডায়াগনস্টিক চালান"}
+            </button>
+          </form>
+
+          {diagResult && (
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                <div>
+                  <p className="font-black text-white font-mono">{diagResult.email}</p>
+                  <p className="text-slate-400 mt-0.5">
+                    Firestore ইউজার ডক: <strong className="text-white">{diagResult.users.length}টি</strong> • পেমেন্ট রিকোয়েস্ট:{" "}
+                    <strong className="text-white">{diagResult.requests.length}টি</strong>
+                  </p>
+                </div>
+                {diagResult.users.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={diagFixing}
+                      onClick={() => handleDiagSyncPro(null)}
+                      className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-60"
+                    >
+                      ১-ক্লিক Sync & Fix PRO (সব ডকে)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={diagFixing}
+                      onClick={() => handleDiagSyncPro(30)}
+                      className="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-bold text-xs cursor-pointer disabled:opacity-60"
+                    >
+                      +৩০ দিন ফোর্স PRO
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {diagResult.users.length > 1 && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-amber-200 font-bold">
+                  ⚠️ এই ইমেইলে {diagResult.users.length}টি আলাদা Firestore ইউজার ডক পাওয়া গেছে! "১-ক্লিক Sync & Fix PRO" চাপলে সব ডকেই PRO সিঙ্ক হয়ে যাবে।
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <p className="font-black text-slate-300">ইউজার ডকুমেন্টস:</p>
+                {diagResult.users.length === 0 ? (
+                  <p className="text-rose-400">এই ইমেইলে কোনো users ডক পাওয়া যায়নি।</p>
+                ) : (
+                  diagResult.users.map((u) => {
+                    const meta = getUserProBadgeMeta(u);
+                    return (
+                      <div
+                        key={u.id}
+                        className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-2 font-mono"
+                      >
+                        <div className="space-y-0.5">
+                          <div className="text-white font-bold">UID: {u.id}</div>
+                          <div className="text-slate-400">
+                            isPro: {String(Boolean(u.isPro))} | proPaused: {String(Boolean(u.proPaused))} | মেয়াদ:{" "}
+                            {formatDateBn(u.proExpiresAt)}
+                          </div>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full bg-slate-800 text-emerald-300 font-black">
+                          {meta.label}
+                        </span>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {diagResult.requests.length > 0 && (
+                <div className="space-y-2">
+                  <p className="font-black text-slate-300">পেমেন্ট রিকোয়েস্টসমূহ:</p>
+                  {diagResult.requests.map((r) => (
+                    <div
+                      key={r.id}
+                      className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]"
+                    >
+                      <span>
+                        TrxID: <strong className="text-cyan-400">{r.trxId}</strong> | {r.planName} | ৳{r.amount} |
+                        TargetUID: {r.approvedTargetUid || r.targetUid || r.uid}
+                      </span>
+                      <span className="uppercase font-black text-amber-300">{r.status}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       {/* PRO User Grant / Extend Modal */}
@@ -1797,22 +2707,91 @@ export default function AdminSubscriptionManager() {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800">
+            {/* Custom Overrides: Exact Expiry, AI/Doubt Quota, Admin Note */}
+            <div className="space-y-2.5 pt-2 border-t border-slate-800 text-xs">
+              <p className="text-[11px] font-black text-cyan-300">কাস্টম ওভাররাইড (VIP / Exception)</p>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[10px] text-slate-400 mb-1">নির্দিষ্ট মেয়াদের তারিখ</label>
+                  <input
+                    type="date"
+                    value={exactExpiryDate}
+                    onChange={(e) => setExactExpiryDate(e.target.value)}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-slate-400 mb-1">কাস্টম AI লিমিট/দিন</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    placeholder="ডিফল্ট"
+                    value={customAiOverride}
+                    onChange={(e) => setCustomAiOverride(e.target.value)}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[10px] text-slate-400 mb-1">কাস্টম ডাউট লিমিট/মাস</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={200}
+                    placeholder="ডিফল্ট"
+                    value={customDoubtsOverride}
+                    onChange={(e) => setCustomDoubtsOverride(e.target.value)}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-slate-400 mb-1">অ্যাডমিন নোট</label>
+                  <input
+                    type="text"
+                    placeholder="যেমন: স্কলারশিপ"
+                    value={adminNoteInput}
+                    onChange={(e) => setAdminNoteInput(e.target.value)}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white"
+                  />
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={grantingUser}
+                onClick={() => handleSaveUserOverrides(managingUser)}
+                className="w-full py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-300 font-black cursor-pointer"
+              >
+                কাস্টম ওভাররাইড সেভ করুন
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800">
               <button
                 type="button"
                 disabled={grantingUser}
                 onClick={() => handleSetUserPro(managingUser, -1)}
-                className="py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-400 text-xs font-black cursor-pointer"
+                className="py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-400 text-[11px] font-black cursor-pointer"
               >
-                ★ Lifetime PRO
+                ★ Lifetime
+              </button>
+              <button
+                type="button"
+                disabled={grantingUser}
+                onClick={() => handleTogglePauseUserPro(managingUser)}
+                className="py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/35 text-purple-300 text-[11px] font-black flex items-center justify-center gap-1 cursor-pointer"
+              >
+                {managingUser.proPaused ? <PlayCircle className="w-3.5 h-3.5" /> : <PauseCircle className="w-3.5 h-3.5" />}
+                {managingUser.proPaused ? "Resume" : "Pause"}
               </button>
               <button
                 type="button"
                 disabled={grantingUser}
                 onClick={() => handleSetUserPro(managingUser, 0)}
-                className="py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-400 text-xs font-black cursor-pointer"
+                className="py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-400 text-[11px] font-black cursor-pointer"
               >
-                × PRO বাতিল
+                × বাতিল
               </button>
             </div>
           </div>
