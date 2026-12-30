@@ -282,7 +282,8 @@ export const AuthProvider = ({ children }) => {
       const authEmail = (currentUser?.email || "").trim().toLowerCase();
       return {
         ...data,
-        uid: data.uid || currentUser.uid,
+        uid: currentUser.uid,
+        role: String(data.role || "student").trim().toLowerCase(),
         email: (data.email || authEmail || "").trim().toLowerCase(),
         streakCount: data.streakCount || data.gamification?.streakCount || 1,
         gamification: {
