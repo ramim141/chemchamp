@@ -156,7 +156,7 @@ const AppLayout = () => {
 
           {/* If route is an auxiliary page under AppLayout, render via Outlet */}
           {!isMainTab && (
-            <div className="w-full flex-1 flex flex-col animate-tab-switch">
+            <div key={currentPath} className="w-full flex-1 flex flex-col animate-tab-switch">
               <Suspense fallback={<RouteLoader />}>
                 <Outlet />
               </Suspense>

@@ -37,8 +37,8 @@ export default function Login() {
 
   // অটো-রিডাইরেকশন লজিক (PRO প্ল্যান সিলেক্ট করে এলে সরাসরি /pricing-এ নিয়ে যাবে)
   useEffect(() => {
-    if (user && profile) {
-      if (["admin", "super_admin"].includes(profile.role)) {
+    if (user && profile && profile.uid === user.uid) {
+      if (["admin", "super_admin", "moderator"].includes(profile.role)) {
         navigate("/admin", { replace: true });
       } else if (!profile.onboardingCompleted) {
         navigate("/onboarding", { replace: true });

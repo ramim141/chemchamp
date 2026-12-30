@@ -103,6 +103,7 @@ export const AuthProvider = ({ children }) => {
 
   const [user, setUser] = useState(auth.currentUser || null);
   const [loading, setLoading] = useState(true);
+  const [profileLoading, setProfileLoading] = useState(false);
 
   const pendingUpdatesRef = useRef({});
   const flushTimerRef = useRef(null);
@@ -318,6 +319,9 @@ export const AuthProvider = ({ children }) => {
 
       if (currentUser) {
         setUser(currentUser);
+        setProfileLoading(true);
+        // Clear any stale cached profile belonging to a different user so AdminRoute never sees wrong role
+        setProfile((prev) => (prev && prev.uid === currentUser.uid ? prev : null));
         const todayStr = new Date().toISOString().split("T")[0];
         const userDocRef = doc(db, "users", currentUser.uid);
         let initializedMissingDoc = false;
@@ -337,9 +341,35 @@ export const AuthProvider = ({ children }) => {
               if (authEmail && data.email !== authEmail) {
                 setDoc(userDocRef, { email: authEmail }, { merge: true }).catch(() => {});
               }
+              setProfileLoading(false);
               setLoading(false);
-            } else if (!initializedMissingDoc) {
+            } else {
+              // NEVER create a student profile from a local cache miss — wait for server confirmation!
+              if (docSnap.metadata?.fromCache) {
+                return;
+              }
+              if (initializedMissingDoc) return;
               initializedMissingDoc = true;
+
+              // Double-check server before creating initial profile so an existing admin role is NEVER overwritten
+              try {
+                const verifySnap = await getDocFromServer(userDocRef);
+                if (!isMounted) return;
+                if (verifySnap.exists()) {
+                  updateProfileState(normalizeProfileDoc(verifySnap.data(), currentUser, todayStr));
+                  setProfileLoading(false);
+                  setLoading(false);
+                  return;
+                }
+              } catch {
+                // If offline/server unreachable, do NOT overwrite with student role
+                if (isMounted) {
+                  setProfileLoading(false);
+                  setLoading(false);
+                }
+                return;
+              }
+
               const initialProfile = {
                 uid: currentUser.uid,
                 name: currentUser.displayName || "কেমিস্ট্রি শিক্ষার্থী",
@@ -370,13 +400,16 @@ export const AuthProvider = ({ children }) => {
                 lastActiveDate: todayStr,
               };
               try {
-                await setDoc(userDocRef, initialProfile, { merge: true });
+                await setDoc(userDocRef, initialProfile);
                 if (isMounted) updateProfileState(initialProfile);
               } catch (writeErr) {
                 console.warn("Initial profile write error:", writeErr);
                 if (isMounted) updateProfileState(initialProfile);
               } finally {
-                if (isMounted) setLoading(false);
+                if (isMounted) {
+                  setProfileLoading(false);
+                  setLoading(false);
+                }
               }
             }
           },
@@ -386,6 +419,7 @@ export const AuthProvider = ({ children }) => {
               const snap = await getDocFromServer(userDocRef).catch(() => getDoc(userDocRef));
               if (isMounted && snap.exists()) {
                 updateProfileState(normalizeProfileDoc(snap.data(), currentUser, todayStr));
+                setProfileLoading(false);
                 setLoading(false);
                 return;
               }
@@ -409,6 +443,7 @@ export const AuthProvider = ({ children }) => {
             };
             if (isMounted) {
               updateProfileState(fallback);
+              setProfileLoading(false);
               setLoading(false);
             }
           }
@@ -419,6 +454,7 @@ export const AuthProvider = ({ children }) => {
           .then((serverSnap) => {
             if (isMounted && serverSnap.exists()) {
               updateProfileState(normalizeProfileDoc(serverSnap.data(), currentUser, todayStr));
+              setProfileLoading(false);
               setLoading(false);
             }
           })
@@ -426,6 +462,7 @@ export const AuthProvider = ({ children }) => {
       } else {
         setUser(null);
         setProfile(null);
+        setProfileLoading(false);
         localStorage.removeItem(CACHE_KEY);
         setLoading(false);
       }
@@ -568,6 +605,7 @@ export const AuthProvider = ({ children }) => {
       profile,
       isAdmin,
       loading,
+      profileLoading,
       setProfile: updateProfileState,
       syncUserProfile,
       loginWithGoogle,
@@ -577,7 +615,7 @@ export const AuthProvider = ({ children }) => {
       logout,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [user, profile, isAdmin, loading]
+    [user, profile, isAdmin, loading, profileLoading]
   );
 
   return (

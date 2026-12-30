@@ -6,10 +6,10 @@ import { useSiteSettings } from "../../services/siteSettingsService";
 import { AppInitialSkeleton } from "./SkeletonLoader";
 
 export const ProtectedRoute = () => {
-  const { user, profile, loading, logout } = useAuth();
+  const { user, profile, loading, profileLoading, logout } = useAuth();
   const siteSettings = useSiteSettings();
 
-  if (loading) {
+  if (loading || (user && (profileLoading || !profile || profile.uid !== user.uid))) {
     return <AppInitialSkeleton />;
   }
 
@@ -84,9 +84,9 @@ export const ProtectedRoute = () => {
 };
 
 export const AdminRoute = () => {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, profileLoading } = useAuth();
 
-  if (loading) {
+  if (loading || (user && (profileLoading || !profile || profile.uid !== user.uid))) {
     return <AppInitialSkeleton />;
   }
 

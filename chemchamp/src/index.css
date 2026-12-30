@@ -176,6 +176,32 @@ html.theme-switching *::after {
     /* overflow-x: clip ensures horizontal safety without breaking position: sticky */
     overflow-x: clip;
   }
+
+  /* Global silky tactile transitions on all interactive elements (Student + Landing + Admin) */
+  button,
+  a,
+  [role="button"] {
+    transition:
+      background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 160ms ease,
+      border-color 180ms ease,
+      box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 160ms ease;
+  }
+
+  button:not(:disabled):not(.no-press-scale):active {
+    transform: scale(0.975);
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    transition:
+      border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 180ms ease,
+      box-shadow 180ms ease;
+  }
 }
 
 /* ============================================================================
@@ -584,6 +610,127 @@ html[data-theme="light"] .landing-card:hover {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ============================================================================
+   GLOBAL SILKY MOTION SYSTEM (60fps GPU-composited tab, modal, dropdown & sheet motion)
+   Releases transform on finish so position: fixed children are never trapped.
+   ============================================================================ */
+@keyframes ccTabSwitch {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-tab-switch {
+  animation: ccTabSwitch 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes ccEnter {
+  from {
+    opacity: var(--cc-enter-opacity, 0);
+    transform: translate3d(var(--cc-enter-x, 0px), var(--cc-enter-y, 0px), 0)
+      scale(var(--cc-enter-scale, 1));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-in {
+  --cc-enter-opacity: 1;
+  --cc-enter-scale: 1;
+  --cc-enter-x: 0px;
+  --cc-enter-y: 0px;
+  --cc-enter-duration: 210ms;
+  animation: ccEnter var(--cc-enter-duration) cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.fade-in {
+  --cc-enter-opacity: 0;
+}
+
+.zoom-in-95 {
+  --cc-enter-scale: 0.96;
+  --cc-enter-y: 4px;
+}
+
+.zoom-in-90 {
+  --cc-enter-scale: 0.92;
+  --cc-enter-y: 6px;
+}
+
+.slide-in-from-top-1 {
+  --cc-enter-y: -6px;
+}
+
+.slide-in-from-top-2 {
+  --cc-enter-y: -10px;
+}
+
+.slide-in-from-bottom-2 {
+  --cc-enter-y: 10px;
+}
+
+.slide-in-from-bottom-4 {
+  --cc-enter-y: 18px;
+}
+
+.slide-in-from-left-2 {
+  --cc-enter-x: -12px;
+}
+
+.slide-in-from-right-2 {
+  --cc-enter-x: 12px;
+}
+
+.animate-in.duration-150 {
+  --cc-enter-duration: 170ms;
+}
+
+.animate-in.duration-200 {
+  --cc-enter-duration: 220ms;
+}
+
+.animate-in.duration-300 {
+  --cc-enter-duration: 300ms;
+}
+
+/* Auto-smooth modal backdrops & centered dialog panels across all pages */
+@keyframes ccBackdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ccModalPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.fixed.inset-0.backdrop-blur-sm,
+.fixed.inset-0.backdrop-blur-md {
+  animation: ccBackdropFade 190ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.fixed.inset-0.backdrop-blur-sm > div:not(.animate-sheet-up),
+.fixed.inset-0.backdrop-blur-md > div:not(.animate-sheet-up) {
+  animation: ccModalPop 230ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* ============================================================================
