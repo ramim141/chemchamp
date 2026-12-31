@@ -56,25 +56,169 @@ async function fetchWithTimeout(url, options, timeoutMs = PROVIDER_TIMEOUT_MS) {
   }
 }
 
-async function verifyFirebaseToken(idToken, env) {
-  const firebaseApiKey = env.FIREBASE_API_KEY || env.VITE_FIREBASE_API_KEY;
-  if (!firebaseApiKey) return { verified: false, misconfigured: true, uid: null };
+const FIREBASE_JWKS_URL =
+  "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+const DEFAULT_FIREBASE_PROJECT_ID = "chemchamp-8a217";
+let jwksCache = { keys: null, expiresAt: 0 };
+
+function base64UrlToUint8Array(base64Url) {
+  const normalized = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function decodeJwtJsonPart(part) {
+  const bytes = base64UrlToUint8Array(part);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+async function getFirebaseJwks() {
+  const now = Date.now();
+  if (jwksCache.keys && now < jwksCache.expiresAt) {
+    return jwksCache.keys;
+  }
+  const resp = await fetchWithTimeout(FIREBASE_JWKS_URL, { method: "GET" }, 10000);
+  if (!resp.ok) {
+    throw new Error(`JWKS fetch failed: HTTP ${resp.status}`);
+  }
+  const data = await resp.json();
+  if (!Array.isArray(data?.keys) || data.keys.length === 0) {
+    throw new Error("JWKS payload missing keys");
+  }
+  const cacheControl = resp.headers.get("cache-control") || "";
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const maxAgeSec = maxAgeMatch ? Math.max(60, Math.min(Number(maxAgeMatch[1]), 86400)) : 3600;
+  jwksCache = { keys: data.keys, expiresAt: now + maxAgeSec * 1000 };
+  return data.keys;
+}
+
+async function verifyFirebaseJwt(idToken, projectId) {
+  const parts = String(idToken || "").split(".");
+  if (parts.length !== 3) return { verified: false, invalid: true, uid: null };
+
+  const [headerB64, payloadB64, sigB64] = parts;
+  let header;
+  let payload;
   try {
+    header = decodeJwtJsonPart(headerB64);
+    payload = decodeJwtJsonPart(payloadB64);
+  } catch {
+    return { verified: false, invalid: true, uid: null };
+  }
+
+  if (header?.alg !== "RS256" || typeof header?.kid !== "string" || !header.kid) {
+    return { verified: false, invalid: true, uid: null };
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const expectedIss = `https://securetoken.google.com/${projectId}`;
+  if (
+    payload?.aud !== projectId ||
+    payload?.iss !== expectedIss ||
+    typeof payload?.sub !== "string" ||
+    !payload.sub.trim() ||
+    payload.sub.length > 128 ||
+    typeof payload?.exp !== "number" ||
+    payload.exp <= nowSec ||
+    typeof payload?.iat !== "number" ||
+    payload.iat > nowSec + 300
+  ) {
+    return { verified: false, invalid: true, uid: null };
+  }
+
+  const keys = await getFirebaseJwks();
+  const jwk = keys.find((k) => k.kid === header.kid);
+  if (!jwk) {
+    // Key rotation: invalidate cache once and retry
+    jwksCache = { keys: null, expiresAt: 0 };
+    const refreshedKeys = await getFirebaseJwks();
+    const refreshedJwk = refreshedKeys.find((k) => k.kid === header.kid);
+    if (!refreshedJwk) return { verified: false, invalid: true, uid: null };
+    const cryptoKey = await crypto.subtle.importKey(
+      "jwk",
+      refreshedJwk,
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+    const ok = await crypto.subtle.verify(
+      "RSASSA-PKCS1-v1_5",
+      cryptoKey,
+      base64UrlToUint8Array(sigB64),
+      new TextEncoder().encode(`${headerB64}.${payloadB64}`)
+    );
+    if (!ok) return { verified: false, invalid: true, uid: null };
+    return { verified: true, uid: payload.sub, email: payload.email || "" };
+  }
+
+  const cryptoKey = await crypto.subtle.importKey(
+    "jwk",
+    jwk,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+  const ok = await crypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5",
+    cryptoKey,
+    base64UrlToUint8Array(sigB64),
+    new TextEncoder().encode(`${headerB64}.${payloadB64}`)
+  );
+  if (!ok) return { verified: false, invalid: true, uid: null };
+  return { verified: true, uid: payload.sub, email: payload.email || "" };
+}
+
+async function verifyFirebaseToken(idToken, env) {
+  const projectId = String(
+    env.FIREBASE_PROJECT_ID || env.VITE_FIREBASE_PROJECT_ID || DEFAULT_FIREBASE_PROJECT_ID
+  ).trim();
+
+  if (projectId) {
+    try {
+      const jwtResult = await verifyFirebaseJwt(idToken, projectId);
+      if (jwtResult.verified) return jwtResult;
+    } catch (err) {
+      console.error("Firebase JWT verification error:", err?.message || err);
+    }
+  }
+
+  const firebaseApiKey = String(env.FIREBASE_API_KEY || env.VITE_FIREBASE_API_KEY || "").trim();
+  if (!firebaseApiKey) {
+    return projectId
+      ? { verified: false, invalid: true, uid: null }
+      : { verified: false, misconfigured: true, uid: null };
+  }
+
+  try {
+    const referer = String(env.VITE_SITE_URL || "https://chemchamp.com").trim();
     const resp = await fetchWithTimeout(
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Referer: referer,
+        },
         body: JSON.stringify({ idToken }),
       },
       10000
     );
-    if (!resp.ok) return { verified: false, invalid: true, uid: null };
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => "");
+      console.error(`Firebase accounts:lookup failed HTTP ${resp.status}:`, errText.slice(0, 300));
+      return { verified: false, invalid: true, uid: null };
+    }
     const data = await resp.json();
     const account = data?.users?.[0];
     if (!account?.localId) return { verified: false, invalid: true, uid: null };
     return { verified: true, uid: account.localId, email: account.email || "" };
-  } catch {
+  } catch (err) {
+    console.error("Firebase accounts:lookup exception:", err?.message || err);
     return { verified: false, invalid: true, uid: null };
   }
 }
