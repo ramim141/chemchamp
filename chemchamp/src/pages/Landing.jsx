@@ -9,6 +9,7 @@ import { landingConfigService } from "../services/landingConfigService";
 import { LandingSectionSkeleton } from "../components/common/SkeletonLoader";
 
 // Below-the-fold sections lazy-loaded so Hero paints instantly without waiting for KaTeX (259 kB)
+const NewFeaturesShowcaseSection = lazy(() => import("../components/landing/NewFeaturesShowcaseSection"));
 const ProductShowcaseSection = lazy(() => import("../components/landing/ProductShowcaseSection"));
 const InteractiveDemoSection = lazy(() => import("../components/landing/InteractiveDemoSection"));
 const AiTutorShowcaseSection = lazy(() => import("../components/landing/AiTutorShowcaseSection"));
@@ -61,7 +62,14 @@ export default function Landing() {
         <HeroSection />
 
         <Suspense fallback={<LandingSectionSkeleton />}>
-          {/* 0. ৩ ধাপের ডেইলি স্টাডি লুপ ও লাইভ প্রোডাক্ট প্রিভিউ */}
+          {/* 0. নতুন ফ্ল্যাগশিপ ফিচার শোকেস (3D অ্যানিমেশন, কাস্টম PDF, ৩০ সেকেন্ড রিভিশন) */}
+          <div className="cv-auto">
+            <ScrollReveal delay={0.04}>
+              <NewFeaturesShowcaseSection onStartClick={handleRegisterAction} user={user} />
+            </ScrollReveal>
+          </div>
+
+          {/* 0.25. ৩ ধাপের ডেইলি স্টাডি লুপ ও লাইভ প্রোডাক্ট প্রিভিউ */}
           <div className="cv-auto">
             <ScrollReveal delay={0.05}>
               <ProductShowcaseSection />

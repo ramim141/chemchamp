@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, lazy, Suspense } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "../../context/AuthContext";
@@ -21,9 +21,12 @@ import {
   Layers,
   WifiOff,
   Award,
+  Box,
 } from "lucide-react";
 import KaTeXMath from "../common/KaTeXMath";
 import { fireConfetti as confetti } from "../../utils/confetti";
+
+const HeroLive3DPreview = lazy(() => import("./HeroLive3DPreview"));
 
 // Interactive Demo Reactions for the Hero Sandbox
 const HERO_REACTIONS = [
@@ -68,6 +71,7 @@ const HERO_QUIZ = {
 
 const SANDBOX_TABS = [
   { id: "textbook", label: "দাগানো বই", icon: BookOpen },
+  { id: "lab3d", label: "3D ল্যাব", icon: Box, isNew: true },
   { id: "flipcard", label: "ফ্লিপকার্ড", icon: FlaskConical },
   { id: "mcq", label: "লাইভ MCQ", icon: Target },
 ];
@@ -145,13 +149,19 @@ export default function HeroSection() {
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-6 text-center lg:text-left"
           >
-            {/* Top Target Eyebrow Tag */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800/80 shadow-sm mb-5 max-w-full">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-              <span className="text-[11px] sm:text-xs font-semibold text-slate-300 truncate">
-                NCTB ২০২৬ • HSC ও এডমিশন (BUET / DMC / DU)
+            {/* Top New Update Announcement Pill */}
+            <a
+              href="#whats-new"
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800/90 border border-cyan-500/35 shadow-sm mb-5 max-w-full transition-colors group"
+            >
+              <span className="px-1.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black shrink-0">
+                নতুন
               </span>
-            </div>
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-200 truncate">
+                নোটের মাঝে লাইভ 3D অ্যানিমেশন + কাস্টমাইজড PRO PDF নোট
+              </span>
+              <ChevronRight className="w-3.5 h-3.5 text-cyan-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+            </a>
 
             {/* Main Headline (Authentic, Product-Focused) */}
             <h1 className="text-3xl sm:text-5xl lg:text-[3.15rem] font-black text-slate-50 tracking-tight leading-[1.16] mb-5">
@@ -225,7 +235,7 @@ export default function HeroSection() {
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/70" />
                   </div>
                   <span className="text-[11px] font-mono text-slate-400 ml-1 truncate">
-                    chemchamp.com / {activeTab === "textbook" ? "study-hub" : activeTab === "flipcard" ? "vault" : "exam-room"}
+                    chemchamp.com / {activeTab === "textbook" ? "study-hub" : activeTab === "lab3d" ? "3d-lab" : activeTab === "flipcard" ? "vault" : "exam-room"}
                   </span>
                 </div>
                 <span className="text-[10.5px] font-bold text-emerald-400 flex items-center gap-1.5 shrink-0">
@@ -235,7 +245,7 @@ export default function HeroSection() {
               </div>
 
               {/* Clean Tab Navigation Bar (App Native Style) */}
-              <div className="grid grid-cols-3 border-b border-slate-800 bg-slate-950/40">
+              <div className="grid grid-cols-4 border-b border-slate-800 bg-slate-950/40">
                 {SANDBOX_TABS.map((tab) => {
                   const Icon = tab.icon;
                   const isActive = activeTab === tab.id;
@@ -244,14 +254,17 @@ export default function HeroSection() {
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id)}
-                      className={`relative py-2.5 px-2 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                      className={`relative py-2.5 px-1.5 text-[10.5px] sm:text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
                         isActive
                           ? "text-emerald-400 bg-slate-900"
                           : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/50"
                       }`}
                     >
-                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <Icon className={`w-3.5 h-3.5 shrink-0 ${tab.isNew ? "text-cyan-400" : ""}`} />
                       <span>{tab.label}</span>
+                      {tab.isNew && !isActive && (
+                        <span className="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
+                      )}
                       {isActive && (
                         <motion.span
                           layoutId="hero-app-tab-indicator"
@@ -322,6 +335,27 @@ export default function HeroSection() {
                           </span>
                         </p>
                       </div>
+                    </motion.div>
+                  )}
+
+                  {/* Tab 1.5: Live Interactive 3D Lab Preview (No Login Needed) */}
+                  {activeTab === "lab3d" && (
+                    <motion.div
+                      key="lab3d"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.18 }}
+                    >
+                      <Suspense
+                        fallback={
+                          <div className="h-[225px] rounded-xl bg-slate-950/80 border border-slate-800 animate-pulse flex items-center justify-center text-xs text-slate-400">
+                            লাইভ 3D মডেল লোড হচ্ছে...
+                          </div>
+                        }
+                      >
+                        <HeroLive3DPreview />
+                      </Suspense>
                     </motion.div>
                   )}
 
@@ -465,10 +499,10 @@ export default function HeroSection() {
               {/* Clean Single-Line App Status Footer (Replaces 3 Nested Bottom Boxes) */}
               <div className="px-4 py-2.5 bg-slate-950/70 border-t border-slate-800 flex items-center justify-between gap-2 text-[11px]">
                 <span className="text-slate-400 truncate">
-                  ৫০টি ৩ডি মডেল + ১০ অধ্যায়ের পূর্ণাঙ্গ নোটস
+                  ৫০টি ৩ডি মডেল + কাস্টমাইজড PDF নোটস
                 </span>
                 <Link
-                  to="/lab-3d"
+                  to="/3d-lab"
                   className="text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 shrink-0"
                 >
                   ৩ডি ল্যাব দেখুন <ChevronRight className="w-3.5 h-3.5" />

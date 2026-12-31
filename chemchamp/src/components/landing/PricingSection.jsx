@@ -8,6 +8,8 @@ import {
   ShieldCheck,
   Gift,
   Zap,
+  Box,
+  FileDown,
 } from "lucide-react";
 import { subscriptionConfigService } from "../../services/subscriptionConfigService";
 
@@ -104,6 +106,32 @@ export default function PricingSection({ onStartClick, user }) {
           <span>{user ? "ড্যাশবোর্ডে যান" : "ফ্রিতে শুরু করুন"}</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
+      </div>
+
+      {/* Newly Added PRO Flagship Perks Strip */}
+      <div className="mb-8 rounded-2xl bg-gradient-to-r from-cyan-500/10 via-slate-900 to-emerald-500/10 border border-cyan-500/30 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black">
+            নতুন যুক্ত হয়েছে
+          </span>
+          <span className="text-xs sm:text-sm font-black text-white">
+            সব ChemChamp PRO প্ল্যানে যে এক্সক্লুসিভ ফিচারগুলো পাচ্ছেন:
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div className="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800 flex items-center gap-2 text-slate-200 font-bold">
+            <Box className="w-4 h-4 text-cyan-400 shrink-0" />
+            <span>৫০টি লাইভ 3D অ্যানিমেশন ও Compare Mode</span>
+          </div>
+          <div className="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800 flex items-center gap-2 text-slate-200 font-bold">
+            <FileDown className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>কাস্টমাইজড A4 / Ink-Saver PDF ডাউনলোড</span>
+          </div>
+          <div className="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800 flex items-center gap-2 text-slate-200 font-bold">
+            <Zap className="w-4 h-4 text-amber-400 shrink-0" />
+            <span>৩০ সেকেন্ড রিভিশন শিট ও ভল্ট সেভ</span>
+          </div>
+        </div>
       </div>
 
       {/* PRO Plan Cards */}
