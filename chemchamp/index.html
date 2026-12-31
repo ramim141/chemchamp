@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#020617" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0c0f14" />
     <title>ChemChamp | HSC ও মেডিকেল-ইঞ্জিনিয়ারিং কেমিস্ট্রি লার্নিং প্ল্যাটফর্ম</title>
     <meta name="description" content="ChemChamp - HSC ও এডমিশন (BUET, Medical, Varsity) কেমিস্ট্রি প্রস্তুতির জন্য বাংলাদেশের প্রথম পূর্ণাঙ্গ স্মার্ট লার্নিং প্ল্যাটফর্ম। অধ্যায়ভিত্তিক সিলেবাস, রিয়েল ওএমআর মক টেস্ট, বস ফাইট ও কেমিস্ট্রি ভল্ট।" />
     <link rel="canonical" href="https://chemchamp.com/" />
@@ -65,7 +66,7 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('chemchamp_theme') || 'dark';
+          var saved = localStorage.getItem('chemchamp_theme') || 'system';
           var resolved = saved === 'system'
             ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
             : (saved === 'light' ? 'light' : 'dark');
@@ -75,7 +76,7 @@
           root.classList.add(resolved);
           root.style.colorScheme = resolved;
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', resolved === 'light' ? '#f8fafc' : '#020617');
+          if (meta) meta.setAttribute('content', resolved === 'light' ? '#f8fafc' : '#0c0f14');
         } catch (e) {}
       })();
     </script>
@@ -89,8 +90,8 @@
       html, body {
         margin: 0;
         padding: 0;
-        background-color: #020617;
-        color: #f8fafc;
+        background-color: #0c0f14;
+        color: #e6edf3;
         font-family: 'Outfit', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         -webkit-font-smoothing: antialiased;
       }
@@ -100,7 +101,7 @@
       }
       #chemchamp-app-loader {
         min-height: 100vh;
-        background-color: #020617;
+        background-color: #0c0f14;
         padding: 16px;
         box-sizing: border-box;
       }

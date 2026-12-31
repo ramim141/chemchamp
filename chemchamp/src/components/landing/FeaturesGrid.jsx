@@ -45,15 +45,13 @@ export default function FeaturesGrid({ features = DEFAULT_FEATURES }) {
 
   return (
     <section id="features" className="py-16 sm:py-24 px-4 sm:px-6 max-w-6xl mx-auto relative">
-      {/* Subtle Ambient Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[560px] h-[320px] bg-emerald-500/5 blur-[120px] pointer-events-none -z-10" />
-
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
         <div>
-          <span className="inline-block text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-400">
-            কোর ফিচার ও পাওয়ার টুলস
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            <span>কোর ফিচার ও পাওয়ার টুলস</span>
           </span>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-50 tracking-tight mt-2 leading-tight">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-50 tracking-tight mt-2 leading-tight">
             পড়ার গতি বাড়ানোর{" "}
             <span className="text-emerald-400">প্রয়োজনীয় সব টুলস</span>
           </h2>
@@ -63,8 +61,8 @@ export default function FeaturesGrid({ features = DEFAULT_FEATURES }) {
         </p>
       </div>
 
-      {/* Unified Architectural Hairline Grid (Crisp 12px Corners) */}
-      <div className="rounded-xl border border-slate-800 bg-slate-800/70 overflow-hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px">
+      {/* Unified Architectural Hairline Grid */}
+      <div className="rounded-2xl border border-slate-800 bg-white/[0.06] overflow-hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px">
         {activeFeatures.map((feat) => {
           const IconComponent = ICON_MAP[feat.icon] || Sparkles;
           const isLarge = Boolean(feat.isLarge);
@@ -74,20 +72,16 @@ export default function FeaturesGrid({ features = DEFAULT_FEATURES }) {
               key={feat.id}
               className={`${
                 isLarge ? "lg:col-span-2" : ""
-              } bg-slate-900 hover:bg-slate-900/80 p-5 sm:p-6 group flex flex-col justify-between transition-colors`}
+              } bg-slate-900 hover:bg-[#131922] p-6 group flex flex-col justify-between transition-colors duration-150`}
             >
               <div>
-                {/* Row 1: Icon + Crisp Tag */}
-                <div className="flex items-center justify-between gap-2 mb-3.5">
-                  <div className="w-9 h-9 rounded-lg bg-emerald-500/12 text-emerald-400 flex items-center justify-center shrink-0">
+                {/* Row 1: Icon + Quiet Meta */}
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.08] text-emerald-400 flex items-center justify-center shrink-0">
                     <IconComponent className="w-4 h-4" />
                   </div>
                   {feat.badge && (
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 ${
-                        feat.badgeBg || "bg-emerald-500/10 text-emerald-400"
-                      }`}
-                    >
+                    <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap shrink-0">
                       {feat.badge}
                     </span>
                   )}
@@ -95,11 +89,11 @@ export default function FeaturesGrid({ features = DEFAULT_FEATURES }) {
 
                 {/* Row 2: Full-Width Crisp Title */}
                 <div className="mb-2">
-                  <h3 className="text-base sm:text-[17px] font-black text-slate-50 group-hover:text-emerald-400 transition-colors leading-snug">
+                  <h3 className="text-base sm:text-[17px] font-bold text-slate-50 group-hover:text-emerald-400 transition-colors leading-snug">
                     {feat.title}
                   </h3>
                   {isLarge && (
-                    <span className="text-[10.5px] text-teal-400 font-semibold block mt-0.5">
+                    <span className="text-[11px] text-slate-400 font-mono block mt-0.5">
                       Page Visibility API Driven
                     </span>
                   )}
@@ -112,10 +106,10 @@ export default function FeaturesGrid({ features = DEFAULT_FEATURES }) {
 
               {/* Clean Borderless Mini-Widget Preview */}
               {feat.id === "focus_hub" ? (
-                <div className="bg-slate-950/65 px-3.5 py-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                <div className="bg-slate-950/75 border border-slate-800 px-3.5 py-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
-                    <ShieldCheck className="w-4 h-4 text-teal-400" />
+                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
                     <span className="text-slate-200 font-semibold">স্মার্ট প্রটেকশন সক্রিয়</span>
                   </div>
                   <div className="flex items-center gap-2.5">

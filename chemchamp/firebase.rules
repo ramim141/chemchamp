@@ -57,12 +57,24 @@ service cloud.firestore {
 
     // ইউজার প্রোফাইল: নিজের প্রোফাইল তৈরি/আপডেট করা যাবে, কিন্তু role/isPro/isBanned বদলানো যাবে না
     match /users/{userId} {
-      allow read: if isAuthenticated();
+      allow get: if isAuthenticated();
+      allow list: if isAdmin() || (isAuthenticated() && request.query.limit != null && request.query.limit <= 50);
       allow create: if isAdmin() || (
         isOwner(userId) &&
         (!('role' in request.resource.data) || request.resource.data.role == 'student') &&
         (!('isPro' in request.resource.data) || request.resource.data.isPro == false) &&
-        (!('isBanned' in request.resource.data) || request.resource.data.isBanned == false)
+        (!('isBanned' in request.resource.data) || request.resource.data.isBanned == false) &&
+        !request.resource.data.keys().hasAny([
+          'banReason',
+          'proExpiresAt',
+          'proPlanId',
+          'proPlanName',
+          'proPaused',
+          'customAiDailyLimit',
+          'customMonthlyDoubtsLimit',
+          'adminProNote',
+          'proHistory'
+        ])
       );
       allow update: if isAdmin() || (
         isOwner(userId) &&
@@ -108,7 +120,8 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     match /questions/{questionId} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if isAdmin() || (request.query.limit != null && request.query.limit <= 250);
       allow write: if isAdmin();
     }
     match /flashcards/{cardId} {

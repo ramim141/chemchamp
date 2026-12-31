@@ -208,7 +208,7 @@ export default function Login() {
             type="button"
             onClick={handleGoogleLogin}
             disabled={isSubmitting || loading || isPreparingAccount}
-            className="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-slate-100 text-slate-900 font-bold py-2.5 px-4 rounded-xl shadow-[0_2px_8px_-2px_rgba(15,23,42,0.2)] hover:shadow-[0_4px_12px_-2px_rgba(15,23,42,0.28)] transition-all active:scale-[0.98] disabled:opacity-60 text-xs cursor-pointer"
+            className="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-slate-100 text-slate-900 font-bold py-2.5 px-4 rounded-xl shadow-[0_2px_8px_-2px_rgba(15,23,42,0.2)] hover:shadow-[0_4px_12px_-2px_rgba(15,23,42,0.28)] transition-colors active:scale-[0.98] disabled:opacity-60 text-xs cursor-pointer"
           >
             {isPreparingAccount ? (
               <>

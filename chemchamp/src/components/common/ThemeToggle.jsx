@@ -76,7 +76,7 @@ export default function ThemeToggle({ variant = "icon", className = "", showLabe
           <span>{isDark ? "লাইট মোড" : "ডার্ক মোড"}</span>
         </span>
         <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
-          {isDark ? "Dark" : "Light"}
+          {theme === "system" ? "Auto" : isDark ? "Dark" : "Light"}
         </span>
       </button>
     );

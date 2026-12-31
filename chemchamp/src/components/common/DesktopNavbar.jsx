@@ -126,13 +126,13 @@ export default function DesktopNavbar() {
   };
 
   const navLinks = [
-    { to: "/dashboard", label: "হোম", icon: Home },
-    { to: "/study", label: "স্টাডি হাব", icon: BookOpen },
-    { to: "/exams", label: "এক্সাম রুম", icon: GraduationCap },
-    { to: "/question-bank", label: "প্রশ্ন ব্যাংক", icon: FileQuestion },
-    { to: "/vault", label: "ভল্ট", icon: Flame },
-    { to: "/3d-lab", label: "৩ডি ল্যাব", icon: Box },
-    { to: "/leaderboard", label: "লিডারবোর্ড", icon: Trophy },
+    { to: "/dashboard", label: "হোম", icon: Home, prefetch: () => import("../../pages/Dashboard") },
+    { to: "/study", label: "স্টাডি হাব", icon: BookOpen, prefetch: () => import("../../pages/StudyHub") },
+    { to: "/exams", label: "এক্সাম রুম", icon: GraduationCap, prefetch: () => import("../../pages/Exams") },
+    { to: "/question-bank", label: "প্রশ্ন ব্যাংক", icon: FileQuestion, prefetch: () => import("../../pages/QuestionBank") },
+    { to: "/vault", label: "ভল্ট", icon: Flame, prefetch: () => import("../../pages/Vault") },
+    { to: "/3d-lab", label: "৩ডি ল্যাব", icon: Box, prefetch: () => import("../../pages/Lab3D") },
+    { to: "/leaderboard", label: "লিডারবোর্ড", icon: Trophy, prefetch: () => import("../../pages/Leaderboard") },
   ];
 
   return (
@@ -319,6 +319,8 @@ export default function DesktopNavbar() {
                 <NavLink
                   key={item.to}
                   to={item.to}
+                  onMouseEnter={item.prefetch}
+                  onFocus={item.prefetch}
                   className={({ isActive }) =>
                     `px-2.5 lg:px-3 xl:px-3.5 py-1.5 rounded-full text-xs lg:text-[13px] font-medium flex items-center gap-1.5 whitespace-nowrap border transition-colors duration-150 select-none shrink-0 ${
                       isActive

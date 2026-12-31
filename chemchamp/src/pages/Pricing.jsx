@@ -147,7 +147,7 @@ export default function Pricing() {
 
   useEffect(() => {
     if (!user?.uid) return;
-    const q = query(collection(db, "paymentRequests"), where("uid", "==", user.uid));
+    const q = query(collection(db, "paymentRequests"), where("uid", "==", user.uid), limit(10));
     const unsubscribe = onSnapshot(
       q,
       (snap) => {

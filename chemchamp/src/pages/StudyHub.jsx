@@ -41,6 +41,12 @@ export default function StudyHub() {
   const [chapters, setChapters] = useState(initialCachedChapters);
   const [loading, setLoading] = useState(initialCachedChapters.length === 0);
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearchQuery(searchQuery), 220);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
 
   // Active chapter & topics
   const [selectedChapter, setSelectedChapter] = useState(null);
@@ -97,14 +103,19 @@ export default function StudyHub() {
     setIsReadMode(val);
   };
 
-  // Sync scroll progress & Esc key for Read Mode
+  // Sync scroll progress (rAF-throttled, active only in Read Mode) & keyboard shortcuts
   useEffect(() => {
+    let rafId = null;
     const handleScroll = () => {
-      const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
-      if (totalHeight > 0) {
-        const p = Math.min(100, Math.max(0, Math.round((window.scrollY / totalHeight) * 100)));
-        setScrollProgress(p);
-      }
+      if (!isReadMode || rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
+        if (totalHeight > 0) {
+          const p = Math.min(100, Math.max(0, Math.round((window.scrollY / totalHeight) * 100)));
+          setScrollProgress((prev) => (prev === p ? prev : p));
+        }
+        rafId = null;
+      });
     };
 
     const handleKeyDown = (e) => {
@@ -120,9 +131,12 @@ export default function StudyHub() {
       }
     };
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    if (isReadMode) {
+      window.addEventListener("scroll", handleScroll, { passive: true });
+    }
     window.addEventListener("keydown", handleKeyDown);
     return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("keydown", handleKeyDown);
     };
@@ -422,8 +436,8 @@ export default function StudyHub() {
   };
 
   const filteredChapters = useMemo(() => {
-    if (!searchQuery.trim()) return chapters;
-    const q = searchQuery.toLowerCase();
+    if (!debouncedSearchQuery.trim()) return chapters;
+    const q = debouncedSearchQuery.toLowerCase();
     return chapters.filter(
       (ch) =>
         ch.title?.toLowerCase().includes(q) ||
@@ -431,7 +445,7 @@ export default function StudyHub() {
         (ch.id === selectedChapter?.id &&
           chapterTopics.some((t) => t.title?.toLowerCase().includes(q)))
     );
-  }, [chapters, searchQuery, selectedChapter?.id, chapterTopics]);
+  }, [chapters, debouncedSearchQuery, selectedChapter?.id, chapterTopics]);
 
   const completionPercent = useMemo(() => {
     if (!chapterTopics.length) return introCompleted ? 100 : 0;
@@ -786,12 +800,12 @@ export default function StudyHub() {
       }`}
     >
       <Seo title="স্টাডি হাব" noindex />
-      {/* 📖 রিড মোড স্ক্রোল প্রগ্রেস বার */}
+      {/* 📖 রিড মোড স্ক্রোল প্রগ্রেস বার (GPU transform scaleX) */}
       {isReadMode && (
         <div className="fixed top-0 left-0 right-0 h-1 bg-slate-900/60 z-50 pointer-events-none">
           <div
-            className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-400 transition-all duration-150"
-            style={{ width: `${scrollProgress}%` }}
+            className="h-full w-full origin-left bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-400 transition-transform duration-150"
+            style={{ transform: `scaleX(${scrollProgress / 100})` }}
           />
         </div>
       )}

@@ -29,6 +29,7 @@ function jsonResponse(payload, status = 200) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }
@@ -57,7 +58,7 @@ async function fetchWithTimeout(url, options, timeoutMs = PROVIDER_TIMEOUT_MS) {
 
 async function verifyFirebaseToken(idToken, env) {
   const firebaseApiKey = env.FIREBASE_API_KEY || env.VITE_FIREBASE_API_KEY;
-  if (!firebaseApiKey) return { verified: false, uid: null };
+  if (!firebaseApiKey) return { verified: false, misconfigured: true, uid: null };
   try {
     const resp = await fetchWithTimeout(
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
@@ -74,7 +75,7 @@ async function verifyFirebaseToken(idToken, env) {
     if (!account?.localId) return { verified: false, invalid: true, uid: null };
     return { verified: true, uid: account.localId, email: account.email || "" };
   } catch {
-    return { verified: false, uid: null };
+    return { verified: false, invalid: true, uid: null };
   }
 }
 
@@ -191,15 +192,20 @@ async function handleAiTutor(request, env) {
   }
 
   const authCheck = await verifyFirebaseToken(idToken, env);
-  if (authCheck.invalid) {
+  if (authCheck.misconfigured) {
+    return jsonResponse(
+      { code: "AUTH_NOT_CONFIGURED", error: "সার্ভার অথেনটিকেশন কনফিগার করা নেই।" },
+      503
+    );
+  }
+  if (!authCheck.verified || !authCheck.uid) {
     return jsonResponse(
       { code: "INVALID_TOKEN", error: "আপনার সেশন মেয়াদোত্তীর্ণ হয়েছে। অনুগ্রহ করে পুনরায় লগইন করুন।" },
       401
     );
   }
 
-  const rateKey = authCheck.uid || idToken.slice(-16);
-  if (!checkBurstLimit(rateKey)) {
+  if (!checkBurstLimit(authCheck.uid)) {
     return jsonResponse(
       {
         code: "RATE_LIMITED",
@@ -209,10 +215,18 @@ async function handleAiTutor(request, env) {
     );
   }
 
-  const body = await request.json().catch(() => ({}));
-  const paper = String(body.paper || "").trim();
-  const chapter = String(body.chapter || "").trim();
-  const topic = String(body.topic || "").trim();
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ code: "INVALID_JSON", error: "অবৈধ রিকোয়েস্ট ফরম্যাট।" }, 400);
+  }
+  if (!body || typeof body !== "object") {
+    return jsonResponse({ code: "INVALID_JSON", error: "অবৈধ রিকোয়েস্ট ফরম্যাট।" }, 400);
+  }
+  const paper = String(body.paper || "").trim().slice(0, 80);
+  const chapter = String(body.chapter || "").trim().slice(0, 160);
+  const topic = String(body.topic || "").trim().slice(0, 160);
   const question = String(body.question || "").trim();
 
   if (!question) {

@@ -109,56 +109,56 @@ export default function PricingSection({ onStartClick, user }) {
       </div>
 
       {/* Newly Added PRO Flagship Perks Strip */}
-      <div className="mb-8 rounded-2xl bg-gradient-to-r from-cyan-500/10 via-slate-900 to-emerald-500/10 border border-cyan-500/30 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center gap-2 mb-3">
-          <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black">
+      <div className="mb-8 rounded-2xl bg-slate-900 border border-slate-800 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-2 mb-4">
+          <span className="px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 text-[10px] font-bold">
             নতুন যুক্ত হয়েছে
           </span>
-          <span className="text-xs sm:text-sm font-black text-white">
-            সব ChemChamp PRO প্ল্যানে যে এক্সক্লুসিভ ফিচারগুলো পাচ্ছেন:
+          <span className="text-xs sm:text-sm font-bold text-slate-100">
+            সব ChemChamp PRO প্ল্যানে যে এক্সক্লুসিভ ফিচারগুলো পাচ্ছেন
           </span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-          <div className="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800 flex items-center gap-2 text-slate-200 font-bold">
-            <Box className="w-4 h-4 text-cyan-400 shrink-0" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center gap-2.5 text-slate-200 font-medium">
+            <Box className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>৫০টি লাইভ 3D অ্যানিমেশন ও Compare Mode</span>
           </div>
-          <div className="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800 flex items-center gap-2 text-slate-200 font-bold">
+          <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center gap-2.5 text-slate-200 font-medium">
             <FileDown className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>কাস্টমাইজড A4 / Ink-Saver PDF ডাউনলোড</span>
           </div>
-          <div className="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800 flex items-center gap-2 text-slate-200 font-bold">
-            <Zap className="w-4 h-4 text-amber-400 shrink-0" />
+          <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center gap-2.5 text-slate-200 font-medium">
+            <Zap className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>৩০ সেকেন্ড রিভিশন শিট ও ভল্ট সেভ</span>
           </div>
         </div>
       </div>
 
       {/* PRO Plan Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {plans.map((plan) => (
           <div
             key={plan.id}
-            className={`relative rounded-3xl p-6 border flex flex-col justify-between transition-all ${
+            className={`landing-card relative rounded-2xl p-6 border flex flex-col justify-between ${
               plan.popular
-                ? "bg-slate-900 border-emerald-500/60 shadow-xl shadow-emerald-500/10"
-                : "bg-slate-900 border-slate-800 hover:border-slate-700"
+                ? "bg-slate-900 border-emerald-400/50"
+                : "bg-slate-900 border-slate-800"
             }`}
           >
             {plan.popular && (
-              <span className="absolute -top-3 right-5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white preserve-white text-[10px] font-black shadow-md">
+              <span className="absolute -top-3 right-5 px-3 py-1 rounded-full bg-emerald-400 text-slate-950 text-[10px] font-bold">
                 {plan.badge || "সবচেয়ে জনপ্রিয়"}
               </span>
             )}
 
             <div>
-              <span className="text-xs font-black text-emerald-400">{plan.durationLabel}</span>
-              <h3 className="text-lg font-black text-white mt-0.5">{plan.name}</h3>
+              <span className="text-xs font-semibold text-emerald-400">{plan.durationLabel}</span>
+              <h3 className="text-lg font-bold text-slate-50 mt-0.5">{plan.name}</h3>
 
               <div className="mt-4 flex items-baseline gap-2">
-                <span className="text-3xl font-black text-white font-mono">৳{plan.price}</span>
+                <span className="text-3xl font-extrabold text-slate-50 font-mono tabular-nums">৳{plan.price}</span>
                 {plan.originalPrice > plan.price && (
-                  <span className="text-sm text-slate-500 line-through font-mono">
+                  <span className="text-sm text-slate-500 line-through font-mono tabular-nums">
                     ৳{plan.originalPrice}
                   </span>
                 )}
@@ -177,10 +177,10 @@ export default function PricingSection({ onStartClick, user }) {
             <button
               type="button"
               onClick={() => handleChoosePlan(plan.id)}
-              className={`mt-6 w-full py-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              className={`mt-6 w-full py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.98] cursor-pointer ${
                 plan.popular
-                  ? "bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white preserve-white shadow-md shadow-emerald-500/20"
-                  : "bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/35 text-emerald-400"
+                  ? "bg-emerald-400 hover:bg-emerald-300 text-slate-950"
+                  : "bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.1] text-slate-100"
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />

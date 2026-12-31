@@ -12,11 +12,30 @@ export default function LandingNavbar({ toggles = {} }) {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 18);
+    let rafId = null;
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        const next = window.scrollY > 18;
+        setScrolled((prev) => (prev === next ? prev : next));
+        rafId = null;
+      });
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
+
+  const prefetchTarget = () => {
+    if (user) {
+      import("../../pages/Dashboard");
+    } else {
+      import("../../pages/Login");
+    }
+  };
 
   const handleAction = () => {
     if (user) {
@@ -31,10 +50,9 @@ export default function LandingNavbar({ toggles = {} }) {
   };
 
   const navLinks = [
+    { name: "নতুন (3D + PDF)", href: "#whats-new", isNew: true },
     toggles.showFeatures !== false && { name: "ফিচারসমূহ", href: "#features" },
     { name: "AI টিউটর", href: "#ai-tutor" },
-    toggles.showTracks !== false && { name: "টার্গেট ট্র্যাক", href: "#tracks" },
-    { name: "লাইভ প্রিভিউ", href: "#product-showcase" },
     toggles.showSyllabus !== false && { name: "সিলেবাস", href: "#syllabus" },
     { name: "প্রাইসিং (PRO)", href: "#pricing" },
     Boolean(toggles.showTestimonials) && { name: "সাফল্যের গল্প", href: "#testimonials" },
@@ -70,9 +88,14 @@ export default function LandingNavbar({ toggles = {} }) {
               <a
                 key={link.name}
                 href={link.href}
-                className="text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 px-3 py-1.5 rounded-lg transition-colors"
+                className={`text-xs px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 ${
+                  link.isNew
+                    ? "font-semibold text-slate-100 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08]"
+                    : "font-medium text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]"
+                }`}
               >
-                {link.name}
+                {link.isNew && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />}
+                <span>{link.name}</span>
               </a>
             )
           )}
@@ -83,7 +106,9 @@ export default function LandingNavbar({ toggles = {} }) {
           <ThemeToggle className="shadow-sm" />
           <button
             onClick={handleAction}
-            className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white preserve-white text-xs font-black py-2 px-4 rounded-xl shadow-[0_2px_8px_-2px_rgba(16,185,129,0.3)] active:scale-[0.98] transition-all duration-200 cursor-pointer"
+            onMouseEnter={prefetchTarget}
+            onFocus={prefetchTarget}
+            className="flex items-center gap-1.5 bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold py-2 px-4 rounded-xl active:scale-[0.98] transition-colors duration-150 cursor-pointer"
           >
             {user ? (
               <>
@@ -141,9 +166,14 @@ export default function LandingNavbar({ toggles = {} }) {
                   key={link.name}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="text-center text-xs font-semibold text-slate-300 hover:text-emerald-400 py-2.5 px-3 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-emerald-500/30 transition-all"
+                  className={`text-center text-xs py-2.5 px-3 rounded-xl border transition-colors flex items-center justify-center gap-1.5 ${
+                    link.isNew
+                      ? "font-semibold text-slate-100 bg-white/[0.05] border-white/[0.12]"
+                      : "font-medium text-slate-300 hover:text-white bg-slate-950/70 border-slate-800 hover:border-white/[0.14]"
+                  }`}
                 >
-                  {link.name}
+                  {link.isNew && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />}
+                  <span>{link.name}</span>
                 </a>
               )
             )}
@@ -153,7 +183,7 @@ export default function LandingNavbar({ toggles = {} }) {
               setMobileMenuOpen(false);
               handleAction();
             }}
-            className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black py-2.5 rounded-xl text-xs shadow-md shadow-emerald-500/20 cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold py-2.5 rounded-xl text-xs transition-colors cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
             <span>{user ? "ড্যাশবোর্ডে প্রবেশ করুন" : "গুগল দিয়ে শুরু করুন (১০০% ফ্রি)"}</span>

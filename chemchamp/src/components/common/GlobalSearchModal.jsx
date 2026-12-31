@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search,
@@ -209,6 +209,7 @@ const SEARCH_DATABASE = [
 
 export default function GlobalSearchModal({ isOpen, onClose }) {
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef(null);
   const navigate = useNavigate();
@@ -219,19 +220,29 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
       setSelectedIndex(0);
     } else {
       setQuery("");
+      setDebouncedQuery("");
     }
   }, [isOpen]);
 
-  // Filter items based on Bengali / English search query
-  const filtered = SEARCH_DATABASE.filter((item) => {
-    if (!query.trim()) return true;
-    const q = query.toLowerCase();
-    return (
-      item.title.toLowerCase().includes(q) ||
-      item.subtitle.toLowerCase().includes(q) ||
-      item.category.toLowerCase().includes(q)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(query);
+      setSelectedIndex(0);
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  // Filter items based on Bengali / English search query (memoized + debounced)
+  const filtered = useMemo(() => {
+    if (!debouncedQuery.trim()) return SEARCH_DATABASE;
+    const q = debouncedQuery.toLowerCase();
+    return SEARCH_DATABASE.filter(
+      (item) =>
+        item.title.toLowerCase().includes(q) ||
+        item.subtitle.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q)
     );
-  });
+  }, [debouncedQuery]);
 
   const handleSelect = (item) => {
     soundService.playClick();

@@ -39,7 +39,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { db } from "../services/firebase";
-import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { collection, query, where, limit, onSnapshot } from "firebase/firestore";
 import ThemeToggle from "../components/common/ThemeToggle";
 import { AdminToastProvider } from "../components/admin/AdminUxContext";
 
@@ -191,7 +191,7 @@ export default function AdminLayout() {
       if (!isModeratorOnly) {
         unsubs.push(
           onSnapshot(
-            query(collection(db, "paymentRequests"), where("status", "==", "pending")),
+            query(collection(db, "paymentRequests"), where("status", "==", "pending"), limit(50)),
             (snap) => setLiveBadges((prev) => ({ ...prev, payments: snap.size })),
             () => {}
           )
@@ -199,14 +199,14 @@ export default function AdminLayout() {
       }
       unsubs.push(
         onSnapshot(
-          query(collection(db, "doubtBox"), where("status", "==", "pending")),
+          query(collection(db, "doubtBox"), where("status", "==", "pending"), limit(50)),
           (snap) => setLiveBadges((prev) => ({ ...prev, doubts: snap.size })),
           () => {}
         )
       );
       unsubs.push(
         onSnapshot(
-          query(collection(db, "questionReports"), where("status", "==", "open")),
+          query(collection(db, "questionReports"), where("status", "==", "open"), limit(50)),
           (snap) => setLiveBadges((prev) => ({ ...prev, reports: snap.size })),
           () => {}
         )

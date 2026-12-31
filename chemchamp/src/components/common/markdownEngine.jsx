@@ -13,6 +13,19 @@ import "katex/dist/katex.min.css";
 
 const mathCache = new Map();
 
+function toSafeUrl(rawUrl, allowMailto = false) {
+  const value = String(rawUrl || "").trim();
+  if (!value) return "#";
+  if (value.startsWith("/") || value.startsWith("#")) return value;
+  try {
+    const parsed = new URL(value, "https://chemchamp.com");
+    const allowed = allowMailto ? ["https:", "http:", "mailto:"] : ["https:", "http:"];
+    return allowed.includes(parsed.protocol) ? value : "#";
+  } catch {
+    return "#";
+  }
+}
+
 export function renderTex(tex, displayMode = false) {
   const key = `${displayMode ? "D" : "I"}::${tex}`;
   if (mathCache.has(key)) return mathCache.get(key);
@@ -155,9 +168,9 @@ export function renderInline(input, keyPrefix = "i") {
         out.push(
           <a
             key={nextKey()}
-            href={m[6]}
+            href={toSafeUrl(m[6], true)}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="text-teal-300 underline underline-offset-2 hover:text-teal-200"
           >
             {parse(m[5])}
@@ -582,9 +595,10 @@ export function renderBlocks(blocks, keyPrefix = "b") {
           <figure key={key} className="my-6 text-center group">
             <div className="relative inline-block max-w-full">
               <img
-                src={b.src}
+                src={toSafeUrl(b.src, false)}
                 alt={b.alt}
                 loading="lazy"
+                decoding="async"
                 data-lightbox-img="true"
                 className="w-full max-w-3xl max-h-[620px] rounded-2xl object-contain mx-auto border border-slate-800/80 shadow-lg cursor-zoom-in transition-all duration-200 group-hover:border-emerald-500/45 group-hover:shadow-emerald-500/10"
               />

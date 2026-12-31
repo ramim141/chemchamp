@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
-import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { collection, query, where, limit, onSnapshot } from "firebase/firestore";
 import { db } from "../services/firebase";
 import { useAuth } from "./AuthContext";
 import {
@@ -39,7 +39,7 @@ export const SubscriptionProvider = ({ children }) => {
       return;
     }
     const userEmail = (user.email || profile?.email || "").trim().toLowerCase();
-    const q = query(collection(db, "paymentRequests"), where("uid", "==", user.uid));
+    const q = query(collection(db, "paymentRequests"), where("uid", "==", user.uid), limit(10));
     const unsubscribe = onSnapshot(
       q,
       (snap) => {

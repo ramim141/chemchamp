@@ -18,7 +18,7 @@ function getSystemTheme() {
 }
 
 function getStoredTheme() {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return "system";
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
     if (saved === "light" || saved === "dark" || saved === "system") {
@@ -27,28 +27,31 @@ function getStoredTheme() {
   } catch {
     // ignore storage access issues
   }
-  return "dark";
+  return "system";
 }
 
 function applyThemeToDOM(resolved) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
 
+  const bg = resolved === "light" ? "#f8fafc" : "#0c0f14";
+  const fg = resolved === "light" ? "#0f172a" : "#e6edf3";
+
   root.setAttribute("data-theme", resolved);
   root.classList.remove("light", "dark");
   root.classList.add(resolved);
   root.style.colorScheme = resolved;
-  root.style.backgroundColor = resolved === "light" ? "#f8fafc" : "#020617";
-  root.style.color = resolved === "light" ? "#0f172a" : "#f8fafc";
+  root.style.backgroundColor = bg;
+  root.style.color = fg;
 
   if (document.body) {
-    document.body.style.backgroundColor = resolved === "light" ? "#f8fafc" : "#020617";
-    document.body.style.color = resolved === "light" ? "#0f172a" : "#f8fafc";
+    document.body.style.backgroundColor = bg;
+    document.body.style.color = fg;
   }
 
   const metaThemeColor = document.querySelector('meta[name="theme-color"]');
   if (metaThemeColor) {
-    metaThemeColor.setAttribute("content", resolved === "light" ? "#f8fafc" : "#020617");
+    metaThemeColor.setAttribute("content", bg);
   }
 }
 

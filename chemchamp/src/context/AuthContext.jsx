@@ -501,21 +501,8 @@ export const AuthProvider = ({ children }) => {
           }
         );
 
-        // Authoritative server read on login: loads existing user (preserving admin role) OR creates new user profile
-        getDocFromServer(userDocRef)
-          .then(async (serverSnap) => {
-            if (!isMounted) return;
-            if (serverSnap.exists()) {
-              updateProfileState(normalizeProfileDoc(serverSnap.data(), currentUser, todayStr));
-              setProfileLoading(false);
-              setLoading(false);
-            } else {
-              await createInitialProfileIfMissing();
-            }
-          })
-          .catch(() => {
-            // onSnapshot listener will handle recovery or cached state
-          });
+        // Note: onSnapshot with { includeMetadataChanges: true } already delivers the
+        // authoritative server snapshot (fromCache: false) without a duplicate getDocFromServer read.
       } else {
         setUser(null);
         setProfile(null);

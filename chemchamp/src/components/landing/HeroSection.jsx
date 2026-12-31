@@ -22,6 +22,7 @@ import {
   WifiOff,
   Award,
   Box,
+  Loader2,
 } from "lucide-react";
 import KaTeXMath from "../common/KaTeXMath";
 import { fireConfetti as confetti } from "../../utils/confetti";
@@ -86,8 +87,10 @@ export default function HeroSection() {
   const [heroFlipped, setHeroFlipped] = useState(false);
   const [selectedQuizOption, setSelectedQuizOption] = useState(null);
   const [highlightOnly, setHighlightOnly] = useState(false);
+  const [isStartingAuth, setIsStartingAuth] = useState(false);
 
   const handleStart = async () => {
+    if (isStartingAuth) return;
     confetti({
       particleCount: 80,
       spread: 70,
@@ -101,10 +104,13 @@ export default function HeroSection() {
         navigate("/onboarding");
       }
     } else {
+      setIsStartingAuth(true);
       try {
         await loginWithGoogle();
       } catch (err) {
         console.error("Login error:", err);
+      } finally {
+        setIsStartingAuth(false);
       }
     }
   };
@@ -152,49 +158,60 @@ export default function HeroSection() {
             {/* Top New Update Announcement Pill */}
             <a
               href="#whats-new"
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800/90 border border-cyan-500/35 shadow-sm mb-5 max-w-full transition-colors group"
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.09] mb-6 max-w-full transition-colors group"
             >
-              <span className="px-1.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black shrink-0">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 text-[10px] font-bold shrink-0">
                 নতুন
               </span>
-              <span className="text-[11px] sm:text-xs font-semibold text-slate-200 truncate">
+              <span className="text-[11px] sm:text-xs font-medium text-slate-300 group-hover:text-slate-100 truncate transition-colors">
                 নোটের মাঝে লাইভ 3D অ্যানিমেশন + কাস্টমাইজড PRO PDF নোট
               </span>
-              <ChevronRight className="w-3.5 h-3.5 text-cyan-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
             </a>
 
             {/* Main Headline (Authentic, Product-Focused) */}
-            <h1 className="text-3xl sm:text-5xl lg:text-[3.15rem] font-black text-slate-50 tracking-tight leading-[1.16] mb-5">
+            <h1 className="text-3xl sm:text-5xl lg:text-[3.1rem] font-extrabold text-slate-50 tracking-tight leading-[1.16] mb-5">
               মুখস্থ নয়, বুঝে পড়ো —{" "}
               <span className="text-emerald-400">এইচএসসি ও এডমিশন রসায়ন</span>
             </h1>
 
             {/* Subtitle */}
-            <p className="text-sm sm:text-base text-slate-400 leading-relaxed mb-7 max-w-xl mx-auto lg:mx-0">
-              হাজারী-নাগ ও সঞ্জিত স্যারের দাগানো বই, ৫০টি ইন্টারেক্টিভ ৩ডি কেমিস্ট্রি ল্যাব, জৈব বিক্রিয়া ফ্লিপকার্ড এবং অটোমেটিক উইকনেস হিটম্যাপ—ফ্রিতেই শুরু করুন, আর আনলিমিটেড প্রস্তুতির জন্য রয়েছে পকেট-ফ্রেন্ডলি <span className="text-emerald-400 font-bold">ChemChamp PRO</span>।
+            <p className="text-sm sm:text-base text-slate-400 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
+              হাজারী-নাগ ও সঞ্জিত স্যারের দাগানো বই, ৫০টি ইন্টারেক্টিভ ৩ডি কেমিস্ট্রি ল্যাব, জৈব বিক্রিয়া ফ্লিপকার্ড এবং অটোমেটিক উইকনেস হিটম্যাপ—ফ্রিতেই শুরু করুন, আর আনলিমিটেড প্রস্তুতির জন্য রয়েছে পকেট-ফ্রেন্ডলি <span className="text-slate-200 font-semibold">ChemChamp PRO</span>।
             </p>
 
             {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 mb-7">
+            <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 mb-8">
               <button
+                type="button"
+                disabled={isStartingAuth}
                 onClick={handleStart}
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white preserve-white font-black text-xs sm:text-sm shadow-[0_2px_8px_-2px_rgba(16,185,129,0.32),inset_0_1px_0_rgba(255,255,255,0.2)] hover:shadow-[0_4px_12px_-2px_rgba(16,185,129,0.38)] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2 group cursor-pointer"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-70 text-slate-950 font-bold text-xs sm:text-sm active:scale-[0.98] transition-colors duration-150 flex items-center justify-center gap-2 group cursor-pointer"
               >
-                <span>{user ? "ড্যাশবোর্ডে প্রবেশ করুন" : "গুগল দিয়ে বিনামূল্যে শুরু করুন"}</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                {isStartingAuth ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>লগইন হচ্ছে...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{user ? "ড্যাশবোর্ডে প্রবেশ করুন" : "গুগল দিয়ে বিনামূল্যে শুরু করুন"}</span>
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                  </>
+                )}
               </button>
 
               <a
                 href="#pricing"
-                className="w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800/90 border border-slate-800 text-slate-200 hover:text-white font-bold text-xs sm:text-sm shadow-sm hover:shadow-md transition-all duration-200 flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-5 py-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-slate-200 hover:text-white font-semibold text-xs sm:text-sm transition-colors duration-150 flex items-center justify-center gap-2"
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
                 <span>PRO প্ল্যান দেখুন</span>
               </a>
 
               <Link
                 to="/chemistry"
-                className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-slate-400 hover:text-emerald-400 px-3 py-2 rounded-lg transition-colors"
+                className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-slate-100 px-3 py-2 rounded-lg transition-colors"
               >
                 <span>ফ্রি নোটস</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -254,16 +271,22 @@ export default function HeroSection() {
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id)}
+                      onMouseEnter={() => {
+                        if (tab.id === "lab3d") import("./HeroLive3DPreview");
+                      }}
+                      onFocus={() => {
+                        if (tab.id === "lab3d") import("./HeroLive3DPreview");
+                      }}
                       className={`relative py-2.5 px-1.5 text-[10.5px] sm:text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
                         isActive
                           ? "text-emerald-400 bg-slate-900"
                           : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/50"
                       }`}
                     >
-                      <Icon className={`w-3.5 h-3.5 shrink-0 ${tab.isNew ? "text-cyan-400" : ""}`} />
+                      <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? "text-emerald-400" : "text-slate-400"}`} />
                       <span>{tab.label}</span>
                       {tab.isNew && !isActive && (
-                        <span className="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
+                        <span className="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                       )}
                       {isActive && (
                         <motion.span

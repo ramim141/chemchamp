@@ -10,6 +10,7 @@ import {
   serverTimestamp,
   query,
   where,
+  limit,
 } from "firebase/firestore";
 import {
   GraduationCap,
@@ -86,8 +87,8 @@ export default function AdminMockExamManager() {
       cList.sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0));
       setChapters(cList);
 
-      // 3. Fetch MCQs
-      const qSnap = await getDocs(collection(db, "questions"));
+      // 3. Fetch MCQs (capped to protect Firestore quota)
+      const qSnap = await getDocs(query(collection(db, "questions"), limit(300)));
       const qList = qSnap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .filter((q) => (q.type || "MCQ") === "MCQ" && Array.isArray(q.options));
