@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { createPortal } from "react-dom";
 import {
   FileText,
@@ -18,10 +18,13 @@ import {
   ArrowUp,
   ArrowDown,
   Tag,
+  Box,
+  Search,
 } from "lucide-react";
 import ChemistryMarkdownViewer from "../../common/ChemistryMarkdownViewer";
 import KaTeXMath from "../../common/KaTeXMath";
 import { POPULAR_EXAM_TAGS, getExamBadgeStyle } from "../../../utils/examTagUtils";
+import { CHEMISTRY_3D_MODELS, LAB3D_CATEGORIES } from "../../../data/chemistry3dModels";
 import { useEscClose } from "../AdminUxContext";
 
 const WRITER_PRESETS = [
@@ -58,6 +61,26 @@ function SubtopicEditorModalContent({
       `## মূল শিখনফল\nএখানে আপনার লেকচার নোট লিখুন...\n\n$$\nmvr = \\frac{nh}{2\\pi}\n$$\n`
   );
   const [editorTab, setEditorTab] = useState("write"); // write | highlights | preview
+
+  // Inline 3D Animation Picker State
+  const [show3dPicker, setShow3dPicker] = useState(false);
+  const [picker3dSearch, setPicker3dSearch] = useState("");
+  const [picker3dCategory, setPicker3dCategory] = useState("all");
+
+  const filtered3dModels = useMemo(() => {
+    const q = picker3dSearch.trim().toLowerCase();
+    return CHEMISTRY_3D_MODELS.filter((m) => {
+      if (picker3dCategory !== "all" && m.category !== picker3dCategory) return false;
+      if (!q) return true;
+      return (
+        m.title?.toLowerCase().includes(q) ||
+        m.formula?.toLowerCase().includes(q) ||
+        m.paper?.toLowerCase().includes(q) ||
+        m.id?.toLowerCase().includes(q) ||
+        String(m.number || "").includes(q)
+      );
+    });
+  }, [picker3dSearch, picker3dCategory]);
 
   // Subtopic-level Exam Tags
   const [subtopicExamTags, setSubtopicExamTags] = useState(() => {
@@ -457,12 +480,106 @@ function SubtopicEditorModalContent({
                   onClick={() =>
                     insertSnippet("\n![উদ্দীপক চিত্র](https://i.ibb.co/আপনার_ছবি_লিংক.png)\n")
                   }
-                  className="px-2.5 py-1 bg-teal-950/40 border border-teal-500/30 text-teal-300 font-mono rounded-lg flex items-center gap-1"
+                  className="px-2.5 py-1 bg-teal-950/40 border border-teal-500/30 text-teal-300 font-mono rounded-lg flex items-center gap-1 cursor-pointer shrink-0"
                 >
                   <ImageIcon className="w-3 h-3" />
                   <span>ImgBB ছবি যোগ</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setShow3dPicker((v) => !v)}
+                  className={`px-2.5 py-1 rounded-lg border font-bold flex items-center gap-1 cursor-pointer shrink-0 transition-colors ${
+                    show3dPicker
+                      ? "bg-cyan-500 text-slate-950 border-cyan-400"
+                      : "bg-cyan-950/50 border-cyan-500/35 text-cyan-300 hover:bg-cyan-500/20"
+                  }`}
+                  title="নোটের যেকোনো জায়গায় ইন্টারেক্টিভ 3D অ্যানিমেশন বসান"
+                >
+                  <Box className="w-3 h-3" />
+                  <span>3D অ্যানিমেশন যোগ</span>
+                </button>
               </div>
+
+              {/* Inline 1-Click 3D Model Picker Drawer */}
+              {show3dPicker && (
+                <div className="px-4 py-3 bg-slate-900/95 border-b border-cyan-500/30 space-y-2.5 shrink-0 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-300">
+                      <Box className="w-4 h-4 text-cyan-400" />
+                      <span>যেকোনো 3D মডেলে ক্লিক করলেই কার্সরের জায়গায় বসে যাবে</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShow3dPicker(false)}
+                      className="p-1 rounded-lg text-slate-400 hover:text-white cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <div className="relative flex-1">
+                      <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={picker3dSearch}
+                        onChange={(e) => setPicker3dSearch(e.target.value)}
+                        placeholder="৫০টি 3D মডেলের মধ্যে খুঁজুন... (যেমন: রাদারফোর্ড, বোর, বয়েল, VSEPR)"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500/60"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+                      {LAB3D_CATEGORIES.map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setPicker3dCategory(cat.id)}
+                          className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold shrink-0 cursor-pointer ${
+                            picker3dCategory === cat.id
+                              ? "bg-cyan-500 text-slate-950 font-black"
+                              : "bg-slate-950 text-slate-400 hover:text-white border border-slate-800"
+                          }`}
+                        >
+                          {cat.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="max-h-40 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 pr-1">
+                    {filtered3dModels.length === 0 ? (
+                      <div className="col-span-full py-4 text-center text-xs text-slate-500">
+                        কোনো 3D মডেল পাওয়া যায়নি।
+                      </div>
+                    ) : (
+                      filtered3dModels.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            insertSnippet(`\n\n[[3d:${m.id}]]\n\n`);
+                            setShow3dPicker(false);
+                          }}
+                          className="p-2 rounded-xl bg-slate-950/80 hover:bg-cyan-500/15 border border-slate-800 hover:border-cyan-500/45 text-left transition-all cursor-pointer active:scale-[0.98]"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-mono font-bold text-cyan-400 shrink-0">
+                              #{m.number}
+                            </span>
+                            <span className="text-[11px] font-bold text-slate-100 truncate">
+                              {m.title}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-slate-500 truncate mt-0.5">
+                            {m.formula} • {m.paper}
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="flex-1 overflow-y-auto p-4 bg-slate-950/30">
                 <textarea

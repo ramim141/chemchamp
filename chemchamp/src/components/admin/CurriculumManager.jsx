@@ -32,6 +32,7 @@ import {
   FolderOpen,
   Sparkles,
   BookMarked,
+  Box,
   Search,
   X,
   ChevronsUpDown,
@@ -345,6 +346,7 @@ export default function CurriculumManager() {
           chapterId: chapterId,
           title: formData.title,
           sequenceOrder: formData.sequenceOrder,
+          lab3dModelIds: Array.isArray(formData.lab3dModelIds) ? formData.lab3dModelIds : [],
           updatedAt: serverTimestamp(),
         },
         { merge: true }
@@ -754,6 +756,31 @@ export default function CurriculumManager() {
                                     <ArrowDown className="w-3 h-3" />
                                   </button>
                                 </div>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setTopicModal({
+                                      open: true,
+                                      data: top,
+                                      chapter: ch,
+                                    })
+                                  }
+                                  className={`flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg border active:scale-95 transition-all shadow-sm ${
+                                    Array.isArray(top.lab3dModelIds) && top.lab3dModelIds.length > 0
+                                      ? "text-cyan-300 hover:text-cyan-200 bg-cyan-500/15 border-cyan-500/35"
+                                      : "text-slate-400 hover:text-cyan-300 bg-slate-900/70 border-slate-800 hover:border-cyan-500/30"
+                                  }`}
+                                  title="টপিকের সাথে 3D অ্যানিমেশন যুক্ত বা পরিবর্তন করুন"
+                                >
+                                  <Box className="w-3 h-3 text-cyan-400" />
+                                  <span>
+                                    3D{" "}
+                                    {Array.isArray(top.lab3dModelIds) && top.lab3dModelIds.length > 0
+                                      ? `(${top.lab3dModelIds.length})`
+                                      : "+"}
+                                  </span>
+                                </button>
 
                                 <button
                                   type="button"

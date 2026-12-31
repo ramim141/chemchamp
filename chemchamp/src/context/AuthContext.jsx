@@ -42,6 +42,35 @@ function stripProtectedFields(obj = {}) {
   return cleaned;
 }
 
+function getFriendlyGoogleError(error) {
+  if (!error) return "লগইন সম্পন্ন করা সম্ভব হয়নি। পুনরায় চেষ্টা করুন।";
+  if (error.code === "auth/unauthorized-domain") {
+    return "এই ডোমেইনটি Firebase Console-এ অথরাইজড করা নেই।";
+  }
+  if (error.code?.includes("requests-from-referer")) {
+    return "API Key HTTP Referrer রেস্ট্রিকশনের কারণে এই ডোমেইন ব্লক আছে।";
+  }
+  if (error.code === "auth/network-request-failed") {
+    return "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। নেটওয়ার্ক চেক করে আবার চেষ্টা করুন।";
+  }
+  if (error.code === "auth/operation-not-allowed") {
+    return "Firebase Console-এ Google লগইন চালু করা নেই।";
+  }
+  if (error.code === "auth/account-exists-with-different-credential") {
+    return "এই ইমেইল দিয়ে আগেই অন্য পদ্ধতিতে (ইমেইল ও পাসওয়ার্ড) একাউন্ট খোলা হয়েছে। অনুগ্রহ করে নিচে ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।";
+  }
+  if (error.code === "auth/popup-blocked") {
+    return "ব্রাউজার পপ-আপ ব্লক করেছে। পপ-আপ Allow করুন অথবা Chrome/Safari ব্রাউজার ব্যবহার করুন।";
+  }
+  if (error.code === "auth/web-storage-unsupported") {
+    return "আপনার ব্রাউজারে Cookies/Storage বন্ধ আছে। ব্রাউজার সেটিংস থেকে Cookies চালু করুন।";
+  }
+  if (error.code) {
+    return `লগইন ব্যর্থ হয়েছে (${error.code})।`;
+  }
+  return "লগইন সম্পন্ন করা সম্ভব হয়নি। পুনরায় চেষ্টা করুন।";
+}
+
 export const getRpgRankInfo = (xp = 100) => {
   if (xp >= 1000) {
     return {
@@ -104,6 +133,8 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(auth.currentUser || null);
   const [loading, setLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const clearAuthError = () => setAuthError("");
 
   const pendingUpdatesRef = useRef({});
   const flushTimerRef = useRef(null);
@@ -276,6 +307,9 @@ export const AuthProvider = ({ children }) => {
 
     getRedirectResult(auth).catch((err) => {
       console.warn("Redirect result check:", err);
+      if (isMounted && err?.code) {
+        setAuthError(getFriendlyGoogleError(err));
+      }
     });
 
     const normalizeProfileDoc = (data, currentUser, todayStr) => {
@@ -321,15 +355,94 @@ export const AuthProvider = ({ children }) => {
       if (currentUser) {
         setUser(currentUser);
         setProfileLoading(true);
+        setAuthError("");
         // Clear any stale cached profile belonging to a different user so AdminRoute never sees wrong role
         setProfile((prev) => (prev && prev.uid === currentUser.uid ? prev : null));
         const todayStr = new Date().toISOString().split("T")[0];
         const userDocRef = doc(db, "users", currentUser.uid);
         let initializedMissingDoc = false;
 
-        // Real-time listener so Admin PRO approval / extension / revocation activates instantly
+        const createInitialProfileIfMissing = async () => {
+          if (!isMounted || initializedMissingDoc) return;
+          initializedMissingDoc = true;
+
+          // Double-check server before creating initial profile so an existing admin role is NEVER overwritten
+          try {
+            const verifySnap = await getDocFromServer(userDocRef);
+            if (!isMounted) return;
+            if (verifySnap.exists()) {
+              updateProfileState(normalizeProfileDoc(verifySnap.data(), currentUser, todayStr));
+              setProfileLoading(false);
+              setLoading(false);
+              return;
+            }
+          } catch (verifyErr) {
+            console.warn("Server profile verification failed:", verifyErr);
+            initializedMissingDoc = false;
+            try {
+              const cachedSnap = await getDoc(userDocRef);
+              if (isMounted && cachedSnap.exists()) {
+                updateProfileState(normalizeProfileDoc(cachedSnap.data(), currentUser, todayStr));
+                setProfileLoading(false);
+                setLoading(false);
+                return;
+              }
+            } catch {}
+            if (isMounted) {
+              setAuthError("সার্ভারের সাথে সংযোগ করতে সমস্যা হচ্ছে। ইন্টারনেট চেক করে আবার চেষ্টা করুন।");
+              setProfileLoading(false);
+              setLoading(false);
+            }
+            return;
+          }
+
+          const initialProfile = {
+            uid: currentUser.uid,
+            name: currentUser.displayName || "কেমিস্ট্রি শিক্ষার্থী",
+            email: (currentUser.email || "").trim().toLowerCase(),
+            photoURL: currentUser.photoURL || "",
+            role: "student",
+            onboardingCompleted: false,
+            streakCount: 1,
+            gamification: {
+              currentXP: 120,
+              level: 1,
+              streakCount: 1,
+              lastActiveDate: todayStr,
+            },
+            stats: {
+              totalSolvedMCQ: 0,
+              accuracyRate: 88,
+              totalStudyMinutes: 20,
+            },
+            preferences: {
+              target: "HSC_26",
+              paper: "both",
+              dailyGoalMinutes: 45,
+              deadlineDays: 90,
+              lowBandwidthMode: false,
+            },
+            createdAt: serverTimestamp(),
+            lastActiveDate: todayStr,
+          };
+          try {
+            await setDoc(userDocRef, initialProfile);
+            if (isMounted) updateProfileState(initialProfile);
+          } catch (writeErr) {
+            console.warn("Initial profile write error:", writeErr);
+            if (isMounted) updateProfileState(initialProfile);
+          } finally {
+            if (isMounted) {
+              setProfileLoading(false);
+              setLoading(false);
+            }
+          }
+        };
+
+        // Real-time listener with includeMetadataChanges so cache-miss -> server-miss transitions always fire
         unsubscribeProfile = onSnapshot(
           userDocRef,
+          { includeMetadataChanges: true },
           async (docSnap) => {
             if (!isMounted) return;
             if (docSnap.exists()) {
@@ -349,69 +462,7 @@ export const AuthProvider = ({ children }) => {
               if (docSnap.metadata?.fromCache) {
                 return;
               }
-              if (initializedMissingDoc) return;
-              initializedMissingDoc = true;
-
-              // Double-check server before creating initial profile so an existing admin role is NEVER overwritten
-              try {
-                const verifySnap = await getDocFromServer(userDocRef);
-                if (!isMounted) return;
-                if (verifySnap.exists()) {
-                  updateProfileState(normalizeProfileDoc(verifySnap.data(), currentUser, todayStr));
-                  setProfileLoading(false);
-                  setLoading(false);
-                  return;
-                }
-              } catch {
-                // If offline/server unreachable, do NOT overwrite with student role
-                if (isMounted) {
-                  setProfileLoading(false);
-                  setLoading(false);
-                }
-                return;
-              }
-
-              const initialProfile = {
-                uid: currentUser.uid,
-                name: currentUser.displayName || "কেমিস্ট্রি শিক্ষার্থী",
-                email: (currentUser.email || "").trim().toLowerCase(),
-                photoURL: currentUser.photoURL || "",
-                role: "student",
-                onboardingCompleted: false,
-                streakCount: 1,
-                gamification: {
-                  currentXP: 120,
-                  level: 1,
-                  streakCount: 1,
-                  lastActiveDate: todayStr,
-                },
-                stats: {
-                  totalSolvedMCQ: 0,
-                  accuracyRate: 88,
-                  totalStudyMinutes: 20,
-                },
-                preferences: {
-                  target: "HSC_26",
-                  paper: "both",
-                  dailyGoalMinutes: 45,
-                  deadlineDays: 90,
-                  lowBandwidthMode: false,
-                },
-                createdAt: serverTimestamp(),
-                lastActiveDate: todayStr,
-              };
-              try {
-                await setDoc(userDocRef, initialProfile);
-                if (isMounted) updateProfileState(initialProfile);
-              } catch (writeErr) {
-                console.warn("Initial profile write error:", writeErr);
-                if (isMounted) updateProfileState(initialProfile);
-              } finally {
-                if (isMounted) {
-                  setProfileLoading(false);
-                  setLoading(false);
-                }
-              }
+              await createInitialProfileIfMissing();
             }
           },
           async (err) => {
@@ -430,7 +481,7 @@ export const AuthProvider = ({ children }) => {
               name: currentUser.displayName || "ব্যবহারকারী",
               email: (currentUser.email || "").trim().toLowerCase(),
               role: "student",
-              onboardingCompleted: true,
+              onboardingCompleted: false,
               streakCount: 1,
               gamification: { currentXP: 120, level: 1, streakCount: 1 },
               stats: { totalSolvedMCQ: 0, accuracyRate: 88, totalStudyMinutes: 20 },
@@ -450,16 +501,21 @@ export const AuthProvider = ({ children }) => {
           }
         );
 
-        // Force fresh server read on login to bypass any stale persistentLocalCache
+        // Authoritative server read on login: loads existing user (preserving admin role) OR creates new user profile
         getDocFromServer(userDocRef)
-          .then((serverSnap) => {
-            if (isMounted && serverSnap.exists()) {
+          .then(async (serverSnap) => {
+            if (!isMounted) return;
+            if (serverSnap.exists()) {
               updateProfileState(normalizeProfileDoc(serverSnap.data(), currentUser, todayStr));
               setProfileLoading(false);
               setLoading(false);
+            } else {
+              await createInitialProfileIfMissing();
             }
           })
-          .catch(() => {});
+          .catch(() => {
+            // onSnapshot listener will handle recovery or cached state
+          });
       } else {
         setUser(null);
         setProfile(null);
@@ -478,6 +534,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const loginWithGoogle = async (preferRedirect = false) => {
+    setAuthError("");
     try {
       if (preferRedirect) {
         await signInWithRedirect(auth, googleProvider);
@@ -503,22 +560,11 @@ export const AuthProvider = ({ children }) => {
           return { success: true };
         } catch (redirErr) {
           console.error("Redirect fallback error:", redirErr);
+          return { success: false, error: redirErr, message: getFriendlyGoogleError(redirErr) };
         }
       }
 
-      let userFriendlyMessage = "লগইন সম্পন্ন করা সম্ভব হয়নি। পুনরায় চেষ্টা করুন।";
-      if (error.code === "auth/unauthorized-domain") {
-        userFriendlyMessage = "এই ডোমেইনটি Firebase Console-এ অথরাইজড করা নেই।";
-      } else if (error.code?.includes("requests-from-referer")) {
-        userFriendlyMessage = "API Key HTTP Referrer রেস্ট্রিকশনের কারণে এই ডোমেইন (localhost) ব্লক আছে। Google Cloud Console-এ http://localhost:5173/* যোগ করুন।";
-      } else if (error.code === "auth/network-request-failed") {
-        userFriendlyMessage = "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। নেটওয়ার্ক চেক করে আবার চেষ্টা করুন।";
-      } else if (error.code === "auth/operation-not-allowed") {
-        userFriendlyMessage = "Firebase Console-এ Google লগইন চালু করা নেই।";
-      } else if (error.code) {
-        userFriendlyMessage = `লগইন ব্যর্থ হয়েছে (${error.code})।`;
-      }
-      return { success: false, error, message: userFriendlyMessage };
+      return { success: false, error, message: getFriendlyGoogleError(error) };
     }
   };
 
@@ -545,9 +591,14 @@ export const AuthProvider = ({ children }) => {
   };
 
   const signupWithEmail = async (name, email, password) => {
+    setAuthError("");
     try {
+      const cleanName = name.trim();
       const result = await createUserWithEmailAndPassword(auth, email, password);
-      await updateAuthProfile(result.user, { displayName: name });
+      await updateAuthProfile(result.user, { displayName: cleanName });
+      if (cleanName) {
+        setDoc(doc(db, "users", result.user.uid), { name: cleanName }, { merge: true }).catch(() => {});
+      }
       return { success: true, user: result.user };
     } catch (error) {
       console.error("Email signup error:", error);
@@ -607,6 +658,8 @@ export const AuthProvider = ({ children }) => {
       isAdmin,
       loading,
       profileLoading,
+      authError,
+      clearAuthError,
       setProfile: updateProfileState,
       syncUserProfile,
       loginWithGoogle,
@@ -616,7 +669,7 @@ export const AuthProvider = ({ children }) => {
       logout,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [user, profile, isAdmin, loading, profileLoading]
+    [user, profile, isAdmin, loading, profileLoading, authError]
   );
 
   return (

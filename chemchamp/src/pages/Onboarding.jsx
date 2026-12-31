@@ -1,12 +1,14 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { db } from "../services/firebase";
 import { doc, setDoc } from "firebase/firestore";
+import { AlertCircle } from "lucide-react";
 import Seo from "../components/common/Seo";
+import { AppInitialSkeleton } from "../components/common/SkeletonLoader";
 
 export default function Onboarding() {
-  const { user, profile, setProfile } = useAuth();
+  const { user, profile, loading, profileLoading, setProfile } = useAuth();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
@@ -16,10 +18,25 @@ export default function Onboarding() {
     deadlineDays: "90",
   });
   const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  if (loading || (user && profileLoading)) {
+    return <AppInitialSkeleton />;
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (profile?.uid === user.uid && profile?.onboardingCompleted) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!user?.uid) return;
     setSubmitting(true);
+    setErrorMessage("");
     try {
       const userRef = doc(db, "users", user.uid);
       const safePatch = {
@@ -36,7 +53,7 @@ export default function Onboarding() {
       }
 
       await setDoc(userRef, safePatch, { merge: true });
-      setProfile({ ...(profile || {}), ...safePatch });
+      setProfile({ ...(profile || {}), uid: user.uid, ...safePatch });
       let nextPath = "/dashboard";
       try {
         const intended = sessionStorage.getItem("chemchamp_post_login_redirect");
@@ -47,9 +64,10 @@ export default function Onboarding() {
       } catch {
         // ignore
       }
-      navigate(nextPath);
+      navigate(nextPath, { replace: true });
     } catch (error) {
       console.error("Onboarding Error:", error);
+      setErrorMessage("প্রোফাইল সেভ করতে সমস্যা হয়েছে। ইন্টারনেট চেক করে আবার চেষ্টা করুন।");
     } finally {
       setSubmitting(false);
     }
@@ -66,6 +84,12 @@ export default function Onboarding() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {errorMessage && (
+            <div className="p-2.5 bg-rose-500/10 border border-rose-500/30 rounded-lg flex items-center gap-2 text-rose-300 text-xs">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+              <p className="flex-1">{errorMessage}</p>
+            </div>
+          )}
           <div>
             <label className="block text-xs font-semibold text-slate-300 uppercase mb-2">টার্গেট</label>
             <div className="grid grid-cols-3 gap-2">

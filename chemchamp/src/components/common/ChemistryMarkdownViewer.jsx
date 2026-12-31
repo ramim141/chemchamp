@@ -1,15 +1,72 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { X, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
 import { parseBlocks, renderBlocks } from "./markdownEngine";
 
+const Topic3DViewer = lazy(() => import("../study/Topic3DViewer"));
+
+const INLINE_3D_REGEX = /\[\[3d:([a-zA-Z0-9_,\-\s]+)\]\]/g;
+
+function splitContentWith3D(content = "") {
+  if (!content || !content.includes("[[3d:")) {
+    return [{ type: "md", value: content }];
+  }
+  const segments = [];
+  let lastIndex = 0;
+  let match;
+  INLINE_3D_REGEX.lastIndex = 0;
+  while ((match = INLINE_3D_REGEX.exec(content)) !== null) {
+    if (match.index > lastIndex) {
+      segments.push({ type: "md", value: content.slice(lastIndex, match.index) });
+    }
+    const ids = match[1]
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (ids.length > 0) {
+      segments.push({ type: "3d", ids });
+    }
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < content.length) {
+    segments.push({ type: "md", value: content.slice(lastIndex) });
+  }
+  return segments;
+}
+
 /**
  * ChemistryMarkdownViewer
- * পূর্ণাঙ্গ মার্কডাউন + KaTeX রেন্ডারার (হেডিং, টেবিল, লিস্ট, কলআউট, $..$ ও $$..$$ সমীকরণ)
- * এবং ইমেজে ক্লিক করলে ফুল-স্ক্রিন জুম লাইটবক্স সাপোর্ট।
+ * পূর্ণাঙ্গ মার্কডাউন + KaTeX রেন্ডারার (হেডিং, টেবিল, লিস্ট, কলআউট, $..$ ও $$..$$ সমীকরণ),
+ * ইনলাইন [[3d:model-id]] 3D অ্যানিমেশন এমবেড, এবং ইমেজে ক্লিক করলে ফুল-স্ক্রিন জুম লাইটবক্স সাপোর্ট।
  */
 export default function ChemistryMarkdownViewer({ content = "", className = "" }) {
-  const rendered = useMemo(() => renderBlocks(parseBlocks(content), "md"), [content]);
+  const segments = useMemo(() => splitContentWith3D(content), [content]);
+  const rendered = useMemo(
+    () =>
+      segments.map((seg, idx) => {
+        if (seg.type === "3d") {
+          return (
+            <div key={`inline-3d-${idx}-${seg.ids.join("-")}`} className="my-6 not-prose">
+              <Suspense
+                fallback={
+                  <div className="h-[340px] rounded-2xl bg-slate-900/60 border border-slate-800/80 animate-pulse flex items-center justify-center text-xs text-slate-400">
+                    3D অ্যানিমেশন লোড হচ্ছে...
+                  </div>
+                }
+              >
+                <Topic3DViewer modelIds={seg.ids} />
+              </Suspense>
+            </div>
+          );
+        }
+        return (
+          <React.Fragment key={`md-seg-${idx}`}>
+            {renderBlocks(parseBlocks(seg.value), `md-${idx}`)}
+          </React.Fragment>
+        );
+      }),
+    [segments]
+  );
   const [lightboxImg, setLightboxImg] = useState(null); // { src, alt }
   const [zoom, setZoom] = useState(1);
 

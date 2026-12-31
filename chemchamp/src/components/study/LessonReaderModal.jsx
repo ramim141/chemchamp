@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   X,
   BookOpen,
+  Box,
   CheckCircle2,
   ChevronRight,
   ChevronLeft,
@@ -26,6 +27,8 @@ import {
   Send,
   Loader2,
   Unlock,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import ChemistryMarkdownViewer from "../common/ChemistryMarkdownViewer";
 import KaTeXMath from "../common/KaTeXMath";
@@ -33,7 +36,13 @@ import TopicPracticeZone from "./TopicPracticeZone";
 import TopicMiniTest from "./TopicMiniTest";
 import { getExamBadgeStyle } from "../../utils/examTagUtils";
 import { useAuth } from "../../context/AuthContext";
+import { useSubscription } from "../../context/SubscriptionContext";
 import { useFeatureFlags } from "../../services/featureFlagService";
+import { CHEMISTRY_3D_MODELS } from "../../data/chemistry3dModels";
+import { fireConfetti } from "../../utils/confetti";
+import { soundService } from "../../services/soundService";
+
+const Topic3DViewer = lazy(() => import("./Topic3DViewer"));
 import { cacheService } from "../../services/cacheService";
 import { db } from "../../services/firebase";
 import {
@@ -78,6 +87,8 @@ export default function LessonReaderModal({
   onClearLockedPrompt,
   onForceUnlockTopic,
   onOpenMobileSidebar,
+  desktopSidebarCollapsed = false,
+  onToggleDesktopSidebar,
   onClose,
   onProgressUpdate,
   isReadMode = false,
@@ -86,6 +97,7 @@ export default function LessonReaderModal({
   readingTheme = "dark",
 }) {
   const { user, profile, syncUserProfile } = useAuth();
+  const { isPro } = useSubscription();
   const storageKey = `chemchamp_chapter_progress_${user?.uid || "guest"}_${chapter?.id || "ch"}`;
 
   const [localIntroCompleted, setLocalIntroCompleted] = useState(() => {
@@ -133,6 +145,44 @@ export default function LessonReaderModal({
   const currentTopic = activeTopicIndex >= 0 ? topics[activeTopicIndex] || null : null;
   const currentSubtopics = currentTopic ? subtopicsMap[currentTopic.id] || [] : [];
   const currentSubtopic = currentSubtopics[activeSubtopicIndex] || null;
+  const topic3dModelIds = useMemo(
+    () => (Array.isArray(currentTopic?.lab3dModelIds) ? currentTopic.lab3dModelIds.filter(Boolean) : []),
+    [currentTopic]
+  );
+
+  const topic3dModels = useMemo(
+    () =>
+      topic3dModelIds
+        .map((id) => CHEMISTRY_3D_MODELS.find((m) => m.id === id))
+        .filter(Boolean),
+    [topic3dModelIds]
+  );
+
+  // Feature #4: 30-Second Pre-Exam Revision Card & Vault Save state
+  const [revisionCardOpen, setRevisionCardOpen] = useState(false);
+  const vaultCheatKey = `chemchamp_vault_cheats_${user?.uid || "guest"}`;
+  const [savedVaultTopicIds, setSavedVaultTopicIds] = useState(() => {
+    try {
+      const list = JSON.parse(localStorage.getItem(vaultCheatKey) || "[]");
+      return Array.isArray(list) ? list.map((item) => item.id || item) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Feature #6: Topic Mastered Celebration state
+  const [masteredBannerTopic, setMasteredBannerTopic] = useState(null);
+
+  useEffect(() => {
+    if (studyTab === "3d" && topic3dModelIds.length === 0) {
+      setStudyTab("note");
+    }
+  }, [studyTab, topic3dModelIds.length]);
+
+  useEffect(() => {
+    setRevisionCardOpen(false);
+    setMasteredBannerTopic(null);
+  }, [activeTopicIndex, chapter?.id]);
 
   const targetFocusMinutes =
     Number(currentTopic?.minFocusMinutes || currentTopic?.estimatedMinutes) || 20;
@@ -392,7 +442,19 @@ export default function LessonReaderModal({
 
   // টেস্ট পাস করলে টপিক সম্পন্ন ও পরবর্তী টপিক আনলক
   const handleTestPassed = async () => {
-    if (!currentTopic || isCurrentCompleted) return;
+    if (!currentTopic) return;
+
+    const alreadyDone = isCurrentCompleted;
+    setMasteredBannerTopic({
+      title: currentTopic.title || chapter.title,
+      xpBonus: alreadyDone ? 0 : 50,
+      nextTopicTitle:
+        activeTopicIndex + 1 < topics.length ? topics[activeTopicIndex + 1]?.title : null,
+    });
+    soundService.playCorrect?.();
+    fireConfetti({ particleCount: 95, spread: 75, origin: { y: 0.62 } });
+
+    if (alreadyDone) return;
 
     if (controlledOnCompleteTopic) {
       controlledOnCompleteTopic(currentTopic.id);
@@ -411,6 +473,84 @@ export default function LessonReaderModal({
         gamification: { currentXP },
         stats: { totalStudyMinutes: currentMins },
       });
+    }
+  };
+
+  // Feature #4: Auto-extract high-yield 30-second revision bullets for the active topic
+  const quickRevisionPoints = useMemo(() => {
+    const points = [];
+    const seen = new Set();
+    const pushPoint = (text, tag = "") => {
+      const clean = String(text || "")
+        .replace(/[#*_`>]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!clean || clean.length < 8 || seen.has(clean)) return;
+      seen.add(clean);
+      points.push({ text: clean.slice(0, 180), tag });
+    };
+
+    const highlights =
+      Array.isArray(currentSubtopic?.bookHighlights) && currentSubtopic.bookHighlights.length > 0
+        ? currentSubtopic.bookHighlights
+        : Array.isArray(currentTopic?.bookHighlights)
+        ? currentTopic.bookHighlights
+        : [];
+    highlights.slice(0, 3).forEach((h) => pushPoint(h?.text, h?.book || "বইয়ের দাগানো লাইন"));
+
+    if (currentSubtopic?.summary) pushPoint(currentSubtopic.summary, "সারাংশ");
+    else if (currentTopic?.summary) pushPoint(currentTopic.summary, "সারাংশ");
+
+    topic3dModels.slice(0, 2).forEach((m) => {
+      if (m.examTip) pushPoint(m.examTip, `3D টিপস • ${m.title}`);
+    });
+
+    if (points.length < 3) {
+      const md = currentSubtopic?.notesMarkdown || currentTopic?.notesMarkdown || "";
+      const lines = md.split("\n");
+      for (const line of lines) {
+        if (points.length >= 5) break;
+        const trimmed = line.trim();
+        if (/^(#{2,3}\s+|[-*•]\s+|\d+\.\s+)/.test(trimmed)) {
+          pushPoint(trimmed.replace(/^(#{2,3}\s+|[-*•]\s+|\d+\.\s+)/, ""), "গুরুত্বপূর্ণ পয়েন্ট");
+        }
+      }
+    }
+
+    return points.slice(0, 5);
+  }, [currentTopic, currentSubtopic, topic3dModels]);
+
+  const isTopicSavedToVault = Boolean(currentTopic?.id && savedVaultTopicIds.includes(currentTopic.id));
+
+  const handleToggleSaveToVault = () => {
+    if (!currentTopic?.id) return;
+    soundService.playClick();
+    try {
+      const existing = JSON.parse(localStorage.getItem(vaultCheatKey) || "[]");
+      const list = Array.isArray(existing) ? existing : [];
+      if (isTopicSavedToVault) {
+        const next = list.filter((item) => (item.id || item) !== currentTopic.id);
+        localStorage.setItem(vaultCheatKey, JSON.stringify(next));
+        setSavedVaultTopicIds(next.map((item) => item.id || item));
+      } else {
+        const entry = {
+          id: currentTopic.id,
+          title: currentTopic.title || chapter.title,
+          chapterTitle: chapter.title || "",
+          points: quickRevisionPoints,
+          savedAt: Date.now(),
+        };
+        const next = [entry, ...list.filter((item) => (item.id || item) !== currentTopic.id)].slice(0, 40);
+        localStorage.setItem(vaultCheatKey, JSON.stringify(next));
+        setSavedVaultTopicIds(next.map((item) => item.id || item));
+        if (!bookmarkedIds.includes(currentTopic.id)) {
+          const nextBm = [...bookmarkedIds, currentTopic.id];
+          setBookmarkedIds(nextBm);
+          localStorage.setItem(bookmarkKey, JSON.stringify(nextBm));
+        }
+      }
+    } catch {
+      // ignore storage errors
     }
   };
 
@@ -476,7 +616,29 @@ export default function LessonReaderModal({
               </button>
             )}
 
-            <div className="hidden lg:flex items-center gap-1.5 text-xs min-w-0">
+            <div className="hidden lg:flex items-center gap-2 text-xs min-w-0">
+              {!isReadMode && onToggleDesktopSidebar && (
+                <button
+                  type="button"
+                  onClick={onToggleDesktopSidebar}
+                  className={`h-8 flex items-center gap-1.5 rounded-xl border text-xs font-bold transition-all active:scale-95 cursor-pointer shrink-0 ${
+                    desktopSidebarCollapsed
+                      ? "px-2.5 bg-emerald-500/15 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/25"
+                      : "px-2 bg-slate-900 border-slate-800 text-slate-400 hover:text-emerald-400 hover:border-slate-700"
+                  }`}
+                  title={desktopSidebarCollapsed ? "সিলেবাস সাইডবার দেখান (Ctrl+B)" : "সাইডবার লুকান (Ctrl+B)"}
+                  aria-label={desktopSidebarCollapsed ? "সিলেবাস সাইডবার দেখান" : "সাইডবার লুকান"}
+                >
+                  {desktopSidebarCollapsed ? (
+                    <>
+                      <PanelLeftOpen className="w-3.5 h-3.5 shrink-0" />
+                      <span>সিলেবাস</span>
+                    </>
+                  ) : (
+                    <PanelLeftClose className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                </button>
+              )}
               <span className="text-emerald-400 font-bold shrink-0">
                 {Number(chapter.paper) === 1 || chapter.paper === "১ম পত্র" ? "১ম পত্র" : "২য় পত্র"}
               </span>
@@ -801,6 +963,36 @@ export default function LessonReaderModal({
                 <span className="sm:hidden">১. লেকচার নোট</span>
               </button>
 
+              {topic3dModelIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStudyTab("3d");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className={`px-3 py-1.5 rounded-xl transition-all duration-200 cursor-pointer active:scale-95 flex items-center gap-1.5 shrink-0 ${
+                    studyTab === "3d"
+                      ? "bg-cyan-500/15 text-cyan-300 border border-cyan-500/35 font-black shadow-sm"
+                      : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                  }`}
+                >
+                  <Box className="w-4 h-4 text-cyan-400" />
+                  <span className="hidden sm:inline">3D অ্যানিমেশন</span>
+                  <span className="sm:hidden">3D</span>
+                  {topic3dModelIds.length > 1 && (
+                    <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-cyan-300">
+                      {topic3dModelIds.length}
+                    </span>
+                  )}
+                  {!isPro && (
+                    <span className="inline-flex items-center gap-0.5 text-[9px] font-black px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 leading-none">
+                      <Lock className="w-2.5 h-2.5" />
+                      PRO
+                    </span>
+                  )}
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {
@@ -852,7 +1044,11 @@ export default function LessonReaderModal({
       </div>
 
       {/* ৩. ওপেন রিডিং ক্যানভাস (Open Canvas - Breathable Notion/GitBook Style) */}
-      <div className="flex-1 px-4 sm:px-8 lg:px-10 py-6 max-w-4xl w-full mx-auto space-y-8">
+      <div
+        className={`flex-1 px-4 sm:px-8 lg:px-10 py-6 w-full mx-auto space-y-8 transition-[max-width] duration-300 ${
+          desktopSidebarCollapsed && !isReadMode ? "max-w-6xl xl:max-w-7xl" : "max-w-4xl"
+        }`}
+      >
         <AnimatePresence mode="wait">
           {/* ভিউ ০: "শুরুর আগে" (গাইডলাইন ও সিলেবাস রোডম্যাপ — Clean Open Layout) */}
           {activeTopicIndex === -1 && (
@@ -1084,6 +1280,46 @@ export default function LessonReaderModal({
               )}
             </div>
 
+            {/* Feature #2: Inline Glowing 3D Animation Teaser Banner inside Lecture Note */}
+            {topic3dModels.length > 0 && (
+              <div className="rounded-2xl border border-cyan-500/30 bg-gradient-to-r from-cyan-500/10 via-slate-900/90 to-emerald-500/10 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg shadow-cyan-500/5">
+                <div className="flex items-start sm:items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/35 flex items-center justify-center text-cyan-400 shrink-0">
+                    <Box className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[11px] font-black text-cyan-300 flex items-center gap-1">
+                        <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                        এই টপিকের ইন্টারেক্টিভ 3D অ্যানিমেশন আছে!
+                      </span>
+                      {!isPro && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-[9px] font-black text-amber-300">
+                          PRO • ১০ সেকেন্ড ফ্রি প্রিভিউ
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-300 truncate mt-0.5">
+                      {topic3dModels.map((m) => m.title).join(" • ")}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    setStudyTab("3d");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-400 hover:from-cyan-400 hover:to-emerald-300 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shrink-0 shadow-md shadow-cyan-500/20 active:scale-95 transition-all cursor-pointer"
+                >
+                  <span>এখনই ৩৬০° দেখুন</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
             {/* Collapsible YouTube Video Player */}
             {showVideo && (
               <div ref={videoSectionRef} className="space-y-2 animate-in fade-in">
@@ -1245,6 +1481,77 @@ export default function LessonReaderModal({
               </div>
             )}
 
+            {/* Feature #4: 30-Second Pre-Exam Revision Cheat-Card + Save to Vault */}
+            {quickRevisionPoints.length > 0 && (
+              <div className="rounded-2xl border border-amber-500/25 bg-gradient-to-br from-amber-500/[0.06] via-slate-900/80 to-slate-950 overflow-hidden">
+                <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      setRevisionCardOpen((v) => !v);
+                    }}
+                    className="flex items-center gap-2 text-left cursor-pointer flex-1 min-w-0"
+                  >
+                    <span className="w-7 h-7 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                      <Zap className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <h4 className="text-xs sm:text-sm font-black text-amber-200 truncate">
+                        পরীক্ষার আগে ৩০ সেকেন্ডে রিভিশন ⚡
+                      </h4>
+                      <p className="text-[11px] text-slate-400">
+                        {quickRevisionPoints.length}টি হাই-ইল্ড পয়েন্ট — ক্লিক করে দেখে নিন
+                      </p>
+                    </div>
+                    <ChevronDown
+                      className={`w-4 h-4 text-amber-400 transition-transform duration-200 shrink-0 ${
+                        revisionCardOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleToggleSaveToVault}
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shrink-0 ${
+                      isTopicSavedToVault
+                        ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+                        : "bg-slate-900 border-slate-700 text-slate-300 hover:border-amber-500/40 hover:text-amber-300"
+                    }`}
+                  >
+                    <Bookmark className={`w-3.5 h-3.5 ${isTopicSavedToVault ? "fill-emerald-400" : ""}`} />
+                    <span>{isTopicSavedToVault ? "ভল্টে সেভড ✓" : "ভল্টে সেভ করুন"}</span>
+                  </button>
+                </div>
+
+                {revisionCardOpen && (
+                  <div className="px-4 pb-4 pt-1 border-t border-amber-500/15 space-y-2 animate-in fade-in slide-in-from-top-1 duration-200">
+                    {quickRevisionPoints.map((pt, idx) => (
+                      <div
+                        key={idx}
+                        className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-start gap-2.5 text-xs text-slate-200 leading-relaxed"
+                      >
+                        <span className="w-5 h-5 rounded-md bg-amber-500/15 text-amber-400 font-mono font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          {pt.tag && (
+                            <span className="inline-block text-[10px] font-bold text-amber-400/90 mb-0.5">
+                              {pt.tag}
+                            </span>
+                          )}
+                          <div>
+                            <KaTeXMath math={pt.text} />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Adaptive Learning Pathway & Next/Prev Footer */}
             <div className="pt-6 border-t border-slate-800/80 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1337,6 +1644,57 @@ export default function LessonReaderModal({
           </motion.article>
         )}
 
+        {/* ধাপ ১.৫: টপিক সম্পর্কিত 3D অ্যানিমেশন (PRO লকসহ) */}
+        {activeTopicIndex >= 0 && studyTab === "3d" && topic3dModelIds.length > 0 && (
+          <motion.div
+            key={`3d-${chapter?.id || "ch"}-${activeTopicIndex}`}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-6"
+          >
+            <Suspense
+              fallback={
+                <div className="h-[360px] rounded-2xl bg-slate-900/60 border border-slate-800/80 animate-pulse flex items-center justify-center text-xs text-slate-400">
+                  3D অ্যানিমেশন লোড হচ্ছে...
+                </div>
+              }
+            >
+              <Topic3DViewer
+                modelIds={topic3dModelIds}
+                topicTitle={currentTopic?.title || chapter.title}
+              />
+            </Suspense>
+
+            <div className="pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setStudyTab("note");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="px-4 py-2.5 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>লেকচার নোটে ফিরে যান</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setStudyTab("practice");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="px-6 py-3 bg-gradient-to-r from-teal-500 to-emerald-400 text-slate-950 font-black text-xs sm:text-sm rounded-xl shadow-md flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+              >
+                <span>অনুশীলন (MCQ/CQ/SQ) শুরু করুন</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+
         {/* ধাপ ২: প্র্যাকটিস জোন (MCQ, CQ, SQ) */}
         {activeTopicIndex >= 0 && studyTab === "practice" && (
           <motion.div
@@ -1389,8 +1747,75 @@ export default function LessonReaderModal({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="py-2"
+            className="py-2 space-y-5"
           >
+            {/* Feature #6: Topic Mastered Celebration Card (+50 XP & Next Topic Unlock) */}
+            {masteredBannerTopic && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96, y: -8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                className="rounded-2xl border border-emerald-500/40 bg-gradient-to-r from-emerald-500/15 via-slate-900/95 to-amber-500/15 p-5 shadow-2xl shadow-emerald-500/10 space-y-4"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-emerald-500 text-slate-950 flex items-center justify-center shadow-lg shrink-0">
+                      <Award className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4 className="text-base sm:text-lg font-black text-white">
+                          Topic Mastered! 🏆
+                        </h4>
+                        {masteredBannerTopic.xpBonus > 0 && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-xs font-black text-amber-300">
+                            +{masteredBannerTopic.xpBonus} XP অর্জিত!
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-300 mt-0.5">
+                        অভিনন্দন! আপনি <strong>"{masteredBannerTopic.title}"</strong> সফলভাবে সম্পন্ন করেছেন।
+                      </p>
+                    </div>
+                  </div>
+
+                  {masteredBannerTopic.nextTopicTitle && (
+                    <button
+                      type="button"
+                      onClick={handleGoToNextTopic}
+                      className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/25 active:scale-95 transition-all cursor-pointer shrink-0"
+                    >
+                      <span>পরবর্তী টপিক শুরু করুন</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Mini Completed Study Loop Checklist */}
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/[0.08] text-[11px] font-bold">
+                  <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> লেকচার নোট
+                  </span>
+                  {topic3dModels.length > 0 && (
+                    <span className="px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 flex items-center gap-1">
+                      <Box className="w-3.5 h-3.5" /> 3D অ্যানিমেশন
+                    </span>
+                  )}
+                  <span className="px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-300 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> অনুশীলন
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> মাস্টারি টেস্ট
+                  </span>
+                  {masteredBannerTopic.nextTopicTitle && (
+                    <span className="ml-auto text-emerald-400 flex items-center gap-1">
+                      <Unlock className="w-3.5 h-3.5" />
+                      আনলক হয়েছে: {masteredBannerTopic.nextTopicTitle}
+                    </span>
+                  )}
+                </div>
+              </motion.div>
+            )}
+
             <TopicMiniTest
               questions={topicQuestions}
               topicTitle={currentTopic?.title || chapter.title}

@@ -22,6 +22,8 @@ import {
   Sparkles,
   Layers,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import LessonReaderModal from "../components/study/LessonReaderModal";
 import { getExamBadgeStyle } from "../utils/examTagUtils";
@@ -60,6 +62,28 @@ export default function StudyHub() {
   // Mobile Drawer Sidebar State
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
+  // Desktop Collapsible Sidebar State (persisted)
+  const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("chemchamp_study_sidebar_collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleDesktopSidebar = () => {
+    soundService.playClick();
+    setDesktopSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("chemchamp_study_sidebar_collapsed", String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
   // 📖 Zen Read Mode Feature States
   const [isReadMode, setIsReadMode] = useState(false);
   const [readingFontSize, setReadingFontSize] = useState("base"); // 'sm' | 'base' | 'lg' | 'xl'
@@ -86,6 +110,13 @@ export default function StudyHub() {
     const handleKeyDown = (e) => {
       if (e.key === "Escape" && isReadMode) {
         setIsReadMode(false);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b" && !isReadMode) {
+        const tag = e.target?.tagName?.toLowerCase();
+        if (tag !== "input" && tag !== "textarea" && !e.target?.isContentEditable) {
+          e.preventDefault();
+          toggleDesktopSidebar();
+        }
       }
     };
 
@@ -422,16 +453,27 @@ export default function StudyHub() {
             <button
               type="button"
               onClick={() => fetchChapters(true)}
-              className="p-1 text-slate-500 hover:text-emerald-400 transition-colors"
+              className="p-1 text-slate-500 hover:text-emerald-400 transition-colors cursor-pointer"
               title="সিলেবাস রিফ্রেশ করুন"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-emerald-400" : ""}`} />
             </button>
+            {!isMobileDrawer && (
+              <button
+                type="button"
+                onClick={toggleDesktopSidebar}
+                className="p-1 rounded-lg text-slate-500 hover:text-emerald-400 hover:bg-slate-900 transition-colors cursor-pointer"
+                title="সাইডবার লুকান (Ctrl+B)"
+                aria-label="সাইডবার লুকান"
+              >
+                <PanelLeftClose className="w-4 h-4" />
+              </button>
+            )}
             {isMobileDrawer && (
               <button
                 type="button"
                 onClick={() => setMobileSidebarOpen(false)}
-                className="p-1 text-slate-400 hover:text-white"
+                className="p-1 text-slate-400 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -875,14 +917,27 @@ export default function StudyHub() {
 
       {/* মেইন কন্টেন্ট র‍্যাপার (রিড মোডে সেন্টার্ড ও ম্যাক্স-উইডথ, অন্যথায় স্প্লিট-প্যান) */}
       <div
-        className={`w-full mx-auto flex ${
-          isReadMode ? "max-w-4xl px-3 sm:px-6 py-4 justify-center" : "max-w-[1440px]"
+        className={`w-full mx-auto flex transition-[max-width] duration-300 ${
+          isReadMode
+            ? "max-w-4xl px-3 sm:px-6 py-4 justify-center"
+            : desktopSidebarCollapsed
+            ? "max-w-[1600px]"
+            : "max-w-[1440px]"
         }`}
       >
-        {/* ১. বাম পাশে ফ্ল্যাট ও ক্লিন সাইডবার (রিড মোডে সম্পূর্ণ লুকায়িত) */}
+        {/* ১. বাম পাশে ফ্ল্যাট ও ক্লিন সাইডবার (রিড মোডে বা কলাপ্স অবস্থায় লুকায়িত) */}
         {!isReadMode && (
-          <aside className="hidden lg:block w-72 xl:w-80 shrink-0 border-r border-slate-800/80 sticky top-16 h-[calc(100vh-4rem)] self-start z-30">
-            {renderSidebarContent(false)}
+          <aside
+            className={`hidden lg:block shrink-0 sticky top-16 h-[calc(100vh-4rem)] self-start z-30 transition-all duration-300 ease-in-out overflow-hidden ${
+              desktopSidebarCollapsed
+                ? "w-0 opacity-0 border-r-0 pointer-events-none"
+                : "w-72 xl:w-80 opacity-100 border-r border-slate-800/80"
+            }`}
+            aria-hidden={desktopSidebarCollapsed}
+          >
+            <div className="w-72 xl:w-80 h-full">
+              {renderSidebarContent(false)}
+            </div>
           </aside>
         )}
 
@@ -897,6 +952,16 @@ export default function StudyHub() {
             <LessonReaderSkeleton />
           ) : !selectedChapter ? (
             <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6 space-y-3">
+              {!isReadMode && desktopSidebarCollapsed && (
+                <button
+                  type="button"
+                  onClick={toggleDesktopSidebar}
+                  className="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-emerald-400 transition-colors cursor-pointer mb-2"
+                >
+                  <PanelLeftOpen className="w-4 h-4" />
+                  <span>সিলেবাস সাইডবার দেখান</span>
+                </button>
+              )}
               <div className="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-emerald-400">
                 <BookOpen className="w-7 h-7" />
               </div>
@@ -929,6 +994,8 @@ export default function StudyHub() {
               onClearLockedPrompt={() => setLockedPromptTopic(null)}
               onForceUnlockTopic={handleForceUnlockTopic}
               onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+              desktopSidebarCollapsed={desktopSidebarCollapsed}
+              onToggleDesktopSidebar={toggleDesktopSidebar}
               isReadMode={isReadMode}
               onToggleReadMode={toggleReadMode}
               readingFontSize={readingFontSize}
