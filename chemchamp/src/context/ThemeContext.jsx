@@ -4,21 +4,21 @@ import { flushSync } from "react-dom";
 const THEME_STORAGE_KEY = "chemchamp_theme";
 
 const ThemeContext = createContext({
-  theme: "dark",
-  resolvedTheme: "dark",
-  isDark: true,
-  isLight: false,
+  theme: "light",
+  resolvedTheme: "light",
+  isDark: false,
+  isLight: true,
   setTheme: () => {},
   toggleTheme: () => {},
 });
 
 function getSystemTheme() {
-  if (typeof window === "undefined" || !window.matchMedia) return "dark";
+  if (typeof window === "undefined" || !window.matchMedia) return "light";
   return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
 }
 
 function getStoredTheme() {
-  if (typeof window === "undefined") return "system";
+  if (typeof window === "undefined") return "light";
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
     if (saved === "light" || saved === "dark" || saved === "system") {
@@ -27,7 +27,7 @@ function getStoredTheme() {
   } catch {
     // ignore storage access issues
   }
-  return "system";
+  return "light";
 }
 
 function applyThemeToDOM(resolved) {
