@@ -21,6 +21,7 @@ import ChemistryMarkdownViewer from "../common/ChemistryMarkdownViewer";
 import KaTeXMath from "../common/KaTeXMath";
 import { CHEMISTRY_3D_MODELS } from "../../data/chemistry3dModels";
 import { soundService } from "../../services/soundService";
+import { useSubscription } from "../../context/SubscriptionContext";
 
 const INLINE_3D_SHORTCODE_RE = /\[\[3d:([a-zA-Z0-9_,\-\s]+)\]\]/g;
 
@@ -287,6 +288,7 @@ export default function TopicPdfExportModal({
   studentName = "",
   studentEmail = "",
 }) {
+  const { canDownloadPdf } = useSubscription();
   const [scope, setScope] = useState(subtopics.length > 1 ? "all" : "current"); // "all" | "current"
   const [includeHighlights, setIncludeHighlights] = useState(true);
   const [includeRevision, setIncludeRevision] = useState(true);
@@ -347,7 +349,7 @@ export default function TopicPdfExportModal({
     }
   }, []);
 
-  if (!isOpen || !topic) return null;
+  if (!isOpen || !topic || !canDownloadPdf) return null;
 
   const paperLabel =
     Number(chapter?.paper) === 1 || chapter?.paper === "১ম পত্র"
@@ -355,7 +357,7 @@ export default function TopicPdfExportModal({
       : "রসায়ন ২য় পত্র";
 
   const handleGeneratePdf = () => {
-    if (!printSourceRef.current) return;
+    if (!canDownloadPdf || !printSourceRef.current) return;
     soundService.playClick();
     setExporting(true);
 

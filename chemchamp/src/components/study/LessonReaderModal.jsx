@@ -100,7 +100,7 @@ export default function LessonReaderModal({
   readingTheme = "dark",
 }) {
   const { user, profile, syncUserProfile } = useAuth();
-  const { isPro, openUpgradeModal } = useSubscription();
+  const { isPro, canDownloadPdf, isTrial, openUpgradeModal } = useSubscription();
   const storageKey = `chemchamp_chapter_progress_${user?.uid || "guest"}_${chapter?.id || "ch"}`;
 
   const [localIntroCompleted, setLocalIntroCompleted] = useState(() => {
@@ -820,26 +820,27 @@ export default function LessonReaderModal({
                 type="button"
                 onClick={() => {
                   soundService.playClick();
-                  if (!isPro) {
+                  if (!canDownloadPdf) {
                     openUpgradeModal({
                       featureName: "কাস্টমাইজড PDF নোট ডাউনলোড",
-                      reason:
-                        "নিজের মতো কাস্টমাইজ করে (A4/Letter, রঙিন বা সাদা-কালো, দাগানো লাইন ও রিভিশন শিটসহ) যেকোনো টপিকের PDF ডাউনলোড করতে ChemChamp PRO আনলক করুন।",
+                      reason: isTrial
+                        ? "ফ্রি ট্রায়ালে PDF ডাউনলোড সুবিধা সীমাবদ্ধ। যেকোনো টপিকের কাস্টমাইজড A4/Letter PDF নোট ডাউনলোড করতে পেইড ChemChamp PRO প্ল্যান আনলক করুন।"
+                        : "নিজের মতো কাস্টমাইজ করে (A4/Letter, রঙিন বা সাদা-কালো, দাগানো লাইন ও রিভিশন শিটসহ) যেকোনো টপিকের PDF ডাউনলোড করতে ChemChamp PRO আনলক করুন।",
                     });
                     return;
                   }
                   setShowPdfModal(true);
                 }}
                 className={`hidden sm:flex h-8 px-2.5 rounded-xl text-xs font-bold items-center justify-center gap-1.5 transition-all border cursor-pointer active:scale-95 ${
-                  isPro
+                  canDownloadPdf
                     ? "bg-slate-900 text-cyan-300 border-cyan-500/30 hover:bg-cyan-500/15 hover:border-cyan-400/50"
                     : "bg-slate-900 text-amber-300 border-amber-500/30 hover:bg-amber-500/15"
                 }`}
-                title={isPro ? "কাস্টমাইজড PDF ডাউনলোড করুন" : "PDF ডাউনলোড (PRO ফিচার)"}
+                title={canDownloadPdf ? "কাস্টমাইজড PDF ডাউনলোড করুন" : "PDF ডাউনলোড (পেইড PRO ফিচার)"}
               >
-                <FileDown className={`w-3.5 h-3.5 shrink-0 ${isPro ? "text-cyan-400" : "text-amber-400"}`} />
+                <FileDown className={`w-3.5 h-3.5 shrink-0 ${canDownloadPdf ? "text-cyan-400" : "text-amber-400"}`} />
                 <span>PDF</span>
-                {!isPro && (
+                {!canDownloadPdf && (
                   <span className="hidden md:inline-flex items-center gap-0.5 text-[9px] font-black px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 leading-none">
                     <Lock className="w-2.5 h-2.5" />
                     PRO
@@ -932,11 +933,12 @@ export default function LessonReaderModal({
                         onClick={() => {
                           setMobileToolsOpen(false);
                           soundService.playClick();
-                          if (!isPro) {
+                          if (!canDownloadPdf) {
                             openUpgradeModal({
                               featureName: "কাস্টমাইজড PDF নোট ডাউনলোড",
-                              reason:
-                                "নিজের মতো কাস্টমাইজ করে (A4/Letter, রঙিন বা সাদা-কালো, দাগানো লাইন ও রিভিশন শিটসহ) যেকোনো টপিকের PDF ডাউনলোড করতে ChemChamp PRO আনলক করুন।",
+                              reason: isTrial
+                                ? "ফ্রি ট্রায়ালে PDF ডাউনলোড সুবিধা সীমাবদ্ধ। যেকোনো টপিকের কাস্টমাইজড A4/Letter PDF নোট ডাউনলোড করতে পেইড ChemChamp PRO প্ল্যান আনলক করুন।"
+                                : "নিজের মতো কাস্টমাইজ করে (A4/Letter, রঙিন বা সাদা-কালো, দাগানো লাইন ও রিভিশন শিটসহ) যেকোনো টপিকের PDF ডাউনলোড করতে ChemChamp PRO আনলক করুন।",
                             });
                             return;
                           }
@@ -948,7 +950,7 @@ export default function LessonReaderModal({
                           <FileDown className="w-4 h-4 text-cyan-400" />
                           <span>কাস্টম PDF ডাউনলোড</span>
                         </span>
-                        {!isPro && (
+                        {!canDownloadPdf && (
                           <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black">
                             PRO
                           </span>
@@ -2011,7 +2013,7 @@ export default function LessonReaderModal({
       </div>
 
       {/* PRO Customizable PDF Export Modal */}
-      {showPdfModal && currentTopic && (
+      {showPdfModal && canDownloadPdf && currentTopic && (
         <Suspense fallback={null}>
           <TopicPdfExportModal
             isOpen={showPdfModal}

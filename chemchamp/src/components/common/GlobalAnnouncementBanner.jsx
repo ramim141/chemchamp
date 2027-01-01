@@ -107,9 +107,9 @@ export default function GlobalAnnouncementBanner() {
   const IconComp = theme.icon;
 
   return (
-    <div className={`p-3 md:py-2.5 md:px-4 rounded-2xl bg-gradient-to-r ${theme.bg} border shadow-lg flex items-center justify-between gap-3 text-xs animate-in fade-in slide-in-from-top-2 duration-300`}>
-      <div className="flex items-center gap-3 min-w-0">
-        <div className={`p-1.5 rounded-xl shrink-0 ${theme.badge} border`}>
+    <div className={`relative p-3 md:py-2.5 md:px-4 rounded-2xl bg-gradient-to-r ${theme.bg} border shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs animate-in fade-in slide-in-from-top-2 duration-300`}>
+      <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1 pr-7 sm:pr-0">
+        <div className={`p-1.5 rounded-xl shrink-0 mt-0.5 sm:mt-0 ${theme.badge} border`}>
           <IconComp className="w-4 h-4" />
         </div>
         <div className="min-w-0">
@@ -121,15 +121,15 @@ export default function GlobalAnnouncementBanner() {
               </span>
             )}
           </div>
-          <p className="text-[11.5px] text-slate-300 line-clamp-1">{activeNotice.message}</p>
+          <p className="text-[11.5px] text-slate-300 line-clamp-2 sm:line-clamp-1 leading-relaxed sm:leading-snug mt-0.5 sm:mt-0">{activeNotice.message}</p>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center sm:justify-end gap-2 shrink-0 pl-9 sm:pl-0">
         {activeNotice.actionLink && (
           <Link
             to={activeNotice.actionLink}
-            className={`px-3 py-1.5 rounded-xl font-black text-xs transition-all flex items-center gap-1 shadow-md ${theme.btn}`}
+            className={`px-3 py-1.5 rounded-xl font-black text-xs transition-all flex items-center gap-1 shadow-md whitespace-nowrap ${theme.btn}`}
           >
             <span>{activeNotice.actionLabel || "অংশ নিন"}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -138,7 +138,7 @@ export default function GlobalAnnouncementBanner() {
         <button
           type="button"
           onClick={handleDismiss}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+          className="absolute top-2.5 right-2.5 sm:static p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
           title="নোটিশ বন্ধ করুন"
         >
           <X className="w-3.5 h-3.5" />

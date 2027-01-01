@@ -311,6 +311,10 @@ export const SubscriptionProvider = ({ children }) => {
     const hasProAccess = Boolean(
       (isAdmin && !isAdminSimulatingFree) || !paywallEnabled || effectivePaidPro || effectiveTrial
     );
+    // Strict Paid PRO access (excludes Free Trial) for permanent exports like PDF note downloads
+    const canDownloadPdf = Boolean(
+      (isAdmin && !isAdminSimulatingFree) || !paywallEnabled || effectivePaidPro
+    );
 
     let daysLeft = null;
     if (effectivePaidPro) {
@@ -347,6 +351,7 @@ export const SubscriptionProvider = ({ children }) => {
       isProExpired: effectiveExpired,
       isTrial: effectiveTrial,
       isPro: hasProAccess,
+      canDownloadPdf,
       isPreviewFreeMode: isAdminSimulatingFree,
       togglePreviewFreeMode,
       daysLeft,
@@ -408,6 +413,7 @@ export const useSubscription = () => {
       isPaidPro: false,
       isTrial: false,
       isPro: true,
+      canDownloadPdf: false,
       daysLeft: null,
       proPlanName: "ফ্রি প্ল্যান",
       freeLimits: DEFAULT_SUBSCRIPTION_CONFIG.freeLimits,
