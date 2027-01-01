@@ -17,6 +17,7 @@ import {
   VolumeX,
   FileQuestion,
   Crown,
+  ListTree,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import ThemeToggle from "./ThemeToggle";
@@ -153,12 +154,21 @@ export default function BottomNav() {
       >
         <nav className="max-w-md mx-auto pointer-events-auto bg-slate-950/92 backdrop-blur-2xl border border-white/10 rounded-3xl px-1.5 py-1.5 shadow-[0_-10px_35px_rgba(0,0,0,0.75),0_8px_24px_rgba(0,0,0,0.5)] grid grid-cols-5 items-center ring-1 ring-white/5">
           {primaryTabs.map((item) => {
-            const Icon = item.icon;
+            const isStudyActive = item.to === "/study" && location.pathname === "/study";
+            const Icon = isStudyActive ? ListTree : item.icon;
+            const displayLabel = isStudyActive ? "টপিক" : item.label;
             return (
               <NavLink
                 key={item.to}
                 to={item.to}
-                onClick={() => soundService.playClick()}
+                onClick={(e) => {
+                  soundService.playClick();
+                  if (isStudyActive) {
+                    e.preventDefault();
+                    setMoreOpen(false);
+                    window.dispatchEvent(new CustomEvent("toggle-study-sidebar-sheet"));
+                  }
+                }}
                 className={({ isActive }) =>
                   `flex flex-col items-center justify-center py-1 rounded-2xl transition-all duration-200 relative active:scale-90 select-none ${
                     isActive ? "text-emerald-400 font-black" : "text-slate-400 font-medium"
@@ -181,7 +191,7 @@ export default function BottomNav() {
                         isActive ? "text-emerald-400 font-extrabold" : "text-slate-400"
                       }`}
                     >
-                      {item.label}
+                      {displayLabel}
                     </span>
                   </>
                 )}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
   X,
@@ -645,26 +646,16 @@ export default function LessonReaderModal({
             )}
 
             <div className="hidden lg:flex items-center gap-2 text-xs min-w-0">
-              {!isReadMode && onToggleDesktopSidebar && (
+              {!isReadMode && desktopSidebarCollapsed && onToggleDesktopSidebar && (
                 <button
                   type="button"
                   onClick={onToggleDesktopSidebar}
-                  className={`h-8 flex items-center gap-1.5 rounded-xl border text-xs font-bold transition-all active:scale-95 cursor-pointer shrink-0 ${
-                    desktopSidebarCollapsed
-                      ? "px-2.5 bg-emerald-500/15 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/25"
-                      : "px-2 bg-slate-900 border-slate-800 text-slate-400 hover:text-emerald-400 hover:border-slate-700"
-                  }`}
-                  title={desktopSidebarCollapsed ? "সিলেবাস সাইডবার দেখান (Ctrl+B)" : "সাইডবার লুকান (Ctrl+B)"}
-                  aria-label={desktopSidebarCollapsed ? "সিলেবাস সাইডবার দেখান" : "সাইডবার লুকান"}
+                  className="h-8 px-2.5 flex items-center gap-1.5 rounded-xl border bg-emerald-500/15 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/25 text-xs font-bold transition-all active:scale-95 cursor-pointer shrink-0"
+                  title="সিলেবাস সাইডবার দেখান (Ctrl+B)"
+                  aria-label="সিলেবাস সাইডবার দেখান"
                 >
-                  {desktopSidebarCollapsed ? (
-                    <>
-                      <PanelLeftOpen className="w-3.5 h-3.5 shrink-0" />
-                      <span>সিলেবাস</span>
-                    </>
-                  ) : (
-                    <PanelLeftClose className="w-3.5 h-3.5 shrink-0" />
-                  )}
+                  <PanelLeftOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span>সিলেবাস</span>
                 </button>
               )}
               <span className="text-emerald-400 font-bold shrink-0">
@@ -1040,38 +1031,66 @@ export default function LessonReaderModal({
           </div>
         )}
 
-        {/* Interactive Locked Topic Prompt Banner (When user clicks a locked topic in sidebar) */}
-        {lockedPromptTopic && (
-          <div className="mt-2 px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2 animate-in fade-in">
-            <div className="flex items-center gap-2">
-              <Lock className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>
-                <strong>"{lockedPromptTopic.title}"</strong> টপিকটি সিকোয়েন্সিয়াল পাথে লক করা আছে। গাইডলাইন/পূর্ববর্তী টপিক শেষ করুন অথবা সরাসরি আনলক করুন:
-              </span>
-            </div>
-            <div className="flex items-center gap-2 ml-auto">
-              {onForceUnlockTopic && (
-                <button
-                  type="button"
-                  onClick={() => onForceUnlockTopic(lockedPromptTopic.index)}
-                  className="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-black text-xs flex items-center gap-1 hover:bg-amber-400 transition-all"
-                >
-                  <Unlock className="w-3.5 h-3.5" />
-                  <span>এখনই আনলক করে পড়ুন</span>
-                </button>
-              )}
-              {onClearLockedPrompt && (
-                <button
-                  type="button"
-                  onClick={onClearLockedPrompt}
-                  className="p-1 text-amber-300 hover:text-white"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-        )}
+        {/* Interactive Locked Topic Popup Modal (Portaled above sidebar & bottom sheet) */}
+        {lockedPromptTopic &&
+          createPortal(
+            <div
+              className="fixed inset-0 z-[130] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+              onClick={() => onClearLockedPrompt?.()}
+            >
+              <div
+                className="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-800 p-5 sm:p-6 shadow-2xl space-y-4 text-center animate-in zoom-in-95 fade-in duration-150 relative"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {onClearLockedPrompt && (
+                  <button
+                    type="button"
+                    onClick={onClearLockedPrompt}
+                    className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-950/80 border border-slate-800 text-slate-400 hover:text-white flex items-center justify-center active:scale-90 transition-all cursor-pointer"
+                    aria-label="বন্ধ করুন"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+
+                <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
+                  <Lock className="w-5 h-5" />
+                </div>
+
+                <div className="space-y-1.5">
+                  <h3 className="text-base font-black text-white">
+                    টপিকটি লক করা আছে
+                  </h3>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    <strong className="text-amber-400">"{lockedPromptTopic.title}"</strong> টপিকটি সিকোয়েন্সিয়াল পাথে লক করা আছে। গাইডলাইন ও আগের টপিক শেষ করুন অথবা চাইলে সরাসরি আনলক করে পড়ুন।
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-2 pt-1">
+                  {onForceUnlockTopic && (
+                    <button
+                      type="button"
+                      onClick={() => onForceUnlockTopic(lockedPromptTopic.index)}
+                      className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-amber-500/20 active:scale-[0.98] transition-all cursor-pointer"
+                    >
+                      <Unlock className="w-4 h-4" />
+                      <span>এখনই আনলক করে পড়ুন</span>
+                    </button>
+                  )}
+                  {onClearLockedPrompt && (
+                    <button
+                      type="button"
+                      onClick={onClearLockedPrompt}
+                      className="w-full py-2 px-4 rounded-xl bg-slate-950/70 border border-slate-800 text-slate-300 hover:text-white text-xs font-bold active:scale-[0.98] transition-all cursor-pointer"
+                    >
+                      থাক, ধাপে ধাপে পড়ব
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>,
+            document.body
+          )}
 
         {/* Inline Quick Doubt Drawer */}
         {showDoubtDrawer && (

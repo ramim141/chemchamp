@@ -50,6 +50,24 @@ import { useSubscription } from "../context/SubscriptionContext";
 
 export default function Lab3D() {
   const { isPro, freeLimits, openUpgradeModal } = useSubscription();
+  const freeModelLimit = Math.max(0, Number(freeLimits?.lab3dModelsLimit ?? 3));
+
+  const isModelLockedById = (modelId) => {
+    if (isPro) return false;
+    const globalIdx = CHEMISTRY_3D_MODELS.findIndex((m) => m.id === modelId);
+    return globalIdx < 0 || globalIdx >= freeModelLimit;
+  };
+
+  const openLabUpgradeModal = (targetModel) => {
+    openUpgradeModal({
+      featureName: targetModel?.title || "৩ডি কেমিস্ট্রি ল্যাব মডেল",
+      reason:
+        freeModelLimit === 0
+          ? "৩ডি কেমিস্ট্রি ল্যাবের ইন্টারেক্টিভ ৩ডি সিমুলেশন দেখতে ChemChamp PRO আনলক করুন।"
+          : `ফ্রি প্ল্যানে প্রথম ${freeModelLimit}টি ৩ডি মডেল খোলা থাকে। সব ইন্টারেক্টিভ ৩ডি সিমুলেশন দেখতে PRO আনলক করুন।`,
+    });
+  };
+
   const [selectedPaper, setSelectedPaper] = useState("all"); // "all" | "paper1" | "paper2"
   const [selectedChapter, setSelectedChapter] = useState("all"); // "all" | "p1-ch2" | ...
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -98,15 +116,24 @@ export default function Lab3D() {
       if (e.key === "Escape") {
         setIsFullscreen(false);
       } else if (e.key === "ArrowRight") {
-        setSelectedId((curr) => {
-          const idx = CHEMISTRY_3D_MODELS.findIndex((m) => m.id === curr);
-          return CHEMISTRY_3D_MODELS[(idx + 1) % CHEMISTRY_3D_MODELS.length].id;
-        });
+        const currIdx = CHEMISTRY_3D_MODELS.findIndex((m) => m.id === selectedId);
+        const nextModel = CHEMISTRY_3D_MODELS[(currIdx + 1) % CHEMISTRY_3D_MODELS.length];
+        if (!isPro && isModelLockedById(nextModel.id)) {
+          setIsFullscreen(false);
+          openLabUpgradeModal(nextModel);
+          return;
+        }
+        setSelectedId(nextModel.id);
       } else if (e.key === "ArrowLeft") {
-        setSelectedId((curr) => {
-          const idx = CHEMISTRY_3D_MODELS.findIndex((m) => m.id === curr);
-          return CHEMISTRY_3D_MODELS[(idx - 1 + CHEMISTRY_3D_MODELS.length) % CHEMISTRY_3D_MODELS.length].id;
-        });
+        const currIdx = CHEMISTRY_3D_MODELS.findIndex((m) => m.id === selectedId);
+        const prevModel =
+          CHEMISTRY_3D_MODELS[(currIdx - 1 + CHEMISTRY_3D_MODELS.length) % CHEMISTRY_3D_MODELS.length];
+        if (!isPro && isModelLockedById(prevModel.id)) {
+          setIsFullscreen(false);
+          openLabUpgradeModal(prevModel);
+          return;
+        }
+        setSelectedId(prevModel.id);
       }
     };
 
@@ -124,10 +151,15 @@ export default function Lab3D() {
       window.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("fullscreenchange", handleNativeFsChange);
     };
-  }, [isFullscreen]);
+  }, [isFullscreen, selectedId, isPro, freeModelLimit]);
 
   const toggleFullscreen = async () => {
     soundService.playClick();
+    if (!isFullscreen && isModelLockedById(selectedId)) {
+      const targetModel = CHEMISTRY_3D_MODELS.find((m) => m.id === selectedId);
+      openLabUpgradeModal(targetModel);
+      return;
+    }
     if (!isFullscreen) {
       setIsFullscreen(true);
       // Try native browser fullscreen after portal mounts (graceful fallback on iOS/mobile)
@@ -206,17 +238,33 @@ export default function Lab3D() {
     });
   }, [paperChapterScopedModels, selectedCategory, searchQuery]);
 
-  // Auto-switch active 3D model to first match when paper/chapter filter changes
+  // Auto-switch active 3D model to first UNLOCKED match when paper/chapter/search filter changes
   useEffect(() => {
     if (filteredModels.length > 0 && !filteredModels.some((m) => m.id === selectedId)) {
-      setSelectedId(filteredModels[0].id);
-      setZoom(1);
+      const firstUnlocked = filteredModels.find((m) => !isModelLockedById(m.id));
+      if (firstUnlocked) {
+        setSelectedId(firstUnlocked.id);
+        setZoom(1);
+      }
     }
-  }, [filteredModels, selectedId]);
+  }, [filteredModels, selectedId, isPro, freeModelLimit]);
+
+  // If user loses PRO access or admin switches to Free Preview while on a locked model, snap back to first free model
+  useEffect(() => {
+    if (!isPro && isModelLockedById(selectedId)) {
+      if (isFullscreen) setIsFullscreen(false);
+      if (freeModelLimit > 0 && CHEMISTRY_3D_MODELS[0]) {
+        setSelectedId(CHEMISTRY_3D_MODELS[0].id);
+        setZoom(1);
+      }
+    }
+  }, [isPro, freeModelLimit, selectedId, isFullscreen]);
 
   const activeModel = useMemo(() => {
     return enrichedModels.find((m) => m.id === selectedId) || enrichedModels[0];
   }, [enrichedModels, selectedId]);
+
+  const isActiveModelLocked = isModelLockedById(activeModel.id);
 
   const navList = filteredModels.length > 0 ? filteredModels : enrichedModels;
   const activeIndex = Math.max(0, navList.findIndex((m) => m.id === activeModel.id));
@@ -239,13 +287,9 @@ export default function Lab3D() {
 
   const handleSelectModel = (modelId, shouldScroll = false) => {
     soundService.playClick();
-    const globalIdx = CHEMISTRY_3D_MODELS.findIndex((m) => m.id === modelId);
-    if (!isPro && globalIdx >= (freeLimits?.lab3dModelsLimit ?? 3)) {
-      const targetModel = CHEMISTRY_3D_MODELS[globalIdx];
-      openUpgradeModal({
-        featureName: targetModel?.title || "৩ডি কেমিস্ট্রি ল্যাব মডেল",
-        reason: `ফ্রি প্ল্যানে প্রথম ${freeLimits?.lab3dModelsLimit ?? 3}টি ৩ডি মডেল খোলা থাকে। সব ইন্টারেক্টিভ ৩ডি সিমুলেশন দেখতে PRO আনলক করুন।`,
-      });
+    if (isModelLockedById(modelId)) {
+      const targetModel = CHEMISTRY_3D_MODELS.find((m) => m.id === modelId);
+      openLabUpgradeModal(targetModel);
       return;
     }
     setSelectedId(modelId);
@@ -614,40 +658,79 @@ export default function Lab3D() {
 
           {/* 3D Canvas Box (Fits cleanly inside viewport with controls visible) */}
           <div className="relative h-[285px] sm:h-[360px] lg:h-[420px] xl:h-[460px] w-full bg-slate-950/45 overflow-hidden">
-            <Molecule3DCanvas
-              model={activeModel}
-              activeVariant={activeVariant}
-              autoRotate={autoRotate}
-              showLabels={showLabels}
-              showLonePairs={showLonePairs}
-              zoom={zoom}
-              sn2Playing={sn2Playing}
-              sn2Progress={sn2Progress}
-              onSn2ProgressChange={setSn2Progress}
-              gasPlaying={gasPlaying}
-              gasParam={gasParam}
-              onGasParamChange={setGasParam}
-              resetSignal={resetSignal}
-            />
+            <div
+              className={`w-full h-full transition-all duration-300 ${
+                isActiveModelLocked ? "blur-[6px] scale-[1.03] pointer-events-none select-none" : ""
+              }`}
+            >
+              <Molecule3DCanvas
+                model={activeModel}
+                activeVariant={activeVariant}
+                autoRotate={autoRotate}
+                showLabels={showLabels}
+                showLonePairs={showLonePairs}
+                zoom={zoom}
+                sn2Playing={sn2Playing}
+                sn2Progress={sn2Progress}
+                onSn2ProgressChange={setSn2Progress}
+                gasPlaying={gasPlaying}
+                gasParam={gasParam}
+                onGasParamChange={setGasParam}
+                resetSignal={resetSignal}
+              />
+            </div>
+
+            {isActiveModelLocked && (
+              <div className="absolute inset-0 z-20 bg-slate-950/70 backdrop-blur-[2px] flex items-center justify-center p-4">
+                <div className="max-w-sm w-full rounded-2xl bg-slate-900/95 border border-amber-500/35 p-5 text-center space-y-3.5 shadow-2xl">
+                  <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
+                    <Lock className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="text-sm sm:text-base font-black text-white">
+                      PRO ৩ডি মডেল লক করা আছে
+                    </h3>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      {freeModelLimit === 0
+                        ? "৩ডি কেমিস্ট্রি ল্যাবের সব ইন্টারেক্টিভ ৩ডি মডেল ও সিমুলেশন দেখতে ChemChamp PRO আনলক করুন।"
+                        : `ফ্রি প্ল্যানে প্রথম ${freeModelLimit}টি ৩ডি মডেল খোলা থাকে। সব মডেল আনলক করতে ChemChamp PRO নিন।`}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playClick();
+                      openLabUpgradeModal(activeModel);
+                    }}
+                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-500 hover:from-amber-400 hover:to-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/20 active:scale-95 transition-all cursor-pointer"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>PRO আনলক করুন</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Floating Bottom-Left Spec Pills (Borderless Glass) */}
-            <div className="absolute bottom-2.5 left-2.5 right-2.5 pointer-events-none flex items-center gap-1.5 flex-wrap">
-              <span className="px-2 py-0.5 rounded-lg bg-slate-950/75 backdrop-blur-md text-[10.5px] font-mono font-bold text-emerald-400">
-                {activeModel.hybridization}
-              </span>
-              <span className="px-2 py-0.5 rounded-lg bg-slate-950/75 backdrop-blur-md text-[10.5px] font-mono font-bold text-amber-400">
-                {activeModel.specialType === "gas_law" ? activeModel.bondAngle : `∠ ${activeModel.bondAngle}`}
-              </span>
-              {activeModel.lonePairsCount > 0 && (
-                <span className="px-2 py-0.5 rounded-lg bg-slate-950/75 backdrop-blur-md text-[10.5px] font-bold text-amber-300">
-                  LP: {activeModel.lonePairsCount}
+            {!isActiveModelLocked && (
+              <div className="absolute bottom-2.5 left-2.5 right-2.5 pointer-events-none flex items-center gap-1.5 flex-wrap">
+                <span className="px-2 py-0.5 rounded-lg bg-slate-950/75 backdrop-blur-md text-[10.5px] font-mono font-bold text-emerald-400">
+                  {activeModel.hybridization}
                 </span>
-              )}
-            </div>
+                <span className="px-2 py-0.5 rounded-lg bg-slate-950/75 backdrop-blur-md text-[10.5px] font-mono font-bold text-amber-400">
+                  {activeModel.specialType === "gas_law" ? activeModel.bondAngle : `∠ ${activeModel.bondAngle}`}
+                </span>
+                {activeModel.lonePairsCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-lg bg-slate-950/75 backdrop-blur-md text-[10.5px] font-bold text-amber-300">
+                    LP: {activeModel.lonePairsCount}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Variant Switcher (Orbitals / Diamond-Graphite / Cis-Trans) */}
-          {activeModel.variants && (
+          {!isActiveModelLocked && activeModel.variants && (
             <div className="px-3.5 py-2 bg-slate-950/35 flex items-center gap-1.5 overflow-x-auto scrollbar-none">
               <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1 shrink-0">
                 <Layers className="w-3.5 h-3.5 text-emerald-400" />
@@ -677,7 +760,7 @@ export default function Lab3D() {
           )}
 
           {/* Gas Law Interactive Parameter Controller (Clean Non-Overlapping Mobile Layout) */}
-          {activeModel.specialType === "gas_law" && (() => {
+          {!isActiveModelLocked && activeModel.specialType === "gas_law" && (() => {
             const t = activeModel.gasLawType;
             const labels = {
               boyle: ["কম চাপ (1 atm)", `P = ${(1 + gasParam * 4).toFixed(1)} atm • V = ${(10 / (1 + gasParam * 4)).toFixed(1)} L`, "বেশি চাপ (5 atm)", "text-emerald-400"],
@@ -843,7 +926,7 @@ export default function Lab3D() {
           })()}
 
           {/* SN2 Reaction Timeline Controller */}
-          {activeModel.specialType === "sn2" && (
+          {!isActiveModelLocked && activeModel.specialType === "sn2" && (
             <div className="px-4 py-3 border-t border-slate-800/80 bg-slate-950/60 flex items-center gap-3">
               <button
                 type="button"
@@ -990,9 +1073,8 @@ export default function Lab3D() {
 
           <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1 snap-x">
             {filteredModels.map((item) => {
-              const isSelected = item.id === activeModel.id;
-              const globalIdx = CHEMISTRY_3D_MODELS.findIndex((m) => m.id === item.id);
-              const isModelLocked = !isPro && globalIdx >= (freeLimits?.lab3dModelsLimit ?? 3);
+              const isSelected = item.id === activeModel.id && !isActiveModelLocked;
+              const isModelLocked = isModelLockedById(item.id);
               return (
                 <button
                   key={item.id}
@@ -1037,7 +1119,12 @@ export default function Lab3D() {
 
         {/* Right: Chemistry Study Inspector (Borderless Open Canvas on Mobile, Soft Card on Desktop) */}
         <aside className="lg:col-span-5 xl:col-span-4 px-1 py-1 lg:rounded-2xl lg:bg-slate-900/50 lg:p-5 flex flex-col justify-between gap-4">
-          <div key={activeModel.id} className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <div
+            key={activeModel.id}
+            className={`space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-200 ${
+              isActiveModelLocked ? "blur-[4px] pointer-events-none select-none opacity-60" : ""
+            }`}
+          >
             {/* Paper & Badge (Minimal, No Boxes) */}
             <div className="flex items-center justify-between gap-2 text-[11px]">
               <span className="font-semibold text-slate-400 truncate">
@@ -1191,27 +1278,39 @@ export default function Lab3D() {
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3">
             {filteredModels.map((item) => {
-              const isSelected = item.id === activeModel.id;
+              const isModelLocked = isModelLockedById(item.id);
+              const isSelected = item.id === activeModel.id && !isModelLocked;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectModel(item.id, true)}
                   className={`text-left p-3 rounded-2xl transition-all active:scale-[0.97] flex flex-col justify-between gap-2 cursor-pointer ${
-                    isSelected
+                    isModelLocked
+                      ? "bg-slate-900/45 border border-amber-500/20 hover:border-amber-500/45 opacity-85"
+                      : isSelected
                       ? "bg-emerald-500/15 ring-1 ring-emerald-500/60 shadow-md shadow-emerald-500/10"
                       : "bg-slate-900/60 hover:bg-slate-900"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span
-                      className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md ${
-                        isSelected
+                      className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md inline-flex items-center gap-1 ${
+                        isModelLocked
+                          ? "bg-amber-500/15 text-amber-300"
+                          : isSelected
                           ? "bg-emerald-500 text-slate-950"
                           : "bg-slate-950/70 text-slate-400"
                       }`}
                     >
-                      #{item.number}
+                      {isModelLocked ? (
+                        <>
+                          <Lock className="w-2.5 h-2.5" />
+                          <span>PRO</span>
+                        </>
+                      ) : (
+                        `#${item.number}`
+                      )}
                     </span>
                     <span className="text-[10px] font-mono font-bold text-teal-400 truncate">
                       {item.hybridization}
@@ -1222,8 +1321,12 @@ export default function Lab3D() {
                     <h3 className="text-xs sm:text-[13px] font-bold text-white line-clamp-1">
                       {item.title}
                     </h3>
-                    <p className="text-[11px] font-mono text-emerald-400 mt-0.5 truncate">
-                      {item.formula}
+                    <p
+                      className={`text-[11px] font-mono mt-0.5 truncate ${
+                        isModelLocked ? "text-amber-400 font-bold" : "text-emerald-400"
+                      }`}
+                    >
+                      {isModelLocked ? "PRO লকড" : item.formula}
                     </p>
                     <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-1">
                       {item.geometry}
@@ -1279,7 +1382,8 @@ export default function Lab3D() {
 
               <div className="flex-1 overflow-y-auto scrollbar-none grid grid-cols-2 gap-2 py-0.5">
                 {filteredModels.map((item) => {
-                  const isSelected = item.id === activeModel.id;
+                  const isModelLocked = isModelLockedById(item.id);
+                  const isSelected = item.id === activeModel.id && !isModelLocked;
                   return (
                     <button
                       key={item.id}
@@ -1289,20 +1393,31 @@ export default function Lab3D() {
                         setModelPickerOpen(false);
                       }}
                       className={`text-left p-2.5 rounded-xl transition-all active:scale-95 flex flex-col justify-between gap-1.5 cursor-pointer ${
-                        isSelected
+                        isModelLocked
+                          ? "bg-slate-950/55 border border-amber-500/20 hover:border-amber-500/45 opacity-85"
+                          : isSelected
                           ? "bg-emerald-500/20 ring-1 ring-emerald-400/70"
                           : "bg-slate-950/70 hover:bg-slate-950"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span
-                          className={`text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded ${
-                            isSelected
+                          className={`text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded inline-flex items-center gap-0.5 ${
+                            isModelLocked
+                              ? "bg-amber-500/15 text-amber-300"
+                              : isSelected
                               ? "bg-emerald-500 text-slate-950"
                               : "bg-slate-900 text-slate-400"
                           }`}
                         >
-                          #{item.number}
+                          {isModelLocked ? (
+                            <>
+                              <Lock className="w-2.5 h-2.5" />
+                              <span>PRO</span>
+                            </>
+                          ) : (
+                            `#${item.number}`
+                          )}
                         </span>
                         <span className="text-[9.5px] font-mono font-bold text-teal-400 truncate">
                           {item.hybridization}
@@ -1310,8 +1425,12 @@ export default function Lab3D() {
                       </div>
                       <div>
                         <p className="text-xs font-bold text-white line-clamp-1">{item.title}</p>
-                        <p className="text-[10.5px] font-mono text-emerald-400 truncate">
-                          {item.formula}
+                        <p
+                          className={`text-[10.5px] font-mono truncate ${
+                            isModelLocked ? "text-amber-400 font-bold" : "text-emerald-400"
+                          }`}
+                        >
+                          {isModelLocked ? "PRO লকড" : item.formula}
                         </p>
                       </div>
                     </button>
@@ -1325,6 +1444,7 @@ export default function Lab3D() {
 
       {/* 4. Full Screen 3D Studio Overlay (Portaled to document.body) */}
       {isFullscreen &&
+        !isActiveModelLocked &&
         createPortal(
           <div
             ref={fullscreenContainerRef}

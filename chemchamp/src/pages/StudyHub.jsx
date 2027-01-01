@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import { db } from "../services/firebase";
 import { collection, query, where, getDocs } from "firebase/firestore";
 import Seo from "../components/common/Seo";
@@ -65,8 +66,39 @@ export default function StudyHub() {
   const [completedTopicIds, setCompletedTopicIds] = useState([]);
   const [lockedPromptTopic, setLockedPromptTopic] = useState(null);
 
-  // Mobile Drawer Sidebar State
+  // Mobile Bottom-Sheet Sidebar State
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [expandedChapterId, setExpandedChapterId] = useState(null);
+
+  useEffect(() => {
+    if (selectedChapter?.id) {
+      setExpandedChapterId(selectedChapter.id);
+    }
+  }, [selectedChapter?.id]);
+
+  // Listen for BottomNav "স্টাডি" tab re-tap to toggle the syllabus bottom sheet
+  useEffect(() => {
+    const handleToggleSheet = () => {
+      setMobileSidebarOpen((prev) => !prev);
+    };
+    window.addEventListener("toggle-study-sidebar-sheet", handleToggleSheet);
+    return () => window.removeEventListener("toggle-study-sidebar-sheet", handleToggleSheet);
+  }, []);
+
+  // Lock body scroll & close on Escape while mobile bottom sheet is open
+  useEffect(() => {
+    if (!mobileSidebarOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setMobileSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileSidebarOpen]);
 
   // Desktop Collapsible Sidebar State (persisted)
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(() => {
@@ -433,6 +465,8 @@ export default function StudyHub() {
     setActiveTopicIndex(targetIdx);
     setActiveSubtopicIndex(0);
     setLockedPromptTopic(null);
+    setMobileSidebarOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const filteredChapters = useMemo(() => {
@@ -787,6 +821,456 @@ export default function StudyHub() {
     </div>
   );
 
+  const MOBILE_CHAPTER_THEMES = [
+    {
+      gradient: "from-emerald-500 to-teal-500",
+      softBg: "bg-emerald-500/10",
+      activeBg: "bg-emerald-500/[0.08]",
+      border: "border-emerald-500/35",
+      text: "text-emerald-400",
+      pill: "bg-emerald-500/15 text-emerald-400",
+    },
+    {
+      gradient: "from-indigo-500 to-violet-500",
+      softBg: "bg-indigo-500/10",
+      activeBg: "bg-indigo-500/[0.08]",
+      border: "border-indigo-500/35",
+      text: "text-indigo-400",
+      pill: "bg-indigo-500/15 text-indigo-400",
+    },
+    {
+      gradient: "from-cyan-500 to-sky-500",
+      softBg: "bg-cyan-500/10",
+      activeBg: "bg-cyan-500/[0.08]",
+      border: "border-cyan-500/35",
+      text: "text-cyan-400",
+      pill: "bg-cyan-500/15 text-cyan-400",
+    },
+    {
+      gradient: "from-amber-500 to-orange-500",
+      softBg: "bg-amber-500/10",
+      activeBg: "bg-amber-500/[0.08]",
+      border: "border-amber-500/35",
+      text: "text-amber-400",
+      pill: "bg-amber-500/15 text-amber-400",
+    },
+    {
+      gradient: "from-rose-500 to-pink-500",
+      softBg: "bg-rose-500/10",
+      activeBg: "bg-rose-500/[0.08]",
+      border: "border-rose-500/35",
+      text: "text-rose-400",
+      pill: "bg-rose-500/15 text-rose-400",
+    },
+  ];
+
+  // Native Mobile Bottom-Sheet Syllabus Navigator (Minimal Header + Color-Coded Chapter Accordions)
+  const renderMobileBottomSheetContent = () => (
+    <div className="flex flex-col h-full bg-slate-950 select-none">
+      {/* Ultra-Minimal Sheet Header */}
+      <div className="px-4 pt-0.5 pb-2.5 border-b border-slate-800/70 shrink-0">
+        <div className="flex items-center justify-between gap-2">
+          <div className="inline-flex items-center p-1 bg-slate-900/90 border border-slate-800/80 rounded-full text-[11.5px] font-bold">
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                setSelectedPaper(1);
+              }}
+              className={`px-3.5 py-1.5 rounded-full transition-all active:scale-95 cursor-pointer ${
+                selectedPaper === 1
+                  ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black shadow-sm shadow-emerald-500/25"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              ১ম পত্র
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                setSelectedPaper(2);
+              }}
+              className={`px-3.5 py-1.5 rounded-full transition-all active:scale-95 cursor-pointer ${
+                selectedPaper === 2
+                  ? "bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-black shadow-sm shadow-indigo-500/25"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              ২য় পত্র
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(false)}
+            className="w-8 h-8 rounded-full bg-slate-900/80 border border-slate-800/80 text-slate-400 hover:text-white flex items-center justify-center active:scale-90 transition-all shrink-0 cursor-pointer"
+            aria-label="বন্ধ করুন"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Scrollable Chapter Accordion List */}
+      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2.5">
+        {loading && chapters.length === 0 ? (
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800/80 animate-pulse flex items-center gap-3"
+              >
+                <div className="w-8 h-8 rounded-xl bg-slate-800 shrink-0" />
+                <div className="flex-1 space-y-1.5">
+                  <div className="w-2/3 h-3 bg-slate-800 rounded" />
+                  <div className="w-1/3 h-2.5 bg-slate-800/60 rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filteredChapters.length === 0 ? (
+          <div className="py-10 text-center text-xs text-slate-500">
+            কোনো অধ্যায় পাওয়া যায়নি।
+          </div>
+        ) : (
+          filteredChapters.map((ch, cIdx) => {
+            const isSelectedChapter = selectedChapter?.id === ch.id;
+            const isChapterLocked = !isPro && cIdx >= (freeLimits?.chaptersPerPaper ?? 2);
+            const isExpanded = !isChapterLocked && expandedChapterId === ch.id;
+            const theme = MOBILE_CHAPTER_THEMES[cIdx % MOBILE_CHAPTER_THEMES.length];
+            const chProg = isSelectedChapter
+              ? { introCompleted, completedTopicIds }
+              : readChapterProgress(ch.id);
+
+            return (
+              <div
+                key={ch.id || cIdx}
+                className={`rounded-2xl border transition-all overflow-hidden ${
+                  isChapterLocked
+                    ? "bg-amber-500/[0.04] border-amber-500/25"
+                    : isExpanded
+                    ? `${theme.activeBg} ${theme.border} shadow-sm`
+                    : "bg-slate-900/75 border-slate-800/80"
+                }`}
+              >
+                {/* Accordion Chapter Header */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.playClick();
+                    if (isChapterLocked) {
+                      openUpgradeModal({
+                        featureName: ch.title || "PRO অধ্যায়",
+                        reason: `ফ্রি প্ল্যানে প্রতি পত্রে প্রথম ${freeLimits?.chaptersPerPaper ?? 2}টি অধ্যায় খোলা থাকে। সব অধ্যায়ের নোট ও লেসন আনলক করতে PRO নিন।`,
+                      });
+                      return;
+                    }
+                    if (isExpanded) {
+                      setExpandedChapterId(null);
+                    } else {
+                      setExpandedChapterId(ch.id);
+                      if (!isSelectedChapter) {
+                        handleOpenChapter(ch);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }
+                    }
+                  }}
+                  aria-expanded={isExpanded}
+                  className="w-full p-3.5 text-left flex items-center justify-between gap-3 active:scale-[0.99] transition-all cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className={`w-9 h-9 rounded-xl text-xs font-mono font-black flex items-center justify-center shrink-0 transition-all ${
+                        isChapterLocked
+                          ? "bg-amber-500/15 text-amber-400 border border-amber-500/25"
+                          : isExpanded || isSelectedChapter
+                          ? `bg-gradient-to-br ${theme.gradient} text-white shadow-sm`
+                          : `${theme.softBg} ${theme.text}`
+                      }`}
+                    >
+                      {isChapterLocked ? <Lock className="w-3.5 h-3.5" /> : ch.sequenceOrder || cIdx + 1}
+                    </span>
+
+                    <div className="min-w-0">
+                      <span
+                        className={`text-[10.5px] font-bold uppercase tracking-wider block ${
+                          isChapterLocked ? "text-amber-400" : theme.text
+                        }`}
+                      >
+                        অধ্যায় {ch.sequenceOrder || cIdx + 1}
+                        {isSelectedChapter && chapterTopics.length > 0
+                          ? ` • ${chapterTopics.length}টি টপিক`
+                          : ""}
+                      </span>
+                      <h4 className="text-[13px] sm:text-sm font-black text-white truncate leading-snug">
+                        {ch.title}
+                      </h4>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isChapterLocked ? (
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[10px] font-black text-amber-400">
+                        PRO
+                      </span>
+                    ) : (
+                      <>
+                        {isSelectedChapter ? (
+                          <span className={`px-2 py-0.5 rounded-lg font-mono text-[10.5px] font-black ${theme.pill}`}>
+                            {completionPercent}%
+                          </span>
+                        ) : (
+                          chProg.completedTopicIds.length > 0 && (
+                            <span className={`text-[10.5px] font-mono font-bold ${theme.text}`}>
+                              ✓{chProg.completedTopicIds.length}
+                            </span>
+                          )
+                        )}
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform duration-200 ${
+                            isExpanded ? `rotate-180 ${theme.text}` : "text-slate-400"
+                          }`}
+                        />
+                      </>
+                    )}
+                  </div>
+                </button>
+
+                {/* Accordion Collapsible Body */}
+                {isExpanded && (
+                  <div className="px-3 pb-3 pt-1.5 border-t border-slate-800/60 space-y-2 animate-in fade-in slide-in-from-top-1 duration-150">
+                    {/* Slim Chapter Progress Bar */}
+                    {isSelectedChapter && (
+                      <div className="w-full h-1.5 bg-slate-950/80 rounded-full overflow-hidden mb-1">
+                        <div
+                          className={`h-full bg-gradient-to-r ${theme.gradient} transition-all duration-500`}
+                          style={{ width: `${completionPercent}%` }}
+                        />
+                      </div>
+                    )}
+
+                    {loadingLesson || !isSelectedChapter ? (
+                      <div className="space-y-2 py-1">
+                        {[1, 2, 3].map((i) => (
+                          <div
+                            key={i}
+                            className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/70 animate-pulse flex items-center gap-3"
+                          >
+                            <div className="w-7 h-7 rounded-lg bg-slate-800 shrink-0" />
+                            <div className="flex-1 space-y-1.5">
+                              <div className="w-3/4 h-3 bg-slate-800 rounded" />
+                              <div className="w-1/3 h-2 bg-slate-800/60 rounded" />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="space-y-1.5">
+                        {/* Step 0: Roadmap Card */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundService.playClick();
+                            setActiveTopicIndex(-1);
+                            setLockedPromptTopic(null);
+                            setMobileSidebarOpen(false);
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
+                          className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between gap-2.5 transition-all active:scale-[0.98] cursor-pointer ${
+                            activeTopicIndex === -1
+                              ? "bg-amber-500/15 border-amber-500/45"
+                              : introCompleted
+                              ? "bg-slate-950/60 border-emerald-500/25"
+                              : "bg-slate-950/70 border-amber-500/25"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div
+                              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                                introCompleted
+                                  ? "bg-emerald-500/15 text-emerald-400"
+                                  : "bg-amber-500/15 text-amber-400"
+                              }`}
+                            >
+                              {introCompleted ? (
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                              ) : (
+                                <Compass className="w-3.5 h-3.5" />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <span className="text-xs font-extrabold text-white block leading-snug">
+                                ০. শুরুর আগে (রোডম্যাপ)
+                              </span>
+                              <span className="text-[10px] text-slate-400 block">
+                                অধ্যায় ওভারভিউ ও বোর্ড-ভর্তি ট্রেন্ড
+                              </span>
+                            </div>
+                          </div>
+
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[9.5px] font-black shrink-0 ${
+                              activeTopicIndex === -1
+                                ? "bg-amber-500 text-white"
+                                : introCompleted
+                                ? "bg-emerald-500/15 text-emerald-400"
+                                : "bg-amber-500/15 text-amber-400"
+                            }`}
+                          >
+                            {activeTopicIndex === -1 ? "চলছে" : introCompleted ? "সম্পন্ন" : "শুরু"}
+                          </span>
+                        </button>
+
+                        {/* Sequential Topic Cards */}
+                        {chapterTopics.map((t, tIdx) => {
+                          const isDone = completedTopicIds.includes(t.id);
+                          const isLocked =
+                            !introCompleted ||
+                            (tIdx > 0 && !completedTopicIds.includes(chapterTopics[tIdx - 1].id));
+                          const isActive = activeTopicIndex === tIdx;
+                          const subList = subtopicsMap[t.id] || [];
+
+                          return (
+                            <div
+                              key={t.id || tIdx}
+                              className={`rounded-xl border transition-all overflow-hidden ${
+                                isActive
+                                  ? `${theme.softBg} ${theme.border}`
+                                  : isLocked
+                                  ? "bg-slate-950/45 border-slate-800/60 opacity-85"
+                                  : isDone
+                                  ? "bg-slate-950/65 border-emerald-500/25"
+                                  : "bg-slate-950/70 border-slate-800/80"
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  soundService.playClick();
+                                  if (isLocked) {
+                                    setLockedPromptTopic({ title: t.title, index: tIdx });
+                                  } else {
+                                    setLockedPromptTopic(null);
+                                    setActiveTopicIndex(tIdx);
+                                    setActiveSubtopicIndex(0);
+                                    setMobileSidebarOpen(false);
+                                    window.scrollTo({ top: 0, behavior: "smooth" });
+
+                                    try {
+                                      const lastSession = {
+                                        chapterId: selectedChapter?.id,
+                                        chapterTitle: selectedChapter?.title || selectedChapter?.name,
+                                        paper: selectedPaper,
+                                        topicTitle: t.title || t.name || "মূল কনসেপ্ট ও লেকচার নোট",
+                                        topicIndex: tIdx,
+                                        totalTopics: chapterTopics.length,
+                                        timestamp: Date.now(),
+                                      };
+                                      localStorage.setItem(
+                                        `chemchamp_last_studied_${user?.uid || "guest"}`,
+                                        JSON.stringify(lastSession)
+                                      );
+                                      localStorage.setItem(
+                                        `chemchamp_study_active_today_${new Date().toISOString().split("T")[0]}`,
+                                        "true"
+                                      );
+                                    } catch {
+                                      // ignore
+                                    }
+                                  }
+                                }}
+                                className="w-full p-2.5 text-left flex items-center justify-between gap-2.5 active:scale-[0.99] transition-all cursor-pointer"
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div
+                                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 font-mono text-[11px] font-black ${
+                                      isLocked
+                                        ? "bg-slate-900/90 text-slate-500 border border-slate-800"
+                                        : isDone
+                                        ? "bg-emerald-500/15 text-emerald-400"
+                                        : isActive
+                                        ? `bg-gradient-to-br ${theme.gradient} text-white`
+                                        : `${theme.softBg} ${theme.text}`
+                                    }`}
+                                  >
+                                    {isLocked ? (
+                                      <Lock className="w-3 h-3" />
+                                    ) : isDone ? (
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                    ) : (
+                                      tIdx + 1
+                                    )}
+                                  </div>
+
+                                  <div className="min-w-0">
+                                    <span
+                                      className={`text-xs font-bold block leading-snug line-clamp-2 ${
+                                        isLocked ? "text-slate-400" : "text-white"
+                                      }`}
+                                    >
+                                      {tIdx + 1}. {t.title}
+                                    </span>
+                                    {subList.length > 0 && (
+                                      <span className="text-[10px] text-slate-500 block mt-0.5">
+                                        {subList.length}টি সাবটপিক
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <ChevronRight
+                                  className={`w-3.5 h-3.5 shrink-0 ${
+                                    isActive
+                                      ? theme.text
+                                      : isLocked
+                                      ? "text-slate-600"
+                                      : "text-slate-500"
+                                  }`}
+                                />
+                              </button>
+
+                              {/* Subtopic Pills when Active */}
+                              {isActive && subList.length > 0 && (
+                                <div className="px-2.5 pb-2.5 pt-1 border-t border-slate-800/60 flex flex-wrap gap-1.5">
+                                  {subList.map((sub, sIdx) => {
+                                    const isSelected = activeSubtopicIndex === sIdx;
+                                    return (
+                                      <button
+                                        key={sub.id || sIdx}
+                                        type="button"
+                                        onClick={() => {
+                                          soundService.playClick();
+                                          setActiveSubtopicIndex(sIdx);
+                                          setMobileSidebarOpen(false);
+                                        }}
+                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all active:scale-95 cursor-pointer ${
+                                          isSelected
+                                            ? `bg-gradient-to-r ${theme.gradient} text-white font-black`
+                                            : "bg-slate-900/80 text-slate-300 border border-slate-800"
+                                        }`}
+                                      >
+                                        {sub.title}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <div
       className={`text-slate-100 pb-3 md:pb-8 w-full transition-colors duration-300 min-h-[calc(100vh-4rem)] ${
@@ -1019,18 +1503,29 @@ export default function StudyHub() {
         </div>
       </div>
 
-      {/* ৩. মোবাইল স্লাইড-ওভার সাইডবার ড্রয়ার */}
-      {mobileSidebarOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+      {/* ৩. মোবাইল স্লাইড-আপ বটম শিট সিলেবাস সাইডবার */}
+      {mobileSidebarOpen &&
+        createPortal(
           <div
-            className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm"
+            className="fixed inset-0 z-[110] lg:hidden bg-slate-950/75 backdrop-blur-sm flex items-end justify-center animate-in fade-in duration-150"
             onClick={() => setMobileSidebarOpen(false)}
-          />
-          <div className="relative z-10 w-[85vw] max-w-xs h-full bg-slate-950 border-r border-slate-800 shadow-2xl flex flex-col animate-in slide-in-from-left duration-200">
-            {renderSidebarContent(true)}
-          </div>
-        </div>
-      )}
+          >
+            <div
+              className="w-full max-w-lg bg-slate-950 border-t border-x border-slate-800 rounded-t-3xl shadow-2xl flex flex-col h-[82dvh] max-h-[84dvh] pb-[env(safe-area-inset-bottom,0px)] overflow-hidden animate-sheet-up"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Drag Handle Bar */}
+              <div className="pt-2.5 pb-1 flex justify-center shrink-0 bg-slate-950">
+                <div className="w-10 h-1 rounded-full bg-slate-700" />
+              </div>
+
+              <div className="flex-1 min-h-0 overflow-hidden">
+                {renderMobileBottomSheetContent()}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
