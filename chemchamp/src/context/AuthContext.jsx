@@ -33,6 +33,55 @@ const PROTECTED_USER_FIELDS = [
   "proHistory",
 ];
 
+const PHONE_AUTH_DOMAIN = "phone.chemchamp.com";
+
+const BN_TO_EN_DIGITS = {
+  "০": "0",
+  "১": "1",
+  "২": "2",
+  "৩": "3",
+  "৪": "4",
+  "৫": "5",
+  "৬": "6",
+  "৭": "7",
+  "৮": "8",
+  "৯": "9",
+};
+
+export function normalizeBdPhone(raw = "") {
+  const en = String(raw || "")
+    .trim()
+    .replace(/[০-৯]/g, (d) => BN_TO_EN_DIGITS[d] || d)
+    .replace(/[\s\-().+]/g, "");
+
+  if (en.startsWith("880") && en.length === 13) return en.slice(2);
+  if (en.startsWith("88") && en.length === 13) return en.slice(2);
+  if (en.length === 10 && en.startsWith("1")) return `0${en}`;
+  return en;
+}
+
+export function isValidBdPhone(raw = "") {
+  return /^01[3-9]\d{8}$/.test(normalizeBdPhone(raw));
+}
+
+export function phoneToSyntheticEmail(raw = "") {
+  const normalized = normalizeBdPhone(raw);
+  return `${normalized}@${PHONE_AUTH_DOMAIN}`;
+}
+
+export function isSyntheticPhoneEmail(email = "") {
+  return String(email || "").trim().toLowerCase().endsWith(`@${PHONE_AUTH_DOMAIN}`);
+}
+
+export function formatAccountIdentifier(email = "", phone = "") {
+  const cleanEmail = String(email || "").trim();
+  if (isSyntheticPhoneEmail(cleanEmail)) {
+    const extracted = cleanEmail.split("@")[0];
+    return phone || extracted;
+  }
+  return cleanEmail || phone || "N/A";
+}
+
 function stripProtectedFields(obj = {}) {
   if (!obj || typeof obj !== "object") return {};
   const cleaned = { ...obj };
@@ -567,6 +616,8 @@ export const AuthProvider = ({ children }) => {
       else if (error.code === "auth/invalid-credential") message = "ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
       else if (error.code?.includes("requests-from-referer"))
         message = "API Key HTTP Referrer রেস্ট্রিকশনের কারণে এই ডোমেইন (localhost) ব্লক আছে। Google Cloud Console-এ http://localhost:5173/* যোগ করুন।";
+      else if (error.code === "auth/operation-not-allowed")
+        message = "Firebase Console-এ Email/Password লগইন চালু করা নেই।";
       else if (error.code === "auth/network-request-failed")
         message = "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। নেটওয়ার্ক চেক করে আবার চেষ্টা করুন।";
       else if (error.code === "auth/too-many-requests")
@@ -595,6 +646,91 @@ export const AuthProvider = ({ children }) => {
       else if (error.code === "auth/weak-password") message = "পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।";
       else if (error.code?.includes("requests-from-referer"))
         message = "API Key HTTP Referrer রেস্ট্রিকশনের কারণে এই ডোমেইন (localhost) ব্লক আছে। Google Cloud Console-এ http://localhost:5173/* যোগ করুন।";
+      else if (error.code === "auth/operation-not-allowed")
+        message = "Firebase Console-এ Email/Password লগইন চালু করা নেই।";
+      else if (error.code === "auth/network-request-failed")
+        message = "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না।";
+      else if (error.code)
+        message = `রেজিস্ট্রেশন ব্যর্থ হয়েছে (${error.code})।`;
+      return { success: false, message };
+    }
+  };
+
+  const loginWithPhone = async (phone, password) => {
+    const normalized = normalizeBdPhone(phone);
+    if (!isValidBdPhone(normalized)) {
+      return {
+        success: false,
+        message: "সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর লিখুন (যেমন: 017XXXXXXXX)।",
+      };
+    }
+    try {
+      const result = await signInWithEmailAndPassword(
+        auth,
+        phoneToSyntheticEmail(normalized),
+        password
+      );
+      return { success: true, user: result.user };
+    } catch (error) {
+      console.error("Phone login error:", error);
+      let message = "মোবাইল নম্বর বা পাসওয়ার্ড ভুল হয়েছে।";
+      if (error.code === "auth/user-not-found")
+        message = "এই মোবাইল নম্বরে কোনো একাউন্ট পাওয়া যায়নি। নতুন একাউন্ট তৈরি করুন।";
+      else if (error.code === "auth/wrong-password")
+        message = "ভুল পাসওয়ার্ড দিয়েছেন।";
+      else if (error.code === "auth/invalid-credential")
+        message = "মোবাইল নম্বর বা পাসওয়ার্ড সঠিক নয়।";
+      else if (error.code === "auth/operation-not-allowed")
+        message = "Firebase Console-এ Email/Password লগইন চালু করা নেই।";
+      else if (error.code === "auth/network-request-failed")
+        message = "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। নেটওয়ার্ক চেক করে আবার চেষ্টা করুন।";
+      else if (error.code === "auth/too-many-requests")
+        message = "অতিরিক্ত চেষ্টার কারণে সাময়িকভাবে ব্লক করা হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।";
+      else if (error.code)
+        message = `লগইন ব্যর্থ হয়েছে (${error.code})।`;
+      return { success: false, message };
+    }
+  };
+
+  const signupWithPhone = async (name, phone, password) => {
+    setAuthError("");
+    const cleanName = String(name || "").trim();
+    const normalized = normalizeBdPhone(phone);
+    if (!cleanName) {
+      return { success: false, message: "দয়া করে আপনার নাম লিখুন।" };
+    }
+    if (!isValidBdPhone(normalized)) {
+      return {
+        success: false,
+        message: "সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর লিখুন (যেমন: 017XXXXXXXX)।",
+      };
+    }
+    if (!password || password.length < 6) {
+      return { success: false, message: "পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।" };
+    }
+    try {
+      const syntheticEmail = phoneToSyntheticEmail(normalized);
+      const result = await createUserWithEmailAndPassword(auth, syntheticEmail, password);
+      await updateAuthProfile(result.user, { displayName: cleanName });
+      setDoc(
+        doc(db, "users", result.user.uid),
+        {
+          name: cleanName,
+          phone: normalized,
+          authMethod: "phone",
+        },
+        { merge: true }
+      ).catch(() => {});
+      return { success: true, user: result.user };
+    } catch (error) {
+      console.error("Phone signup error:", error);
+      let message = "রেজিস্ট্রেশন ব্যর্থ হয়েছে।";
+      if (error.code === "auth/email-already-in-use")
+        message = "এই মোবাইল নম্বর দিয়ে ইতিপূর্বে একাউন্ট খোলা হয়েছে। লগইন করুন।";
+      else if (error.code === "auth/weak-password")
+        message = "পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।";
+      else if (error.code === "auth/operation-not-allowed")
+        message = "Firebase Console-এ Email/Password লগইন চালু করা নেই।";
       else if (error.code === "auth/network-request-failed")
         message = "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না।";
       else if (error.code)
@@ -652,6 +788,8 @@ export const AuthProvider = ({ children }) => {
       loginWithGoogle,
       loginWithEmail,
       signupWithEmail,
+      loginWithPhone,
+      signupWithPhone,
       resetPassword,
       logout,
     }),

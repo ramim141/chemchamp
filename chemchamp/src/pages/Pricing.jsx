@@ -579,16 +579,21 @@ export default function Pricing() {
       </div>
 
       {/* Checkout & Coupon Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-        {/* Left: Instructions + Coupon */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 space-y-4">
-            <h3 className="text-sm font-black text-white flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              পেমেন্ট করার নিয়ম
-            </h3>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Left: Step 1 (Payment Method & Numbers) + Promo & Referral */}
+        <div className="lg:col-span-5 flex flex-col gap-4">
+          <div className="rounded-2xl bg-slate-900/80 border border-slate-800/80 p-5 flex-1 flex flex-col gap-4 shadow-[0_4px_16px_-6px_rgba(2,6,23,0.4)]">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-black text-white flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                ১. পেমেন্ট করার নিয়ম
+              </h3>
+              <span className="text-[10.5px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-full">
+                Send Money
+              </span>
+            </div>
 
-            {/* 3-Step Visual Guide */}
+            {/* Compact 3-Step Strip */}
             <div className="grid grid-cols-3 gap-1.5 text-center">
               {[
                 { n: "১", t: "নম্বর কপি" },
@@ -611,7 +616,7 @@ export default function Pricing() {
 
             <p className="text-xs text-slate-400 leading-relaxed">{pm.instructions}</p>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2.5 mt-auto">
               {/* bKash Number Card */}
               <div
                 onClick={() => setPaymentMethod("bkash")}
@@ -622,10 +627,13 @@ export default function Pricing() {
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <BkashIcon className="w-10 h-10" />
+                  <BkashIcon className="w-9 h-9" />
                   <div className="min-w-0">
                     <p className="text-[11px] font-black text-[#f45b9a] flex items-center gap-1.5">
                       <span>bKash • {pm.bkashType || "Personal"}</span>
+                      {paymentMethod === "bkash" && (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#f45b9a] shrink-0" />
+                      )}
                     </p>
                     <p className="text-sm font-mono font-black text-white tracking-wide truncate">
                       {pm.bkashNumber}
@@ -656,10 +664,13 @@ export default function Pricing() {
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <NagadIcon className="w-10 h-10" />
+                  <NagadIcon className="w-9 h-9" />
                   <div className="min-w-0">
                     <p className="text-[11px] font-black text-orange-400 flex items-center gap-1.5">
                       <span>Nagad • {pm.nagadType || "Personal"}</span>
+                      {paymentMethod === "nagad" && (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+                      )}
                     </p>
                     <p className="text-sm font-mono font-black text-white tracking-wide truncate">
                       {pm.nagadNumber}
@@ -691,12 +702,15 @@ export default function Pricing() {
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-10 h-10 rounded-xl bg-[#8C3494] text-white preserve-white font-black text-xs inline-flex items-center justify-center shrink-0">
+                    <span className="w-9 h-9 rounded-xl bg-[#8C3494] text-white preserve-white font-black text-xs inline-flex items-center justify-center shrink-0">
                       RKT
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[11px] font-black text-purple-300">
-                        Rocket • {pm.rocketType || "Personal"}
+                      <p className="text-[11px] font-black text-purple-300 flex items-center gap-1.5">
+                        <span>Rocket • {pm.rocketType || "Personal"}</span>
+                        {paymentMethod === "rocket" && (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                        )}
                       </p>
                       <p className="text-sm font-mono font-black text-white tracking-wide truncate">
                         {pm.rocketNumber}
@@ -729,12 +743,15 @@ export default function Pricing() {
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-10 h-10 rounded-xl bg-[#0057A8] text-[#FFD100] font-black text-xs inline-flex items-center justify-center shrink-0">
+                    <span className="w-9 h-9 rounded-xl bg-[#0057A8] text-[#FFD100] font-black text-xs inline-flex items-center justify-center shrink-0">
                       UPAY
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[11px] font-black text-amber-300">
-                        Upay • {pm.upayType || "Personal"}
+                      <p className="text-[11px] font-black text-amber-300 flex items-center gap-1.5">
+                        <span>Upay • {pm.upayType || "Personal"}</span>
+                        {paymentMethod === "upay" && (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        )}
                       </p>
                       <p className="text-sm font-mono font-black text-white tracking-wide truncate">
                         {pm.upayNumber}
@@ -758,50 +775,68 @@ export default function Pricing() {
             </div>
           </div>
 
-          {/* Coupon Box */}
-          <div className="rounded-2xl bg-slate-900/80 border border-slate-800/80 p-5 space-y-3 shadow-[0_4px_16px_-6px_rgba(2,6,23,0.4)]">
-            <h3 className="text-xs font-black text-white flex items-center gap-1.5">
-              <Ticket className="w-4 h-4 text-purple-400" />
-              প্রোমো / কুপন কোড আছে?
-            </h3>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="যেমন: CHEM-XXXXX"
-                value={couponInput}
-                onChange={(e) => setCouponInput(e.target.value)}
-                className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono uppercase text-white shadow-sm focus:outline-none focus:border-purple-400"
-              />
-              <button
-                type="button"
-                disabled={couponLoading}
-                onClick={handleApplyCoupon}
-                className="px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-purple-300 text-xs font-black transition cursor-pointer"
-              >
-                {couponLoading ? "..." : "অ্যাপ্লাই"}
-              </button>
+          {/* Unified Promo Coupon & Referral Box */}
+          <div className="rounded-2xl bg-slate-900/80 border border-slate-800/80 p-5 space-y-4 shadow-[0_4px_16px_-6px_rgba(2,6,23,0.4)]">
+            <div className="space-y-2.5">
+              <h3 className="text-xs font-black text-white flex items-center gap-1.5">
+                <Ticket className="w-4 h-4 text-purple-400" />
+                প্রোমো / কুপন কোড আছে?
+              </h3>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="যেমন: CHEM-XXXXX"
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value)}
+                  className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono uppercase text-white shadow-sm focus:outline-none focus:border-purple-400"
+                />
+                <button
+                  type="button"
+                  disabled={couponLoading}
+                  onClick={handleApplyCoupon}
+                  className="px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-purple-300 text-xs font-black transition cursor-pointer shrink-0"
+                >
+                  {couponLoading ? "..." : "অ্যাপ্লাই"}
+                </button>
+              </div>
+              {couponMsg && (
+                <p
+                  className={`text-xs font-bold ${
+                    couponMsg.type === "ok" ? "text-emerald-400" : "text-rose-400"
+                  }`}
+                >
+                  {couponMsg.text}
+                </p>
+              )}
             </div>
-            {couponMsg && (
-              <p
-                className={`text-xs font-bold ${
-                  couponMsg.type === "ok" ? "text-emerald-400" : "text-rose-400"
-                }`}
-              >
-                {couponMsg.text}
-              </p>
+
+            {referralEnabled && (
+              <div className="pt-3.5 border-t border-slate-800/80 space-y-2">
+                <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                  <Gift className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span>বন্ধুর রেফারেল কোড (ঐচ্ছিক — +{referralBonusDays} দিন ফ্রি)</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="যেমন: CHEM-AB12CD (না থাকলে খালি রাখুন)"
+                  value={referralCode}
+                  onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono uppercase text-white shadow-sm focus:outline-none focus:border-amber-400 transition-colors"
+                />
+              </div>
             )}
           </div>
         </div>
 
-        {/* Right: TrxID Submission Form */}
+        {/* Right: Step 2 (TrxID Submission Form) */}
         <form
           onSubmit={handleSubmitPayment}
-          className="lg:col-span-3 rounded-2xl bg-slate-900/80 border border-slate-800/80 p-5 sm:p-6 space-y-4 shadow-[0_4px_18px_-6px_rgba(2,6,23,0.45)]"
+          className="lg:col-span-7 rounded-2xl bg-slate-900/80 border border-slate-800/80 p-5 sm:p-6 flex flex-col gap-4 shadow-[0_4px_18px_-6px_rgba(2,6,23,0.45)]"
         >
           {/* Order Summary Header */}
           <div className="flex items-center justify-between gap-3 border-b border-slate-800/80 pb-3.5">
             <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-black text-white">পেমেন্ট কনফার্ম করুন</h3>
+              <h3 className="text-sm sm:text-base font-black text-white">২. পেমেন্ট কনফার্ম করুন</h3>
               <p className="text-xs text-slate-400 mt-0.5 truncate">
                 প্ল্যান: <strong className="text-emerald-400">{selectedPlan?.name}</strong>
               </p>
@@ -821,25 +856,22 @@ export default function Pricing() {
             </div>
           </div>
 
-          {/* Payment Method Selector with Brand Icons */}
+          {/* Compact Payment Method Pills */}
           <div className="space-y-1.5">
             <p className="text-xs font-bold text-slate-300">পেমেন্ট মাধ্যম নির্বাচন করুন</p>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => setPaymentMethod("bkash")}
-                className={`p-2.5 sm:p-3 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                className={`flex-1 min-w-[120px] px-3 py-2 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer ${
                   paymentMethod === "bkash"
                     ? "bg-[#E2136E]/12 border-[#E2136E]/60 text-white shadow-sm"
                     : "bg-slate-950/75 border-slate-800/80 text-slate-400 hover:text-slate-200 hover:border-slate-700"
                 }`}
               >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <BkashIcon className="w-8 h-8" />
-                  <span className="text-left min-w-0">
-                    <span className="block text-xs font-black leading-tight">bKash</span>
-                    <span className="block text-[10.5px] text-slate-400">বিকাশ Send Money</span>
-                  </span>
+                <span className="flex items-center gap-2 min-w-0">
+                  <BkashIcon className="w-6 h-6" />
+                  <span className="text-xs font-black truncate">bKash</span>
                 </span>
                 {paymentMethod === "bkash" && (
                   <CheckCircle2 className="w-4 h-4 text-[#f45b9a] shrink-0" />
@@ -849,18 +881,15 @@ export default function Pricing() {
               <button
                 type="button"
                 onClick={() => setPaymentMethod("nagad")}
-                className={`p-2.5 sm:p-3 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                className={`flex-1 min-w-[120px] px-3 py-2 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer ${
                   paymentMethod === "nagad"
                     ? "bg-[#F6921E]/12 border-[#F6921E]/60 text-white shadow-sm"
                     : "bg-slate-950/75 border-slate-800/80 text-slate-400 hover:text-slate-200 hover:border-slate-700"
                 }`}
               >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <NagadIcon className="w-8 h-8" />
-                  <span className="text-left min-w-0">
-                    <span className="block text-xs font-black leading-tight">Nagad</span>
-                    <span className="block text-[10.5px] text-slate-400">নগদ Send Money</span>
-                  </span>
+                <span className="flex items-center gap-2 min-w-0">
+                  <NagadIcon className="w-6 h-6" />
+                  <span className="text-xs font-black truncate">Nagad</span>
                 </span>
                 {paymentMethod === "nagad" && (
                   <CheckCircle2 className="w-4 h-4 text-orange-400 shrink-0" />
@@ -871,20 +900,17 @@ export default function Pricing() {
                 <button
                   type="button"
                   onClick={() => setPaymentMethod("rocket")}
-                  className={`p-2.5 sm:p-3 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                  className={`flex-1 min-w-[120px] px-3 py-2 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer ${
                     paymentMethod === "rocket"
                       ? "bg-[#8C3494]/15 border-[#8C3494]/60 text-white shadow-sm"
                       : "bg-slate-950/75 border-slate-800/80 text-slate-400 hover:text-slate-200 hover:border-slate-700"
                   }`}
                 >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-8 h-8 rounded-xl bg-[#8C3494] text-white preserve-white font-black text-[10px] inline-flex items-center justify-center shrink-0">
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="w-6 h-6 rounded-lg bg-[#8C3494] text-white preserve-white font-black text-[9px] inline-flex items-center justify-center shrink-0">
                       RKT
                     </span>
-                    <span className="text-left min-w-0">
-                      <span className="block text-xs font-black leading-tight">Rocket</span>
-                      <span className="block text-[10.5px] text-slate-400">রকেট Send Money</span>
-                    </span>
+                    <span className="text-xs font-black truncate">Rocket</span>
                   </span>
                   {paymentMethod === "rocket" && (
                     <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0" />
@@ -896,20 +922,17 @@ export default function Pricing() {
                 <button
                   type="button"
                   onClick={() => setPaymentMethod("upay")}
-                  className={`p-2.5 sm:p-3 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                  className={`flex-1 min-w-[120px] px-3 py-2 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer ${
                     paymentMethod === "upay"
                       ? "bg-[#FFD100]/12 border-[#FFD100]/60 text-white shadow-sm"
                       : "bg-slate-950/75 border-slate-800/80 text-slate-400 hover:text-slate-200 hover:border-slate-700"
                   }`}
                 >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-8 h-8 rounded-xl bg-[#0057A8] text-[#FFD100] font-black text-[9px] inline-flex items-center justify-center shrink-0">
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="w-6 h-6 rounded-lg bg-[#0057A8] text-[#FFD100] font-black text-[8px] inline-flex items-center justify-center shrink-0">
                       UPAY
                     </span>
-                    <span className="text-left min-w-0">
-                      <span className="block text-xs font-black leading-tight">Upay</span>
-                      <span className="block text-[10.5px] text-slate-400">উপায় Send Money</span>
-                    </span>
+                    <span className="text-xs font-black truncate">Upay</span>
                   </span>
                   {paymentMethod === "upay" && (
                     <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
@@ -1019,22 +1042,6 @@ export default function Pricing() {
             </div>
           )}
 
-          {referralEnabled && (
-            <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
-                <Gift className="w-3.5 h-3.5 text-amber-400" />
-                <span>বন্ধুর রেফারেল কোড (ঐচ্ছিক — দুজনেই পাবেন +{referralBonusDays} দিন ফ্রি PRO)</span>
-              </label>
-              <input
-                type="text"
-                placeholder="যেমন: CHEM-AB12CD (না থাকলে খালি রাখুন)"
-                value={referralCode}
-                onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono uppercase text-white shadow-sm focus:outline-none focus:border-amber-400 transition-colors"
-              />
-            </div>
-          )}
-
           {submitFeedback && (
             <div
               className={`p-3 rounded-xl text-xs font-bold space-y-2.5 border ${
@@ -1068,7 +1075,7 @@ export default function Pricing() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white preserve-white font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition disabled:opacity-60 cursor-pointer"
+            className="mt-auto w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white preserve-white font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition disabled:opacity-60 cursor-pointer"
           >
             {submitting ? (
               <Loader2 className="w-4 h-4 animate-spin" />

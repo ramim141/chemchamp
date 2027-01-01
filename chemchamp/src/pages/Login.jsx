@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { ArrowLeft, AlertCircle, CheckCircle2, Copy, Check, ExternalLink, Loader2, Lock, Mail, User } from "lucide-react";
+import { ArrowLeft, AlertCircle, CheckCircle2, Copy, Check, ExternalLink, Loader2, Lock, Mail, Phone, User } from "lucide-react";
 import Seo from "../components/common/Seo";
 import ThemeToggle from "../components/common/ThemeToggle";
 import { BrandMark } from "../components/common/BrandLogo";
@@ -17,6 +17,8 @@ export default function Login() {
     loginWithGoogle,
     loginWithEmail,
     signupWithEmail,
+    loginWithPhone,
+    signupWithPhone,
     resetPassword,
     user,
     profile,
@@ -44,11 +46,13 @@ export default function Login() {
     }
   }, [searchParams]);
 
+  const [authTab, setAuthTab] = useState("phone"); // "phone" | "email"
   const [isSignUp, setIsSignUp] = useState(false);
   const [isResetMode, setIsResetMode] = useState(false);
 
   // ফর্ম স্টেট
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -102,11 +106,33 @@ export default function Login() {
     }
   };
 
-  // ইমেইল/পাসওয়ার্ড ফর্ম সাবমিশন
+  // মোবাইল নম্বর অথবা ইমেইল ফর্ম সাবমিশন
   const handleEmailAuth = async (e) => {
     e.preventDefault();
     setErrorMessage("");
     setSuccessMessage("");
+
+    if (authTab === "phone") {
+      if (!phone.trim() || !password) {
+        setErrorMessage("দয়া করে মোবাইল নম্বর ও পাসওয়ার্ড প্রদান করুন।");
+        return;
+      }
+      setIsSubmitting(true);
+      if (isSignUp) {
+        if (!name.trim()) {
+          setErrorMessage("দয়া করে আপনার নাম লিখুন।");
+          setIsSubmitting(false);
+          return;
+        }
+        const res = await signupWithPhone(name, phone, password);
+        if (!res.success) setErrorMessage(res.message);
+      } else {
+        const res = await loginWithPhone(phone, password);
+        if (!res.success) setErrorMessage(res.message);
+      }
+      setIsSubmitting(false);
+      return;
+    }
 
     if (isResetMode) {
       if (!email.trim()) {
@@ -188,7 +214,7 @@ export default function Login() {
             <div className="flex items-start gap-2">
               <ExternalLink className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
               <p>
-                আপনি Facebook/Messenger বা ইন-অ্যাপ ব্রাউজার ব্যবহার করছেন। এখানে Google লগইন ব্লক হতে পারে — সেরা অভিজ্ঞতার জন্য লিংকটি <strong>Chrome</strong> বা <strong>Safari</strong>-তে ওপেন করুন, অথবা নিচে ইমেইল ও পাসওয়ার্ড দিয়ে একাউন্ট খুলুন।
+                আপনি Facebook/Messenger বা ইন-অ্যাপ ব্রাউজার ব্যবহার করছেন। এখানে Google লগইন ব্লক হতে পারে — সেরা অভিজ্ঞতার জন্য লিংকটি <strong>Chrome</strong> বা <strong>Safari</strong>-তে ওপেন করুন, অথবা নিচে <strong>মোবাইল নম্বর</strong> বা ইমেইল দিয়ে একাউন্ট খুলুন।
               </p>
             </div>
             <button
@@ -229,10 +255,47 @@ export default function Login() {
           </button>
         </div>
 
-        <div className="flex items-center gap-2 mb-4">
+        <div className="flex items-center gap-2 mb-3.5">
           <div className="h-px bg-slate-800 flex-1" />
-          <span className="text-[10px] text-slate-500 uppercase font-mono">অথবা ইমেইল দিয়ে</span>
+          <span className="text-[10px] text-slate-500 uppercase font-mono">অথবা</span>
           <div className="h-px bg-slate-800 flex-1" />
+        </div>
+
+        {/* মোবাইল নম্বর বনাম ইমেইল ট্যাব */}
+        <div className="grid grid-cols-2 gap-1.5 p-1 mb-4 rounded-xl bg-slate-950 border border-slate-800/80">
+          <button
+            type="button"
+            onClick={() => {
+              setAuthTab("phone");
+              setIsResetMode(false);
+              setErrorMessage("");
+              setSuccessMessage("");
+            }}
+            className={`py-2 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              authTab === "phone"
+                ? "bg-emerald-500 text-slate-950 shadow-sm"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <Phone className="w-3.5 h-3.5" />
+            <span>মোবাইল নম্বর</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAuthTab("email");
+              setErrorMessage("");
+              setSuccessMessage("");
+            }}
+            className={`py-2 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              authTab === "email"
+                ? "bg-emerald-500 text-slate-950 shadow-sm"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <Mail className="w-3.5 h-3.5" />
+            <span>ইমেইল</span>
+          </button>
         </div>
 
         {/* এরর / সাকসেস মেসেজ অ্যালার্ট */}
@@ -268,26 +331,49 @@ export default function Login() {
             </div>
           )}
 
-          <div>
-            <label className="text-[11px] font-semibold text-slate-400 block mb-1">ইমেইল ঠিকানা</label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-                className="w-full bg-slate-950 border border-slate-800/80 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-600 shadow-sm focus:outline-none focus:border-emerald-500 transition-colors"
-              />
+          {authTab === "phone" ? (
+            <div>
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">মোবাইল নম্বর</label>
+              <div className="relative flex items-center">
+                <span className="absolute left-3 text-xs font-mono font-bold text-emerald-400 select-none">
+                  +88
+                </span>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="017XXXXXXXX"
+                  className="w-full bg-slate-950 border border-slate-800/80 rounded-xl pl-11 pr-3 py-2.5 text-xs font-mono text-white placeholder-slate-600 shadow-sm focus:outline-none focus:border-emerald-500 transition-colors"
+                />
+              </div>
+              <p className="text-[10.5px] text-slate-500 mt-1">
+                ইমেইল বা Apple ID ছাড়াই শুধু মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।
+              </p>
             </div>
-          </div>
+          ) : (
+            <div>
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">ইমেইল ঠিকানা</label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  className="w-full bg-slate-950 border border-slate-800/80 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-600 shadow-sm focus:outline-none focus:border-emerald-500 transition-colors"
+                />
+              </div>
+            </div>
+          )}
 
           {!isResetMode && (
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-[11px] font-semibold text-slate-400">পাসওয়ার্ড</label>
-                {!isSignUp && (
+                {!isSignUp && authTab === "email" && (
                   <button
                     type="button"
                     onClick={() => {
@@ -306,9 +392,10 @@ export default function Login() {
                 <input
                   type="password"
                   required
+                  minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder={isSignUp ? "অন্তত ৬ অক্ষরের পাসওয়ার্ড" : "••••••••"}
                   className="w-full bg-slate-950 border border-slate-800/80 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-600 shadow-sm focus:outline-none focus:border-emerald-500 transition-colors"
                 />
               </div>

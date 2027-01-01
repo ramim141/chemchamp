@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { useAuth, getRpgRankInfo } from "../context/AuthContext";
+import { useAuth, getRpgRankInfo, isSyntheticPhoneEmail, formatAccountIdentifier } from "../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
 import Seo from "../components/common/Seo";
 import ThemeToggle from "../components/common/ThemeToggle";
@@ -654,7 +654,7 @@ export default function Profile() {
                   {collegeInput || "কলেজ যুক্ত করা হয়নি"}
                 </p>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                  {user?.email}
+                  {formatAccountIdentifier(user?.email, profile?.phone)}
                 </p>
               </div>
             </div>
@@ -1136,11 +1136,11 @@ export default function Profile() {
 
               <div>
                 <label className="block font-bold text-slate-300 mb-1.5">
-                  রেজিস্টার্ড ইমেইল
+                  {isSyntheticPhoneEmail(user?.email) ? "রেজিস্টার্ড মোবাইল নম্বর" : "রেজিস্টার্ড ইমেইল"}
                 </label>
                 <input
-                  type="email"
-                  value={user?.email || ""}
+                  type="text"
+                  value={formatAccountIdentifier(user?.email, profile?.phone)}
                   readOnly
                   disabled
                   className="w-full h-11 bg-slate-950/50 border border-slate-800/70 rounded-xl px-3.5 text-sm text-slate-400 cursor-not-allowed"
@@ -1589,8 +1589,12 @@ export default function Profile() {
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-slate-400">ইমেইল:</span>
-                  <span className="text-slate-200 truncate">{user?.email || "N/A"}</span>
+                  <span className="text-slate-400">
+                    {isSyntheticPhoneEmail(user?.email) ? "মোবাইল:" : "ইমেইল:"}
+                  </span>
+                  <span className="text-slate-200 truncate">
+                    {formatAccountIdentifier(user?.email, profile?.phone)}
+                  </span>
                 </div>
               </div>
             </div>
