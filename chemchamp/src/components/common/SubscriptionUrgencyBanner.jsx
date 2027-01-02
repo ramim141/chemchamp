@@ -23,27 +23,27 @@ export default function SubscriptionUrgencyBanner() {
   let variant = null;
   if (isProExpired) {
     variant = {
-      style: "bg-rose-950/90 border-rose-500/35 text-rose-200",
+      style: "bg-rose-950/85 border-rose-500/30 text-rose-100",
       icon: Crown,
       iconColor: "text-rose-400",
-      text: "আপনার ChemChamp PRO মেয়াদ শেষ হয়েছে। সব অধ্যায়, মক টেস্ট ও ৩ডি ল্যাব আনলক রাখতে এখনই রিনিউ করুন।",
-      cta: "রিনিউ করুন",
+      text: "PRO মেয়াদ শেষ হয়েছে — সব ফিচার চালু রাখতে রিনিউ করুন।",
+      cta: "রিনিউ",
     };
   } else if (isPaidPro && daysLeft !== null && daysLeft <= 5) {
     variant = {
-      style: "bg-amber-950/90 border-amber-500/35 text-amber-200",
+      style: "bg-amber-950/85 border-amber-500/30 text-amber-100",
       icon: Clock,
       iconColor: "text-amber-400",
-      text: `আপনার PRO মেয়াদ আর মাত্র ${daysLeft} দিন বাকি! এখনই রিনিউ করলে বাকি দিনগুলো অটো যুক্ত হয়ে যাবে।`,
-      cta: "রিনিউ করুন",
+      text: `PRO মেয়াদ আর ${daysLeft} দিন বাকি — এখনই রিনিউ করুন।`,
+      cta: "রিনিউ",
     };
   } else if (isTrial && daysLeft !== null && daysLeft <= 3) {
     variant = {
-      style: "bg-emerald-950/90 border-emerald-500/35 text-emerald-200",
+      style: "bg-emerald-950/85 border-emerald-500/30 text-emerald-100",
       icon: Sparkles,
       iconColor: "text-emerald-400",
-      text: `ফ্রি ট্রায়ালের আর মাত্র ${daysLeft} দিন বাকি! আনলিমিটেড এক্সাম, প্রশ্ন ব্যাংক ও নোট চালু রাখতে PRO আপগ্রেড করুন।`,
-      cta: "PRO প্ল্যান দেখুন",
+      text: `ফ্রি ট্রায়ালের আর ${daysLeft} দিন বাকি — আনলিমিটেড অ্যাক্সেসে PRO নিন।`,
+      cta: "PRO দেখুন",
     };
   }
 
@@ -60,28 +60,28 @@ export default function SubscriptionUrgencyBanner() {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2.5">
+    <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2">
       <div
-        className={`relative rounded-xl border px-3.5 py-3 sm:py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs ${variant.style}`}
+        className={`rounded-xl border px-3 py-2 flex items-center justify-between gap-2.5 text-[11.5px] sm:text-xs shadow-sm ${variant.style}`}
       >
-        <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1 pr-7 sm:pr-0">
-          <Icon className={`w-4 h-4 shrink-0 mt-0.5 sm:mt-0 ${variant.iconColor}`} />
-          <p className="font-semibold leading-relaxed sm:leading-snug">{variant.text}</p>
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <Icon className={`w-3.5 h-3.5 shrink-0 ${variant.iconColor}`} />
+          <p className="font-semibold leading-snug truncate sm:whitespace-normal">{variant.text}</p>
         </div>
 
-        <div className="flex items-center sm:justify-end gap-2 shrink-0 pl-6.5 sm:pl-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <Link
             to="/pricing"
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px] transition-colors whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px] transition-colors whitespace-nowrap"
           >
             <span>{variant.cta}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3 h-3" />
           </Link>
           <button
             type="button"
             onClick={handleDismiss}
             aria-label="বন্ধ করুন"
-            className="absolute top-2.5 right-2.5 sm:static p-1 rounded-lg hover:bg-slate-500/15 text-slate-400 hover:text-slate-100 transition-colors"
+            className="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition-colors cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>

@@ -19,6 +19,8 @@ const AuthContext = createContext();
 const CACHE_KEY = "chemchamp_cached_profile";
 const PENDING_SYNC_KEY = "chemchamp_pending_profile_sync";
 const PROTECTED_USER_FIELDS = [
+  "uid",
+  "createdAt",
   "role",
   "isPro",
   "isBanned",
@@ -187,6 +189,39 @@ export const AuthProvider = ({ children }) => {
 
   const pendingUpdatesRef = useRef({});
   const flushTimerRef = useRef(null);
+  const lastLeaderboardHashRef = useRef("");
+
+  const syncPublicLeaderboardDoc = async (uid, sourceProfile) => {
+    if (!uid || !sourceProfile) return;
+    const payload = {
+      uid,
+      name: String(sourceProfile.name || sourceProfile.displayName || "কেমিস্ট্রি শিক্ষার্থী").slice(0, 80),
+      college: String(sourceProfile.college || "").trim().slice(0, 100),
+      photoURL: String(sourceProfile.photoURL || "").slice(0, 500),
+      xp: Math.max(0, Math.min(1000000, Number(sourceProfile.gamification?.currentXP ?? 120) || 0)),
+      streak: Math.max(0, Number(sourceProfile.streakCount || sourceProfile.gamification?.streakCount || 1) || 1),
+      accuracy: Math.max(0, Math.min(100, Number(sourceProfile.stats?.accuracyRate ?? 85) || 85)),
+      battlesWon: Math.max(0, Number(sourceProfile.stats?.battlesWon || 0) || 0),
+      battlesPlayed: Math.max(0, Number(sourceProfile.stats?.battlesPlayed || 0) || 0),
+    };
+    const hash = JSON.stringify(payload);
+    const storageKey = `chemchamp_lb_hash_${uid}`;
+    try {
+      if (hash === lastLeaderboardHashRef.current || localStorage.getItem(storageKey) === hash) {
+        lastLeaderboardHashRef.current = hash;
+        return;
+      }
+    } catch {}
+    lastLeaderboardHashRef.current = hash;
+    try {
+      await setDoc(doc(db, "leaderboard", uid), { ...payload, updatedAt: serverTimestamp() }, { merge: true });
+      try {
+        localStorage.setItem(storageKey, hash);
+      } catch {}
+    } catch {
+      // Non-critical public leaderboard sync
+    }
+  };
 
   const deepMerge = (target = {}, source = {}) => {
     const output = { ...target };
@@ -224,6 +259,16 @@ export const AuthProvider = ({ children }) => {
       const userDocRef = doc(db, "users", currentUid);
       await setDoc(userDocRef, updates, { merge: true });
       localStorage.removeItem(PENDING_SYNC_KEY);
+      if (
+        updates.name !== undefined ||
+        updates.college !== undefined ||
+        updates.photoURL !== undefined ||
+        updates.streakCount !== undefined ||
+        updates.gamification !== undefined ||
+        updates.stats !== undefined
+      ) {
+        syncPublicLeaderboardDoc(currentUid, deepMerge(profile || {}, updates));
+      }
     } catch (err) {
       console.warn("Flush pending updates failed, restoring queue:", err);
       pendingUpdatesRef.current = deepMerge(updates, pendingUpdatesRef.current);
@@ -498,6 +543,7 @@ export const AuthProvider = ({ children }) => {
               const data = docSnap.data();
               const normalized = normalizeProfileDoc(data, currentUser, todayStr);
               updateProfileState(normalized);
+              syncPublicLeaderboardDoc(currentUser.uid, normalized);
 
               // Backfill missing/non-lowercase email on user's own doc so email lookups always succeed
               const authEmail = (currentUser.email || "").trim().toLowerCase();

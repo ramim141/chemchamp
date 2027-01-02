@@ -5,6 +5,9 @@ import { ArrowLeft, AlertCircle, CheckCircle2, Copy, Check, ExternalLink, Loader
 import Seo from "../components/common/Seo";
 import ThemeToggle from "../components/common/ThemeToggle";
 import { BrandMark } from "../components/common/BrandLogo";
+import TurnstileWidget from "../components/common/TurnstileWidget";
+
+const TURNSTILE_SITE_KEY = String(import.meta.env.VITE_TURNSTILE_SITE_KEY || "").trim();
 
 function detectInAppBrowser() {
   if (typeof navigator === "undefined") return false;
@@ -59,6 +62,47 @@ export default function Login() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const [honeypot, setHoneypot] = useState("");
+
+  // Verify IP rate limit & Cloudflare Turnstile token before creating a new account
+  const runSignupGuard = async (method) => {
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      return {
+        allowed: false,
+        message: "সিকিউরিটি যাচাই সম্পন্ন হচ্ছে... অনুগ্রহ করে ১-২ সেকেন্ড পর আবার চেষ্টা করুন।",
+      };
+    }
+    try {
+      const resp = await fetch("/api/signup-guard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          method,
+          turnstileToken,
+          website: honeypot,
+        }),
+      });
+      const contentType = resp.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        // Local Vite dev server does not run Cloudflare Worker /api endpoints
+        return { allowed: true };
+      }
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data?.allowed) {
+        setTurnstileToken("");
+        setTurnstileReset((n) => n + 1);
+        return {
+          allowed: false,
+          message: data?.error || "নিরাপত্তা যাচাই ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
+        };
+      }
+      return { allowed: true };
+    } catch {
+      return { allowed: true };
+    }
+  };
 
   // অটো-রিডাইরেকশন লজিক (PRO প্ল্যান সিলেক্ট করে এলে সরাসরি /pricing-এ নিয়ে যাবে)
   useEffect(() => {
@@ -124,8 +168,18 @@ export default function Login() {
           setIsSubmitting(false);
           return;
         }
+        const guard = await runSignupGuard("phone");
+        if (!guard.allowed) {
+          setErrorMessage(guard.message);
+          setIsSubmitting(false);
+          return;
+        }
         const res = await signupWithPhone(name, phone, password);
-        if (!res.success) setErrorMessage(res.message);
+        if (!res.success) {
+          setErrorMessage(res.message);
+          setTurnstileToken("");
+          setTurnstileReset((n) => n + 1);
+        }
       } else {
         const res = await loginWithPhone(phone, password);
         if (!res.success) setErrorMessage(res.message);
@@ -163,8 +217,18 @@ export default function Login() {
         setIsSubmitting(false);
         return;
       }
+      const guard = await runSignupGuard("email");
+      if (!guard.allowed) {
+        setErrorMessage(guard.message);
+        setIsSubmitting(false);
+        return;
+      }
       const res = await signupWithEmail(name, email, password);
-      if (!res.success) setErrorMessage(res.message);
+      if (!res.success) {
+        setErrorMessage(res.message);
+        setTurnstileToken("");
+        setTurnstileReset((n) => n + 1);
+      }
     } else {
       const res = await loginWithEmail(email, password);
       if (!res.success) setErrorMessage(res.message);
@@ -400,6 +464,30 @@ export default function Login() {
                 />
               </div>
             </div>
+          )}
+
+          {isSignUp && !isResetMode && (
+            <>
+              {/* Invisible honeypot field to trap automated signup bots */}
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                aria-hidden="true"
+                className="hidden"
+              />
+              {TURNSTILE_SITE_KEY && (
+                <TurnstileWidget
+                  siteKey={TURNSTILE_SITE_KEY}
+                  action="signup"
+                  resetSignal={turnstileReset}
+                  onToken={setTurnstileToken}
+                />
+              )}
+            </>
           )}
 
           <button

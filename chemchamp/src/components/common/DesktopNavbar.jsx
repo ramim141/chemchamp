@@ -21,9 +21,11 @@ import {
   FlaskConical,
   FileQuestion,
   Crown,
+  Bot,
 } from "lucide-react";
 import { useAuth, getRpgRankInfo } from "../../context/AuthContext";
 import { useSubscription } from "../../context/SubscriptionContext";
+import { useSiteSettings } from "../../services/siteSettingsService";
 import ThemeToggle from "./ThemeToggle";
 import BrandLogo, { BrandMark } from "./BrandLogo";
 import { soundService } from "../../services/soundService";
@@ -34,6 +36,8 @@ const GlobalSearchModal = lazy(() => import("./GlobalSearchModal"));
 export default function DesktopNavbar() {
   const { user, profile, isAdmin, logout } = useAuth();
   const { isPaidPro, isTrial, daysLeft, isPreviewFreeMode, togglePreviewFreeMode } = useSubscription();
+  const siteSettings = useSiteSettings();
+  const aiTutorEnabled = siteSettings?.aiTutorEnabled === true;
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -334,6 +338,30 @@ export default function DesktopNavbar() {
                 </NavLink>
               );
             })}
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playClick();
+                if (location.pathname !== "/dashboard") {
+                  navigate("/dashboard");
+                  setTimeout(() => {
+                    document.getElementById("ai-tutor")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  }, 180);
+                } else {
+                  document.getElementById("ai-tutor")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+              }}
+              className="px-2.5 lg:px-3 py-1.5 rounded-full text-xs lg:text-[13px] font-medium flex items-center gap-1.5 whitespace-nowrap border border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition-colors duration-150 select-none shrink-0 cursor-pointer"
+              title={aiTutorEnabled ? "AI কেমিস্ট্রি টিউটর" : "AI কেমিস্ট্রি টিউটর — শীঘ্রই আসছে"}
+            >
+              <Bot className={`w-3.5 h-3.5 lg:w-4 lg:h-4 shrink-0 ${aiTutorEnabled ? "text-emerald-400" : "text-amber-400"}`} />
+              <span>AI টিউটর</span>
+              {!aiTutorEnabled && (
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[9px] font-black leading-none">
+                  শীঘ্রই
+                </span>
+              )}
+            </button>
           </nav>
 
           {/* Right Action Cluster - Clean, Compact & Guaranteed Inside Viewport */}

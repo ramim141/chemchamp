@@ -30,12 +30,13 @@ export const SubscriptionProvider = ({ children }) => {
   const [config, setConfig] = useState(() => subscriptionConfigService.getLocalConfig());
   const [configLoading, setConfigLoading] = useState(false);
   const [approvedPaymentPro, setApprovedPaymentPro] = useState(null);
+  const [myPaymentRequests, setMyPaymentRequests] = useState([]);
 
-  // Live fallback: if user has an approved paymentRequest for their account, ensure PRO unlocks
-  // even if a duplicate/legacy users doc was updated or cache lagged
+  // Single shared live listener for user's paymentRequests (eliminates duplicate listener in Pricing.jsx)
   useEffect(() => {
     if (!user?.uid) {
       setApprovedPaymentPro(null);
+      setMyPaymentRequests([]);
       return;
     }
     const userEmail = (user.email || profile?.email || "").trim().toLowerCase();
@@ -45,8 +46,15 @@ export const SubscriptionProvider = ({ children }) => {
       (snap) => {
         const now = Date.now();
         let best = null;
-        snap.docs.forEach((d) => {
-          const r = d.data();
+        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        list.sort(
+          (a, b) =>
+            (b.createdAt?.toMillis?.() || b.createdAtMs || 0) -
+            (a.createdAt?.toMillis?.() || a.createdAtMs || 0)
+        );
+        setMyPaymentRequests(list);
+
+        list.forEach((r) => {
           if (r.status !== "approved") return;
 
           const targetUid = r.approvedTargetUid || r.targetUid || "";
@@ -181,17 +189,14 @@ export const SubscriptionProvider = ({ children }) => {
     }
   }, []);
 
+  // Use TTL-cached getConfig instead of permanent onSnapshot listener to preserve Spark quota
   useEffect(() => {
     refreshConfig(false);
-    const unsubConfig = subscriptionConfigService.subscribeConfig((next) => {
-      if (next) setConfig(next);
-    });
     const onUpdated = (e) => {
       if (e.detail) setConfig(e.detail);
     };
     window.addEventListener("chemchamp-subscription-config-updated", onUpdated);
     return () => {
-      unsubConfig();
       window.removeEventListener("chemchamp-subscription-config-updated", onUpdated);
     };
   }, [refreshConfig]);
@@ -368,6 +373,7 @@ export const SubscriptionProvider = ({ children }) => {
       dailyMcqUsed,
       monthlyDoubtsUsed,
       dailyAiUsed,
+      myPaymentRequests,
       incrementDailyMcq,
       incrementMonthlyDoubt,
       incrementDailyAi,
@@ -387,6 +393,7 @@ export const SubscriptionProvider = ({ children }) => {
     dailyMcqUsed,
     monthlyDoubtsUsed,
     dailyAiUsed,
+    myPaymentRequests,
     incrementDailyMcq,
     incrementMonthlyDoubt,
     incrementDailyAi,
@@ -422,6 +429,7 @@ export const useSubscription = () => {
       dailyMcqUsed: 0,
       monthlyDoubtsUsed: 0,
       dailyAiUsed: 0,
+      myPaymentRequests: [],
       incrementDailyMcq: () => {},
       incrementMonthlyDoubt: () => {},
       incrementDailyAi: () => {},

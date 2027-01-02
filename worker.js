@@ -10,8 +10,28 @@ const MAX_QUESTION_CHARS = 1500;
 const PROVIDER_TIMEOUT_MS = 22000;
 
 const burstMap = new Map();
+const dailyQuotaMap = new Map();
+const uploadBurstMap = new Map();
+const signupIpBurstMap = new Map();
+const signupIpDailyMap = new Map();
 const BURST_WINDOW_MS = 60 * 1000;
+const SIGNUP_BURST_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+const SIGNUP_DAILY_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
 const MAX_REQ_PER_MINUTE = 6;
+const MAX_UPLOADS_PER_MINUTE = 5;
+const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const DEFAULT_TURNSTILE_HOSTNAMES = [
+  "chemchamp.com",
+  "www.chemchamp.com",
+  "chemchamp.ahmedramim538.workers.dev",
+];
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const SYSTEM_INSTRUCTION = `তুমি ChemChamp-এর অভিজ্ঞ HSC ও এডমিশন (BUET, DMC, DU) কেমিস্ট্রি টিউটর।
 তোমার কাজ হলো শিক্ষার্থীদের রসায়নের যেকোনো প্রশ্নের নির্ভুল, সংক্ষিপ্ত এবং সহজবোধ্য সমাধান দেওয়া।
@@ -34,16 +54,113 @@ function jsonResponse(payload, status = 200) {
   });
 }
 
-function checkBurstLimit(uid) {
+function checkBurstLimit(uid, map = burstMap, maxReq = MAX_REQ_PER_MINUTE) {
   const now = Date.now();
-  const entry = burstMap.get(uid);
+  const entry = map.get(uid);
   if (!entry || now - entry.windowStart > BURST_WINDOW_MS) {
-    burstMap.set(uid, { windowStart: now, count: 1 });
+    map.set(uid, { windowStart: now, count: 1 });
     return true;
   }
-  if (entry.count >= MAX_REQ_PER_MINUTE) return false;
+  if (entry.count >= maxReq) return false;
   entry.count += 1;
   return true;
+}
+
+function getTodayUtcKey() {
+  return new Date().toISOString().split("T")[0];
+}
+
+function parseFirestoreValue(val) {
+  if (!val || typeof val !== "object") return undefined;
+  if ("booleanValue" in val) return Boolean(val.booleanValue);
+  if ("integerValue" in val) return Number(val.integerValue);
+  if ("doubleValue" in val) return Number(val.doubleValue);
+  if ("stringValue" in val) return String(val.stringValue);
+  if ("timestampValue" in val) {
+    const ms = Date.parse(val.timestampValue);
+    return Number.isNaN(ms) ? null : ms;
+  }
+  if ("nullValue" in val) return null;
+  if ("mapValue" in val) {
+    const fields = val.mapValue?.fields || {};
+    const out = {};
+    for (const [k, v] of Object.entries(fields)) {
+      out[k] = parseFirestoreValue(v);
+    }
+    return out;
+  }
+  return undefined;
+}
+
+async function fetchUserAccessFromFirestore(uid, idToken, projectId) {
+  try {
+    const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+      projectId
+    )}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
+    const resp = await fetchWithTimeout(
+      url,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+      },
+      6000
+    );
+    if (!resp.ok) return null;
+    const docData = await resp.json();
+    const fields = docData?.fields || {};
+    const parsed = {};
+    for (const [k, v] of Object.entries(fields)) {
+      parsed[k] = parseFirestoreValue(v);
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function evaluateServerAiEntitlement(userDoc, env) {
+  const freeLimit = Math.max(1, Number(env.AI_FREE_DAILY_LIMIT || 2) || 2);
+  const proLimit = Math.max(1, Number(env.AI_PRO_DAILY_LIMIT || 5) || 5);
+  const trialDays = Math.max(0, Number(env.FREE_TRIAL_DAYS || 3) || 3);
+
+  if (!userDoc) {
+    return { banned: false, isUnlimited: false, dailyLimit: freeLimit, firestoreUsedToday: 0 };
+  }
+
+  const role = String(userDoc.role || "student").toLowerCase();
+  if (userDoc.isBanned === true) {
+    return { banned: true, isUnlimited: false, dailyLimit: 0, firestoreUsedToday: 0 };
+  }
+  if (role === "admin" || role === "super_admin") {
+    return { banned: false, isUnlimited: true, dailyLimit: 999, firestoreUsedToday: 0 };
+  }
+
+  const now = Date.now();
+  const hasProFlag = userDoc.isPro === true || userDoc.isPro === "true";
+  const proPaused = Boolean(userDoc.proPaused);
+  const expiresMs = typeof userDoc.proExpiresAt === "number" ? userDoc.proExpiresAt : null;
+  const isPaidPro = hasProFlag && !proPaused && (!expiresMs || expiresMs > now);
+
+  const createdAtMs = typeof userDoc.createdAt === "number" ? userDoc.createdAt : null;
+  const isTrial =
+    !isPaidPro &&
+    !hasProFlag &&
+    trialDays > 0 &&
+    Boolean(createdAtMs) &&
+    createdAtMs + trialDays * 24 * 60 * 60 * 1000 > now;
+
+  const customLimit =
+    Number.isFinite(Number(userDoc.customAiDailyLimit)) && Number(userDoc.customAiDailyLimit) > 0
+      ? Math.floor(Number(userDoc.customAiDailyLimit))
+      : null;
+
+  const dailyLimit = customLimit || (isPaidPro || isTrial ? proLimit : freeLimit);
+  const todayKey = getTodayUtcKey();
+  const firestoreUsedToday = Number(userDoc?.usage?.dailyAiDoubts?.[todayKey] || 0) || 0;
+
+  return { banned: false, isUnlimited: false, dailyLimit, firestoreUsedToday };
 }
 
 async function fetchWithTimeout(url, options, timeoutMs = PROVIDER_TIMEOUT_MS) {
@@ -359,6 +476,38 @@ async function handleAiTutor(request, env) {
     );
   }
 
+  // Server-side entitlement, ban check & daily AI quota enforcement (prevents terminal/curl abuse)
+  const projectId = String(
+    env.FIREBASE_PROJECT_ID || env.VITE_FIREBASE_PROJECT_ID || DEFAULT_FIREBASE_PROJECT_ID
+  ).trim();
+  const userDoc = await fetchUserAccessFromFirestore(authCheck.uid, idToken, projectId);
+  const entitlement = evaluateServerAiEntitlement(userDoc, env);
+
+  if (entitlement.banned) {
+    return jsonResponse(
+      {
+        code: "ACCOUNT_BANNED",
+        error: "আপনার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত করা হয়েছে।",
+      },
+      403
+    );
+  }
+
+  const todayKey = getTodayUtcKey();
+  const quotaKey = `${authCheck.uid}:${todayKey}`;
+  const edgeUsed = dailyQuotaMap.get(quotaKey) || 0;
+  const effectiveUsed = Math.max(edgeUsed, entitlement.firestoreUsedToday);
+
+  if (!entitlement.isUnlimited && effectiveUsed >= entitlement.dailyLimit) {
+    return jsonResponse(
+      {
+        code: "DAILY_QUOTA_EXCEEDED",
+        error: `আজকের ${entitlement.dailyLimit}টি AI প্রশ্নের কোটা শেষ হয়েছে। PRO আনলক করুন অথবা আগামীকাল চেষ্টা করুন।`,
+      },
+      429
+    );
+  }
+
   let body;
   try {
     body = await request.json();
@@ -455,6 +604,9 @@ async function handleAiTutor(request, env) {
   for (const runProvider of providers) {
     try {
       const result = await runProvider();
+      if (!entitlement.isUnlimited) {
+        dailyQuotaMap.set(quotaKey, effectiveUsed + 1);
+      }
       return jsonResponse(result, 200);
     } catch (err) {
       errors.push(err?.message || "provider_error");
@@ -471,11 +623,271 @@ async function handleAiTutor(request, env) {
   );
 }
 
+async function handleUploadImage(request, env) {
+  if (request.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+
+  const imgbbApiKey = String(env.IMGBB_API_KEY || "").trim();
+  if (!imgbbApiKey) {
+    return jsonResponse(
+      { code: "UPLOAD_NOT_CONFIGURED", error: "সার্ভার ইমেজ আপলোড কনফিগার করা নেই।" },
+      503
+    );
+  }
+
+  const authHeader = request.headers.get("Authorization") || "";
+  const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!idToken) {
+    return jsonResponse({ code: "UNAUTHORIZED", error: "ছবি আপলোড করতে আগে লগইন করুন।" }, 401);
+  }
+
+  const authCheck = await verifyFirebaseToken(idToken, env);
+  if (!authCheck.verified || !authCheck.uid) {
+    return jsonResponse({ code: "INVALID_TOKEN", error: "সেশন মেয়াদোত্তীর্ণ হয়েছে।" }, 401);
+  }
+
+  if (!checkBurstLimit(authCheck.uid, uploadBurstMap, MAX_UPLOADS_PER_MINUTE)) {
+    return jsonResponse(
+      { code: "RATE_LIMITED", error: "খুব দ্রুত ছবি আপলোড করা হচ্ছে। ১ মিনিট পর চেষ্টা করুন।" },
+      429
+    );
+  }
+
+  let formData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return jsonResponse({ code: "INVALID_FORM", error: "অবৈধ ফাইল ফরম্যাট।" }, 400);
+  }
+
+  const file = formData.get("image");
+  if (!file || typeof file === "string") {
+    return jsonResponse({ code: "MISSING_FILE", error: "কোনো ছবি পাওয়া যায়নি।" }, 400);
+  }
+  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+    return jsonResponse(
+      { code: "INVALID_TYPE", error: "শুধুমাত্র JPG, PNG, WebP বা GIF ছবি আপলোড করা যাবে।" },
+      400
+    );
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    return jsonResponse(
+      { code: "FILE_TOO_LARGE", error: "ছবির সাইজ সর্বোচ্চ ৫ মেগাবাইট (5 MB) হতে পারবে।" },
+      400
+    );
+  }
+
+  const upstream = new FormData();
+  upstream.append("image", file, file.name || "upload.png");
+
+  try {
+    const resp = await fetchWithTimeout(
+      `https://api.imgbb.com/1/upload?key=${encodeURIComponent(imgbbApiKey)}`,
+      { method: "POST", body: upstream },
+      18000
+    );
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data?.success || !data?.data?.url) {
+      return jsonResponse(
+        { code: "UPSTREAM_FAILED", error: data?.error?.message || "ছবি আপলোড ব্যর্থ হয়েছে।" },
+        502
+      );
+    }
+    return jsonResponse({ url: data.data.url }, 200);
+  } catch {
+    return jsonResponse({ code: "UPLOAD_ERROR", error: "ছবি আপলোড সার্ভারে সংযোগ করা যাচ্ছে না।" }, 502);
+  }
+}
+
+async function readEdgeCounter(cacheKey) {
+  try {
+    if (typeof caches === "undefined" || !caches.default) return 0;
+    const req = new Request(`https://ratelimit.internal/${encodeURIComponent(cacheKey)}`);
+    const cached = await caches.default.match(req);
+    if (!cached) return 0;
+    const val = Number(await cached.text());
+    return Number.isFinite(val) ? val : 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function writeEdgeCounter(cacheKey, count, ttlSeconds) {
+  try {
+    if (typeof caches === "undefined" || !caches.default) return;
+    const req = new Request(`https://ratelimit.internal/${encodeURIComponent(cacheKey)}`);
+    const resp = new Response(String(count), {
+      headers: { "Cache-Control": `public, max-age=${Math.max(60, ttlSeconds)}` },
+    });
+    await caches.default.put(req, resp);
+  } catch {
+    // Non-fatal if Cache API unavailable in local preview
+  }
+}
+
+async function handleSignupGuard(request, env) {
+  if (request.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ code: "INVALID_JSON", error: "অবৈধ রিকোয়েস্ট ফরম্যাট।" }, 400);
+  }
+  if (!body || typeof body !== "object") {
+    return jsonResponse({ code: "INVALID_JSON", error: "অবৈধ রিকোয়েস্ট ফরম্যাট।" }, 400);
+  }
+
+  // 1. Honeypot trap: automated bots that fill hidden fields are rejected immediately
+  if (typeof body.website === "string" && body.website.trim().length > 0) {
+    return jsonResponse(
+      { code: "BOT_DETECTED", error: "সন্দেহজনক বট অ্যাক্টিভিটি শনাক্ত হয়েছে।" },
+      403
+    );
+  }
+
+  // 2. Real client IP extraction via Cloudflare edge header
+  const clientIp =
+    request.headers.get("CF-Connecting-IP") ||
+    request.headers.get("X-Forwarded-For")?.split(",")[0]?.trim() ||
+    "unknown";
+
+  const maxPer10Min = Math.max(1, Number(env.SIGNUP_MAX_PER_IP_10M || 2) || 2);
+  const maxPerDay = Math.max(1, Number(env.SIGNUP_MAX_PER_IP_PER_DAY || 3) || 3);
+  const now = Date.now();
+  const todayKey = getTodayUtcKey();
+
+  // Check 10-minute burst limit (memory + edge cache)
+  const burstKey = `signup-10m:${clientIp}:${Math.floor(now / SIGNUP_BURST_WINDOW_MS)}`;
+  const memBurst = signupIpBurstMap.get(burstKey) || 0;
+  const edgeBurst = await readEdgeCounter(burstKey);
+  const currentBurst = Math.max(memBurst, edgeBurst);
+  if (currentBurst >= maxPer10Min) {
+    return jsonResponse(
+      {
+        code: "SIGNUP_BURST_LIMITED",
+        error: "এই নেটওয়ার্ক থেকে খুব দ্রুত একাধিক অ্যাকাউন্ট তৈরির চেষ্টা হয়েছে। ১০ মিনিট পর আবার চেষ্টা করুন।",
+      },
+      429
+    );
+  }
+
+  // Check 24-hour per-IP daily cap (memory + edge cache)
+  const dailyKey = `signup-day:${clientIp}:${todayKey}`;
+  const memDaily = signupIpDailyMap.get(dailyKey) || 0;
+  const edgeDaily = await readEdgeCounter(dailyKey);
+  const currentDaily = Math.max(memDaily, edgeDaily);
+  if (currentDaily >= maxPerDay) {
+    return jsonResponse(
+      {
+        code: "SIGNUP_DAILY_LIMITED",
+        error: "এই নেটওয়ার্ক থেকে আজকে সর্বোচ্চ নতুন অ্যাকাউন্ট তৈরির সীমা পূর্ণ হয়েছে। আগামীকাল চেষ্টা করুন অথবা লগইন করুন।",
+      },
+      429
+    );
+  }
+
+  // 3. Canonical Cloudflare Turnstile server-side Siteverify
+  const turnstileSecret = String(env.TURNSTILE_SECRET_KEY || "").trim();
+  if (turnstileSecret) {
+    const token = typeof body.turnstileToken === "string" ? body.turnstileToken.trim() : "";
+    if (!token || token.length > 2048) {
+      return jsonResponse(
+        {
+          code: "TURNSTILE_REQUIRED",
+          error: "নিরাপত্তা যাচাই (Turnstile) সম্পন্ন হয়নি। অনুগ্রহ করে পেজটি রিলোড করে আবার চেষ্টা করুন।",
+        },
+        403
+      );
+    }
+
+    const reqHostname = new URL(request.url).hostname;
+    const isLocalHost = reqHostname === "localhost" || reqHostname === "127.0.0.1";
+    const configuredHosts = String(env.TURNSTILE_HOSTNAMES || "")
+      .split(",")
+      .map((h) => h.trim())
+      .filter(Boolean);
+    const allowedHostnames = new Set(
+      configuredHosts.length > 0 ? configuredHosts : DEFAULT_TURNSTILE_HOSTNAMES
+    );
+    if (isLocalHost) {
+      allowedHostnames.add("localhost");
+      allowedHostnames.add("127.0.0.1");
+    }
+
+    let verifyResult;
+    try {
+      const formParams = new URLSearchParams({
+        secret: turnstileSecret,
+        response: token,
+      });
+      if (clientIp && clientIp !== "unknown") {
+        formParams.set("remoteip", clientIp);
+      }
+      const verifyResp = await fetchWithTimeout(
+        TURNSTILE_VERIFY_URL,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: formParams,
+        },
+        10000
+      );
+      if (!verifyResp.ok) {
+        throw new Error(`Turnstile HTTP ${verifyResp.status}`);
+      }
+      verifyResult = await verifyResp.json();
+    } catch (err) {
+      console.error("Turnstile siteverify error:", err?.message || err);
+      return jsonResponse(
+        {
+          code: "TURNSTILE_VERIFY_ERROR",
+          error: "বট সুরক্ষা যাচাই করা যায়নি। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।",
+        },
+        403
+      );
+    }
+
+    const actionOk = !verifyResult.action || verifyResult.action === "signup";
+    const hostOk = !verifyResult.hostname || allowedHostnames.has(verifyResult.hostname);
+    if (!verifyResult?.success || !actionOk || !hostOk) {
+      return jsonResponse(
+        {
+          code: "TURNSTILE_FAILED",
+          error: "সিকিউরিটি চেক ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
+        },
+        403
+      );
+    }
+  }
+
+  // Record this validated signup attempt against the IP counters
+  const nextBurst = currentBurst + 1;
+  const nextDaily = currentDaily + 1;
+  signupIpBurstMap.set(burstKey, nextBurst);
+  signupIpDailyMap.set(dailyKey, nextDaily);
+  await Promise.all([
+    writeEdgeCounter(burstKey, nextBurst, Math.floor(SIGNUP_BURST_WINDOW_MS / 1000)),
+    writeEdgeCounter(dailyKey, nextDaily, Math.floor(SIGNUP_DAILY_WINDOW_MS / 1000)),
+  ]);
+
+  return jsonResponse({ allowed: true }, 200);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/ai-tutor") {
       return handleAiTutor(request, env);
+    }
+    if (url.pathname === "/api/upload-image") {
+      return handleUploadImage(request, env);
+    }
+    if (url.pathname === "/api/signup-guard") {
+      return handleSignupGuard(request, env);
     }
     return env.ASSETS.fetch(request);
   },

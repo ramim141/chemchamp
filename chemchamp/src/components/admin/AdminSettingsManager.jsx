@@ -347,9 +347,9 @@ export default function AdminSettingsManager() {
             <div className="flex items-center gap-2">
               <Bot className="w-4 h-4 text-emerald-400" />
               <div>
-                <h2 className="text-sm font-black text-white">AI কেমিস্ট্রি টিউটর (ডেইলি লিমিট কন্ট্রোল)</h2>
+                <h2 className="text-sm font-black text-white">AI কেমিস্ট্রি টিউটর (অন/অফ ও ডেইলি লিমিট কন্ট্রোল)</h2>
                 <p className="text-[11px] text-slate-400">
-                  ডাউট বক্সে AI তাৎক্ষণিক সমাধান চালু/বন্ধ করুন এবং দৈনিক প্রশ্নের কোটা নির্ধারণ করুন
+                  এখান থেকে AI টিউটর লাইভ চালু বা "শীঘ্রই আসছে" মোডে রাখুন এবং ফ্রি/PRO দৈনিক কোটা নির্ধারণ করুন
                 </p>
               </div>
             </div>
@@ -358,14 +358,38 @@ export default function AdminSettingsManager() {
               onClick={() =>
                 setSettings((prev) => ({ ...prev, aiTutorEnabled: !prev.aiTutorEnabled }))
               }
-              className={`px-3 py-1 rounded-full text-[11px] font-black border transition cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-[11px] font-black border transition cursor-pointer ${
                 settings.aiTutorEnabled
                   ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-300"
-                  : "bg-slate-800 border-slate-700 text-slate-400"
+                  : "bg-amber-500/15 border-amber-500/40 text-amber-300"
               }`}
             >
-              {settings.aiTutorEnabled ? "চালু (ON)" : "বন্ধ (OFF)"}
+              {settings.aiTutorEnabled ? "চালু আছে (LIVE)" : "বন্ধ — শীঘ্রই আসছে (OFF)"}
             </button>
+          </div>
+
+          {!settings.aiTutorEnabled && (
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 flex items-start gap-2">
+              <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <span>
+                বর্তমানে AI টিউটর <strong>"শীঘ্রই আসছে"</strong> মোডে আছে। ফ্রি ও PRO সব শিক্ষার্থী নেভবার ও ড্যাশবোর্ডে "শীঘ্রই আসছে" ব্যাজ দেখবে। প্রস্তুত হলে ওপরের টগল <strong>ON</strong> করে সেভ করলেই লাইভ হয়ে যাবে।
+              </span>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+              বন্ধ থাকলে শিক্ষার্থীদের দেখানো "শীঘ্রই আসছে" মেসেজ
+            </label>
+            <input
+              type="text"
+              value={settings.aiTutorComingSoonMessage || ""}
+              onChange={(e) =>
+                setSettings({ ...settings, aiTutorComingSoonMessage: e.target.value })
+              }
+              placeholder="খুব শীঘ্রই AI কেমিস্ট্রি টিউটর চালু হচ্ছে..."
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-emerald-400"
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -415,10 +439,10 @@ export default function AdminSettingsManager() {
           </div>
 
           <p className="text-[11px] text-slate-400">
-            নোট: সিকিউরিটির জন্য AI API Key কখনো কোডে রাখা হয় না — Vercel Project Settings → Environment Variables-এ{" "}
+            নোট: সিকিউরিটির জন্য AI API Key কখনো কোডে রাখা হয় না — Cloudflare Workers Secrets-এ{" "}
             <code className="text-emerald-300 font-mono">OPENROUTER_API_KEY</code> (অথবা ব্যাকআপ হিসেবে{" "}
             <code className="text-emerald-300 font-mono">GEMINI_API_KEY</code> /{" "}
-            <code className="text-emerald-300 font-mono">GROQ_API_KEY</code>) যোগ করলেই AI টিউটর লাইভ কাজ করবে।
+            <code className="text-emerald-300 font-mono">GROQ_API_KEY</code>) যোগ করে টগল ON করলেই AI টিউটর লাইভ কাজ করবে।
           </p>
         </section>
       </form>

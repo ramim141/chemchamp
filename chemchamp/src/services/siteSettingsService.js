@@ -4,7 +4,7 @@ import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 
 const SETTINGS_COLLECTION = "system_settings";
 const SETTINGS_DOC = "site_settings";
-const LOCAL_KEY = "chemchamp_site_settings_v1";
+const LOCAL_KEY = "chemchamp_site_settings_v2";
 const TTL_MS = 15 * 60 * 1000;
 
 export const DEFAULT_SITE_SETTINGS = {
@@ -17,7 +17,9 @@ export const DEFAULT_SITE_SETTINGS = {
     "সিস্টেম আপগ্রেড ও রক্ষণাবেক্ষণের কাজ চলছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।",
   referralEnabled: true,
   referralBonusDays: 7,
-  aiTutorEnabled: true,
+  aiTutorEnabled: false,
+  aiTutorComingSoonMessage:
+    "AI কেমিস্ট্রি টিউটর আরও নির্ভুল ও দ্রুত করতে আপগ্রেডের কাজ চলছে। খুব শীঘ্রই ফ্রি ও PRO উভয় শিক্ষার্থীর জন্য এটি চালু হবে!",
   aiFreeDailyLimit: 2,
   aiProDailyLimit: 5,
 };
@@ -46,6 +48,9 @@ function normalizeSiteSettings(raw = {}) {
       typeof raw.aiTutorEnabled === "boolean"
         ? raw.aiTutorEnabled
         : DEFAULT_SITE_SETTINGS.aiTutorEnabled,
+    aiTutorComingSoonMessage: String(
+      raw.aiTutorComingSoonMessage || DEFAULT_SITE_SETTINGS.aiTutorComingSoonMessage
+    ).trim(),
     aiFreeDailyLimit:
       Number.isFinite(freeAi) && freeAi >= 0 && freeAi <= 20
         ? Math.floor(freeAi)

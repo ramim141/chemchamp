@@ -87,10 +87,14 @@ export default function UpgradeModal() {
               <ArrowRight className="w-4 h-4" />
             </button>
 
+            <p className="text-[10.5px] text-center text-slate-400">
+              সুরক্ষিত bKash / Nagad পেমেন্ট • ১০–৩০ মিনিটে ভেরিফিকেশন • যেকোনো সময় সাপোর্ট
+            </p>
+
             <button
               type="button"
               onClick={closeUpgradeModal}
-              className="w-full py-2 text-xs font-bold text-slate-400 hover:text-slate-200 transition cursor-pointer"
+              className="w-full py-1.5 text-xs font-bold text-slate-400 hover:text-slate-200 transition cursor-pointer"
             >
               পরে দেখব, ফ্রি চালিয়ে যাই
             </button>

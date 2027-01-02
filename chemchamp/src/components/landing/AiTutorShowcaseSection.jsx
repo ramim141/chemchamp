@@ -39,8 +39,7 @@ const FLOW_STEPS = [
 export default function AiTutorShowcaseSection({ onStartClick, user }) {
   const siteSettings = useSiteSettings();
 
-  if (siteSettings?.aiTutorEnabled === false) return null;
-
+  const aiEnabled = siteSettings?.aiTutorEnabled === true;
   const freeLimit = Number(siteSettings?.aiFreeDailyLimit ?? 2);
   const proLimit = Number(siteSettings?.aiProDailyLimit ?? 5);
 
@@ -53,10 +52,17 @@ export default function AiTutorShowcaseSection({ onStartClick, user }) {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-2 max-w-xl">
-            <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400">
-              <Bot className="w-3.5 h-3.5" />
-              <span>২৪/৭ AI কেমিস্ট্রি টিউটর</span>
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400">
+                <Bot className="w-3.5 h-3.5" />
+                <span>২৪/৭ AI কেমিস্ট্রি টিউটর</span>
+              </p>
+              {!aiEnabled && (
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[10.5px] font-black">
+                  শীঘ্রই আসছে
+                </span>
+              )}
+            </div>
             <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">
               কীভাবে কাজ করে{" "}
               <span className="text-emerald-400">AI কেমিস্ট্রি টিউটর</span>

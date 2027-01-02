@@ -3,6 +3,11 @@
   "name": "chemchamp",
   "main": "worker.js",
   "compatibility_date": "2026-11-01",
+  "vars": {
+    "FREE_TRIAL_DAYS": "3",
+    "SIGNUP_MAX_PER_IP_10M": "2",
+    "SIGNUP_MAX_PER_IP_PER_DAY": "3"
+  },
   "build": {
     "command": "npm run build"
   },

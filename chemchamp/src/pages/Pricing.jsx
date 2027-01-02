@@ -5,13 +5,8 @@ import {
   collection,
   addDoc,
   getDoc,
-  getDocs,
   setDoc,
-  onSnapshot,
   doc,
-  query,
-  where,
-  limit,
   serverTimestamp,
 } from "firebase/firestore";
 import {
@@ -86,6 +81,7 @@ export default function Pricing() {
     proPlanName,
     freeLimits,
     freeFeatures,
+    myPaymentRequests: myRequests = [],
   } = useSubscription();
 
   const [searchParams] = useSearchParams();
@@ -142,29 +138,7 @@ export default function Pricing() {
     }
   }, [user?.email, profile?.email, accountEmail]);
 
-  // Student's own previous payment requests (live listener so approval reflects immediately)
-  const [myRequests, setMyRequests] = useState([]);
-
-  useEffect(() => {
-    if (!user?.uid) return;
-    const q = query(collection(db, "paymentRequests"), where("uid", "==", user.uid), limit(10));
-    const unsubscribe = onSnapshot(
-      q,
-      (snap) => {
-        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        list.sort(
-          (a, b) =>
-            (b.createdAt?.toMillis?.() || b.createdAtMs || 0) -
-            (a.createdAt?.toMillis?.() || a.createdAtMs || 0)
-        );
-        setMyRequests(list);
-      },
-      (err) => {
-        console.warn("Could not load payment history:", err);
-      }
-    );
-    return () => unsubscribe();
-  }, [user?.uid]);
+  // Payment requests come from the single shared listener in SubscriptionContext (zero duplicate Firestore listeners)
 
   const handleCopyNumber = (num, key) => {
     navigator.clipboard?.writeText(num);
@@ -330,32 +304,9 @@ export default function Pricing() {
         }
       }
 
-      const rawEmail = accountEmail.trim();
       const submittedByEmail = (user.email || profile?.email || "").trim().toLowerCase();
-      let resolvedTargetUid = cleanEmail === submittedByEmail ? user.uid : null;
-      let resolvedTargetName = profile?.name || user.displayName || "শিক্ষার্থী";
-
-      // If user entered a different email for PRO activation, try to pre-resolve that account in Firestore
-      // without hard-blocking if Firestore rules/mixed-case prevent direct client lookup (admin will verify)
-      if (cleanEmail !== submittedByEmail) {
-        try {
-          let matchedSnap = await getDocs(
-            query(collection(db, "users"), where("email", "==", cleanEmail), limit(1))
-          );
-          if (matchedSnap.empty && rawEmail !== cleanEmail) {
-            matchedSnap = await getDocs(
-              query(collection(db, "users"), where("email", "==", rawEmail), limit(1))
-            );
-          }
-          if (!matchedSnap.empty) {
-            const matchedDoc = matchedSnap.docs[0];
-            resolvedTargetUid = matchedDoc.id;
-            resolvedTargetName = matchedDoc.data()?.name || resolvedTargetName;
-          }
-        } catch (lookupErr) {
-          console.warn("Target email pre-lookup skipped (admin will resolve):", lookupErr);
-        }
-      }
+      const resolvedTargetUid = cleanEmail === submittedByEmail ? user.uid : null;
+      const resolvedTargetName = profile?.name || user.displayName || "শিক্ষার্থী";
 
       const payload = {
         uid: user.uid,
@@ -1086,6 +1037,74 @@ export default function Pricing() {
           </button>
         </form>
       </div>
+
+      {/* Live 3-Step Payment Verification Tracker for Latest Request */}
+      {myRequests.length > 0 && myRequests[0].status !== "rejected" && (
+        <div className="rounded-2xl bg-gradient-to-r from-slate-900/90 via-emerald-950/25 to-slate-900/90 border border-emerald-500/25 p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-black text-white flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              লাইভ পেমেন্ট স্ট্যাটাস ট্র্যাকার
+            </h3>
+            <span className="text-[11px] font-mono text-slate-400">
+              TrxID: <strong className="text-emerald-300">{myRequests[0].trxId}</strong>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {[
+              {
+                step: 1,
+                label: "রিকোয়েস্ট জমা",
+                sub: "সফলভাবে গৃহীত",
+                done: true,
+                active: false,
+              },
+              {
+                step: 2,
+                label: "অ্যাডমিন যাচাই",
+                sub: myRequests[0].status === "approved" ? "যাচাই সম্পন্ন" : "১০–৩০ মি. সময় লাগে",
+                done: myRequests[0].status === "approved",
+                active: myRequests[0].status === "pending",
+              },
+              {
+                step: 3,
+                label: "PRO সক্রিয়",
+                sub: myRequests[0].status === "approved" ? "সব ফিচার আনলকড!" : "ভেরিফিকেশনের পর",
+                done: myRequests[0].status === "approved",
+                active: false,
+              },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className={`p-3 rounded-xl border transition-all ${
+                  item.done
+                    ? "bg-emerald-500/12 border-emerald-500/40"
+                    : item.active
+                    ? "bg-amber-500/10 border-amber-500/40"
+                    : "bg-slate-950/60 border-slate-800/80 opacity-70"
+                }`}
+              >
+                <div className="flex items-center gap-1.5 mb-1">
+                  <span
+                    className={`w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${
+                      item.done
+                        ? "bg-emerald-500 text-slate-950"
+                        : item.active
+                        ? "bg-amber-400 text-slate-950 animate-pulse"
+                        : "bg-slate-800 text-slate-400"
+                    }`}
+                  >
+                    {item.done ? "✓" : item.step}
+                  </span>
+                  <span className="text-[11px] font-black text-white truncate">{item.label}</span>
+                </div>
+                <p className="text-[10px] text-slate-400 truncate">{item.sub}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Student's Payment History */}
       {myRequests.length > 0 && (

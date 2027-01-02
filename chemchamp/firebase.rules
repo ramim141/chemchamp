@@ -31,39 +31,88 @@ service cloud.firestore {
       );
     }
 
+    function validXpUpdate() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['gamification']) ||
+        !('gamification' in request.resource.data) ||
+        !(request.resource.data.gamification is map) ||
+        !('currentXP' in request.resource.data.gamification) ||
+        (
+          request.resource.data.gamification.currentXP is number &&
+          request.resource.data.gamification.currentXP >= 0 &&
+          request.resource.data.gamification.currentXP <= 1000000 &&
+          (
+            !('gamification' in resource.data) ||
+            !(resource.data.gamification is map) ||
+            !('currentXP' in resource.data.gamification) ||
+            !(resource.data.gamification.currentXP is number) ||
+            request.resource.data.gamification.currentXP <= resource.data.gamification.currentXP + 500
+          )
+        );
+    }
+
+    function validPaymentRequestCreate() {
+      return isAuthenticated() &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.trxId is string &&
+        request.resource.data.trxId.size() >= 5 &&
+        request.resource.data.trxId.size() <= 64 &&
+        request.resource.data.amount is number &&
+        request.resource.data.amount >= 0 &&
+        request.resource.data.amount <= 50000 &&
+        request.resource.data.durationDays is number &&
+        request.resource.data.durationDays >= 1 &&
+        request.resource.data.durationDays <= 730 &&
+        !request.resource.data.keys().hasAny([
+          'approvedAt',
+          'approvedBy',
+          'approvedTargetUid',
+          'approvedTargetEmail',
+          'proExpiresAt',
+          'rejectionReason'
+        ]);
+    }
+
     // ১. সিস্টেম সেটিংস ও ল্যান্ডিং পেজ কনফিগ (পাবলিক রিড, শুধুমাত্র অ্যাডমিন রাইট)
     match /system_settings/{settingId} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if isAdmin();
       allow write: if isAdmin();
     }
 
-    // ২. মক ও মডেল টেস্ট (পাবলিক রিড, শুধুমাত্র অ্যাডমিন রাইট)
+    // ২. মক ও মডেল টেস্ট (শুধুমাত্র লগইনকৃত ইউজার রিড, অ্যাডমিন রাইট)
     match /mockExams/{examId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    // ৩. অ্যাডমিশন স্পেশাল এজ (পাবলিক রিড, শুধুমাত্র অ্যাডমিন রাইট)
-    match /admissionEdge/{docId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    // ৪. ফিচার ফ্ল্যাগস (পাবলিক রিড, শুধুমাত্র অ্যাডমিন রাইট)
-    match /featureFlags/{flagId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    // ইউজার প্রোফাইল: নিজের প্রোফাইল তৈরি/আপডেট করা যাবে, কিন্তু role/isPro/isBanned বদলানো যাবে না
-    match /users/{userId} {
       allow get: if isAuthenticated();
-      allow list: if isAdmin() || (isAuthenticated() && request.query.limit != null && request.query.limit <= 50);
+      allow list: if isAdmin() || (isAuthenticated() && (request.query.limit == null || request.query.limit <= 100));
+      allow write: if isAdmin();
+    }
+
+    // ৩. অ্যাডমিশন স্পেশাল এজ (শুধুমাত্র লগইনকৃত ইউজার রিড, অ্যাডমিন রাইট)
+    match /admissionEdge/{docId} {
+      allow get: if isAuthenticated();
+      allow list: if isAdmin() || (isAuthenticated() && (request.query.limit == null || request.query.limit <= 100));
+      allow write: if isAdmin();
+    }
+
+    // ৪. ফিচার ফ্ল্যাগস (পাবলিক গেট, শুধুমাত্র অ্যাডমিন রাইট)
+    match /featureFlags/{flagId} {
+      allow get: if true;
+      allow list: if isAdmin() || (request.query.limit == null || request.query.limit <= 50);
+      allow write: if isAdmin();
+    }
+
+    // ইউজার প্রোফাইল: কঠোরভাবে প্রাইভেট — শুধুমাত্র নিজের প্রোফাইল বা অ্যাডমিন পড়তে পারবে
+    // createdAt, uid, role, isPro, isBanned ও সব সাবস্ক্রিপশন ফিল্ড অপরিবর্তনীয়
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
       allow create: if isAdmin() || (
         isOwner(userId) &&
+        (!('uid' in request.resource.data) || request.resource.data.uid == userId) &&
         (!('role' in request.resource.data) || request.resource.data.role == 'student') &&
         (!('isPro' in request.resource.data) || request.resource.data.isPro == false) &&
         (!('isBanned' in request.resource.data) || request.resource.data.isBanned == false) &&
+        (!('createdAt' in request.resource.data) || request.resource.data.createdAt == request.time) &&
         !request.resource.data.keys().hasAny([
           'banReason',
           'proExpiresAt',
@@ -79,6 +128,8 @@ service cloud.firestore {
       allow update: if isAdmin() || (
         isOwner(userId) &&
         !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'uid',
+          'createdAt',
           'role',
           'isPro',
           'isBanned',
@@ -91,7 +142,8 @@ service cloud.firestore {
           'customMonthlyDoubtsLimit',
           'adminProNote',
           'proHistory'
-        ])
+        ]) &&
+        validXpUpdate()
       );
       allow delete: if isAdmin();
 
@@ -101,53 +153,119 @@ service cloud.firestore {
       }
     }
 
-    // চ্যাপ্টার, টপিক, সাব-টপিক, প্রশ্ন, ফ্ল্যাশকার্ড, ফর্মুলা ও পর্যায় সারণি (পাবলিক রিড, শুধুমাত্র অ্যাডমিন রাইট)
+    // পাবলিক-সেফ লিডারবোর্ড প্রোফাইল (ইমেইল/ফোন/PRO ডেটা ছাড়া শুধু নাম, কলেজ, XP ও স্ট্রিক)
+    match /leaderboard/{userId} {
+      allow get: if isAuthenticated();
+      allow list: if isAdmin() || (isAuthenticated() && request.query.limit != null && request.query.limit <= 50);
+      allow create: if isAdmin() || (
+        isOwner(userId) &&
+        request.resource.data.keys().hasOnly([
+          'uid',
+          'name',
+          'college',
+          'photoURL',
+          'xp',
+          'streak',
+          'accuracy',
+          'battlesWon',
+          'battlesPlayed',
+          'updatedAt'
+        ]) &&
+        request.resource.data.uid == userId &&
+        request.resource.data.xp is number &&
+        request.resource.data.xp >= 0 &&
+        request.resource.data.xp <= 1000000
+      );
+      allow update: if isAdmin() || (
+        isOwner(userId) &&
+        request.resource.data.keys().hasOnly([
+          'uid',
+          'name',
+          'college',
+          'photoURL',
+          'xp',
+          'streak',
+          'accuracy',
+          'battlesWon',
+          'battlesPlayed',
+          'updatedAt'
+        ]) &&
+        request.resource.data.uid == userId &&
+        request.resource.data.xp is number &&
+        request.resource.data.xp >= 0 &&
+        request.resource.data.xp <= 1000000 &&
+        request.resource.data.xp <= resource.data.xp + 500
+      );
+      allow delete: if isAdmin();
+    }
+
+    // চ্যাপ্টার, টপিক, সাব-টপিক, প্রশ্ন, ফ্ল্যাশকার্ড, ফর্মুলা ও পর্যায় সারণি
     match /chapters/{chapterId} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if isAdmin() || (request.query.limit == null || request.query.limit <= 60);
       allow write: if isAdmin();
 
       match /topics/{topicId} {
-        allow read: if true;
+        allow get: if true;
+        allow list: if isAdmin() || (request.query.limit == null || request.query.limit <= 100);
         allow write: if isAdmin();
       }
     }
     match /topics/{topicId} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if isAdmin() || (request.query.limit == null || request.query.limit <= 150);
       allow write: if isAdmin();
     }
     match /subtopics/{subtopicId} {
-      allow read: if true;
+      allow get: if isAuthenticated();
+      allow list: if isAdmin() || (isAuthenticated() && (request.query.limit == null || request.query.limit <= 200));
       allow write: if isAdmin();
     }
     match /questions/{questionId} {
-      allow get: if true;
-      allow list: if isAdmin() || (request.query.limit != null && request.query.limit <= 250);
+      allow get: if isAuthenticated();
+      allow list: if isAdmin() || (isAuthenticated() && request.query.limit != null && request.query.limit <= 250);
       allow write: if isAdmin();
     }
     match /flashcards/{cardId} {
-      allow read: if true;
+      allow get: if isAuthenticated();
+      allow list: if isAdmin() || (isAuthenticated() && (request.query.limit == null || request.query.limit <= 200));
       allow write: if isAdmin();
     }
     match /formulas/{formulaId} {
-      allow read: if true;
+      allow get: if isAuthenticated();
+      allow list: if isAdmin() || (isAuthenticated() && (request.query.limit == null || request.query.limit <= 150));
       allow write: if isAdmin();
     }
     match /periodicElements/{elementId} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if isAdmin() || (request.query.limit == null || request.query.limit <= 125);
       allow write: if isAdmin();
     }
 
     // ডাউট বক্স: স্টুডেন্ট নিজের ডাউট তৈরি/পড়তে পারবে, অ্যাডমিন/মডারেটর সব সমাধান/এডিট করতে পারবে
     match /doubtBox/{doubtId} {
       allow read: if isStaff() || isRecordOwner(resource.data);
-      allow create: if isAuthenticated() && isRecordOwner(request.resource.data);
-      allow update, delete: if isStaff() || isRecordOwner(resource.data);
+      allow create: if isAuthenticated() &&
+        isRecordOwner(request.resource.data) &&
+        request.resource.data.keys().size() <= 25;
+      allow update: if isStaff() || (
+        isRecordOwner(resource.data) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'reply',
+          'answer',
+          'repliedBy',
+          'resolvedBy'
+        ])
+      );
+      allow delete: if isStaff() || isRecordOwner(resource.data);
     }
 
     // প্রশ্ন ভুল/টাইপো রিপোর্ট ইনবক্স
     match /questionReports/{reportId} {
       allow read: if isStaff() || (isAuthenticated() && resource.data.reporterUid == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.reporterUid == request.auth.uid;
+      allow create: if isAuthenticated() &&
+        request.resource.data.reporterUid == request.auth.uid &&
+        request.resource.data.keys().size() <= 20;
       allow update, delete: if isStaff();
     }
 
@@ -167,9 +285,7 @@ service cloud.firestore {
           resource.data.approvedTargetUid == request.auth.uid
         )
       );
-      allow create: if isAuthenticated() &&
-        request.resource.data.uid == request.auth.uid &&
-        request.resource.data.status == 'pending';
+      allow create: if validPaymentRequestCreate();
       allow update, delete: if isAdmin();
     }
 
@@ -177,7 +293,12 @@ service cloud.firestore {
     match /usedTrxIds/{trxId} {
       allow get: if isAuthenticated();
       allow list: if isAdmin();
-      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
+      allow create: if isAuthenticated() &&
+        !exists(/databases/$(database)/documents/usedTrxIds/$(trxId)) &&
+        trxId.size() >= 5 &&
+        trxId.size() <= 64 &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.status == 'pending';
       allow update, delete: if isAdmin();
     }
 
@@ -187,9 +308,10 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // ৫. নোটিশ ও ব্রডকাস্ট এনাউন্সমেন্ট (পাবলিক রিড, শুধুমাত্র অ্যাডমিন রাইট)
+    // ৫. নোটিশ ও ব্রডকাস্ট এনাউন্সমেন্ট (পাবলিক রিড ক্যাপড, শুধুমাত্র অ্যাডমিন রাইট)
     match /announcements/{announcementId} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if isAdmin() || (request.query.limit == null || request.query.limit <= 20);
       allow write: if isAdmin();
     }
 
@@ -200,9 +322,10 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // ৭. মেটাডাটা ও কন্টেন্ট ভার্সন (পাবলিক রিড, শুধুমাত্র অ্যাডমিন রাইট)
+    // ৭. মেটাডাটা ও কন্টেন্ট ভার্সন (পাবলিক গেট, শুধুমাত্র অ্যাডমিন রাইট)
     match /meta/{metaId} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if isAdmin();
       allow write: if isAdmin();
     }
 
@@ -221,6 +344,11 @@ service cloud.firestore {
         )
       );
       allow delete: if isAdmin() || (isAuthenticated() && resource.data.host.uid == request.auth.uid);
+    }
+
+    // ডিফল্ট ডিনাই — অজানা কোনো কালেকশনে অ্যাক্সেস নেই
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

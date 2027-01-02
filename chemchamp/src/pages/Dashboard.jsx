@@ -50,10 +50,13 @@ import PomodoroStudyModal from "../components/dashboard/PomodoroStudyModal";
 import GlobalAnnouncementBanner from "../components/common/GlobalAnnouncementBanner";
 import { soundService } from "../services/soundService";
 import { notificationService } from "../services/notificationService";
+import { useSiteSettings } from "../services/siteSettingsService";
 import { ScrollReveal } from "../components/common/MotionScroll";
 
 export default function Dashboard() {
   const { user, profile, syncUserProfile } = useAuth();
+  const siteSettings = useSiteSettings();
+  const aiTutorEnabled = siteSettings?.aiTutorEnabled === true;
   const {
     isPro,
     isPaidPro,
@@ -248,10 +251,10 @@ export default function Dashboard() {
         }, 80);
       },
       title: "AI টিউটর",
-      subtitle: "তাৎক্ষণিক সমাধান",
+      subtitle: aiTutorEnabled ? "তাৎক্ষণিক সমাধান" : "শীঘ্রই আসছে",
       icon: Bot,
-      accent: "cyan",
-      badge: "AI",
+      accent: aiTutorEnabled ? "cyan" : "amber",
+      badge: aiTutorEnabled ? "AI" : "শীঘ্রই",
     },
   ];
 

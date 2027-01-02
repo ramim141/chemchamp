@@ -143,24 +143,24 @@ export default function Leaderboard() {
       setLoading(true);
     }
 
-    // 2. Background Revalidation: Query true Top-50 sorted by XP in Firestore
+    // 2. Background Revalidation: Query public-safe Top-50 from `leaderboard` collection (zero PII exposure)
     try {
       let usersSnap;
       try {
         const topQuery = query(
-          collection(db, "users"),
-          orderBy("gamification.currentXP", "desc"),
+          collection(db, "leaderboard"),
+          orderBy("xp", "desc"),
           limit(50)
         );
         usersSnap = await getDocs(topQuery);
       } catch (orderErr) {
-        console.warn("Falling back to un-ordered users limit(50):", orderErr);
-        usersSnap = await getDocs(query(collection(db, "users"), limit(50)));
+        console.warn("Falling back to un-ordered leaderboard limit(50):", orderErr);
+        usersSnap = await getDocs(query(collection(db, "leaderboard"), limit(50)));
       }
 
       const loadedUsers = usersSnap.docs.map((docSnap) => {
         const d = docSnap.data();
-        const xp = Number(d.gamification?.currentXP ?? d.xp ?? 0);
+        const xp = Number(d.xp ?? d.gamification?.currentXP ?? 0);
         const rankInfo = getRpgRankInfo(xp);
 
         let rawCol = (d.college || "").trim();
@@ -179,12 +179,12 @@ export default function Leaderboard() {
           college: rawCol || "সাধারণ শিক্ষার্থী",
           rawCollege: rawCol,
           xp,
-          accuracy: Number(d.stats?.accuracyRate) || 85,
+          accuracy: Number(d.accuracy ?? d.stats?.accuracyRate) || 85,
           avatar: d.photoURL ? null : rankInfo.badge || "🧪",
           photoURL: d.photoURL || null,
-          streak: Number(d.streakCount || d.gamification?.streakCount || d.gamification?.currentStreak) || 1,
-          battlesWon: Number(d.stats?.battlesWon) || 0,
-          battlesPlayed: Number(d.stats?.battlesPlayed) || 0,
+          streak: Number(d.streak || d.streakCount || d.gamification?.streakCount) || 1,
+          battlesWon: Number(d.battlesWon ?? d.stats?.battlesWon) || 0,
+          battlesPlayed: Number(d.battlesPlayed ?? d.stats?.battlesPlayed) || 0,
         };
       });
 
