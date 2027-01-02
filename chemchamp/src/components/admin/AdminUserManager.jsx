@@ -38,6 +38,7 @@ import {
   serverTimestamp,
   Timestamp,
 } from "firebase/firestore";
+import { useAuth } from "../../context/AuthContext";
 import { cacheService } from "../../services/cacheService";
 import { soundService } from "../../services/soundService";
 import { logAdminAction } from "../../services/adminAuditService";
@@ -48,6 +49,8 @@ import {
 } from "../../utils/subscriptionHelpers";
 
 export default function AdminUserManager() {
+  const { user: currentAuthUser, profile: currentAdminProfile } = useAuth();
+  const isCurrentSuperAdmin = currentAdminProfile?.role === "super_admin";
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -99,15 +102,21 @@ export default function AdminUserManager() {
   };
 
   const handleUpdateUserEmail = async (userObj) => {
+    if (userObj.role === "super_admin" && !isCurrentSuperAdmin) {
+      showNotification("Super Admin-এর ইমেইল পরিবর্তন করার অনুমতি আপনার নেই!");
+      return;
+    }
     const clean = inspectorEmailInput.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return;
     try {
       await setDoc(doc(db, "users", userObj.id), { email: clean }, { merge: true });
       setUsers((prev) => prev.map((u) => (u.id === userObj.id ? { ...u, email: clean } : u)));
       setSelectedUser((prev) => (prev ? { ...prev, email: clean } : null));
+      await logAdminAction("USER_EMAIL_UPDATED", userObj.id, `${userObj.email || "none"} -> ${clean}`);
       showNotification(`ইমেইল আপডেট হয়ে "${clean}" হয়েছে!`);
     } catch (err) {
       console.warn("Email update error:", err);
+      showNotification("ইমেইল আপডেট করার অনুমতি নেই বা সার্ভার ত্রুটি হয়েছে।");
     }
   };
 
@@ -267,8 +276,20 @@ export default function AdminUserManager() {
     }
   };
 
-  // 3. Change Role (student / moderator / admin)
+  // 3. Change Role (student / moderator / admin) — Super Admin protected
   const handleChangeRole = async (userId, newRole) => {
+    const targetUser = users.find((u) => u.id === userId);
+    if (userId === currentAuthUser?.uid) {
+      showNotification("নিজের অ্যাডমিন রোল পরিবর্তন করা যাবে না!");
+      return;
+    }
+    if (
+      (targetUser?.role === "super_admin" || targetUser?.role === "admin" || newRole === "admin" || newRole === "super_admin") &&
+      !isCurrentSuperAdmin
+    ) {
+      showNotification("শুধুমাত্র Super Admin অ্যাডমিন রোল পরিবর্তন করতে পারবেন!");
+      return;
+    }
     soundService.playClick();
     setUsers((prev) =>
       prev.map((u) => (u.id === userId ? { ...u, role: newRole } : u))
@@ -280,13 +301,23 @@ export default function AdminUserManager() {
         role: newRole,
         roleUpdatedAt: serverTimestamp(),
       });
+      await logAdminAction("USER_ROLE_CHANGED", targetUser?.email || userId, `${targetUser?.role || "student"} -> ${newRole}`);
     } catch (err) {
       console.warn("Could not update role:", err);
+      fetchUsers(true);
     }
   };
 
-  // 4. Toggle Ban/Suspend
+  // 4. Toggle Ban/Suspend — Super Admin & self protected
   const handleToggleBan = async (userObj) => {
+    if (userObj.id === currentAuthUser?.uid) {
+      showNotification("নিজের অ্যাকাউন্ট ব্যান করা যাবে না!");
+      return;
+    }
+    if (userObj.role === "super_admin" && !isCurrentSuperAdmin) {
+      showNotification("Super Admin অ্যাকাউন্ট ব্যান করার অনুমতি আপনার নেই!");
+      return;
+    }
     soundService.playClick();
     const newBanned = !userObj.isBanned;
     const confirmText = newBanned

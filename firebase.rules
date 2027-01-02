@@ -11,6 +11,12 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    function isSuperAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin';
+    }
+
     function isAdmin() {
       return isAuthenticated() &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
@@ -125,7 +131,17 @@ service cloud.firestore {
           'proHistory'
         ])
       );
-      allow update: if isAdmin() || (
+      allow update: if isSuperAdmin() || (
+        isAdmin() &&
+        resource.data.role != 'super_admin' &&
+        (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']) ||
+          (
+            resource.data.role != 'admin' &&
+            request.resource.data.role in ['student', 'moderator']
+          )
+        )
+      ) || (
         isOwner(userId) &&
         !request.resource.data.diff(resource.data).affectedKeys().hasAny([
           'uid',
@@ -143,9 +159,21 @@ service cloud.firestore {
           'adminProNote',
           'proHistory'
         ]) &&
+        (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['email']) ||
+          (
+            request.auth.token.email != null &&
+            request.resource.data.email is string &&
+            request.resource.data.email.lower() == request.auth.token.email.lower()
+          )
+        ) &&
         validXpUpdate()
       );
-      allow delete: if isAdmin();
+      allow delete: if isSuperAdmin() || (
+        isAdmin() &&
+        resource.data.role != 'super_admin' &&
+        resource.data.role != 'admin'
+      );
 
       // সাবকালেকশন (mistakeBox, dailyMissions)
       match /{subcollection}/{docId} {

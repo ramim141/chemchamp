@@ -9,6 +9,7 @@ import {
   setDoc,
   updateDoc,
   writeBatch,
+  runTransaction,
   arrayUnion,
   increment,
   query,
@@ -990,6 +991,34 @@ export default function AdminSubscriptionManager() {
 
     setProcessingId(req.id);
     try {
+      // Atomic double-approval guard: verify live Firestore status is still 'pending' before granting PRO
+      const reqRef = doc(db, "paymentRequests", req.id);
+      const alreadyHandled = await runTransaction(db, async (tx) => {
+        const liveSnap = await tx.get(reqRef);
+        if (!liveSnap.exists()) return "missing";
+        const liveStatus = liveSnap.data()?.status;
+        if (liveStatus === "approved") return "approved";
+        if (liveStatus === "processing") return "processing";
+        tx.update(reqRef, { status: "processing" });
+        return null;
+      });
+      if (alreadyHandled === "approved") {
+        toast.error("এই পেমেন্ট রিকোয়েস্টটি ইতিমধ্যেই Approve করা হয়ে গেছে!");
+        loadPaymentRequests(true);
+        setProcessingId("");
+        return;
+      }
+      if (alreadyHandled === "processing") {
+        toast.error("এই রিকোয়েস্টটি অন্য ট্যাব থেকে প্রসেস হচ্ছে, একটু অপেক্ষা করুন।");
+        setProcessingId("");
+        return;
+      }
+      if (alreadyHandled === "missing") {
+        toast.error("পেমেন্ট রিকোয়েস্টটি ডেটাবেজে পাওয়া যায়নি।");
+        setProcessingId("");
+        return;
+      }
+
       let resolvedUser = null;
 
       // 1. Check pre-resolved targetUid if present and verify email matches (or missing email on self-purchase)
@@ -1033,6 +1062,7 @@ export default function AdminSubscriptionManager() {
 
       // NEVER fall back to a different email/account!
       if (!resolvedUser) {
+        await updateDoc(reqRef, { status: "pending" }).catch(() => {});
         toast.error(
           `"${targetEmail}" ইমেইলে কোনো রেজিস্টার্ড ChemChamp অ্যাকাউন্ট পাওয়া যায়নি। শিক্ষার্থীকে প্রথমে এই ইমেইল দিয়ে লগইন/সাইনআপ করতে বলুন, তারপর Approve করুন।`
         );
@@ -1229,6 +1259,7 @@ export default function AdminSubscriptionManager() {
         }`
       );
     } catch (err) {
+      await updateDoc(doc(db, "paymentRequests", req.id), { status: "pending" }).catch(() => {});
       toast.error("অ্যাপ্রুভ করতে সমস্যা: " + err.message);
     } finally {
       setProcessingId("");

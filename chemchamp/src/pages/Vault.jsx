@@ -96,7 +96,7 @@ export default function Vault() {
       const remoteElems = await cacheService.getOrFetch(
         "vault_periodic_elements",
         async () => {
-          const elemSnap = await getDocs(collection(db, "periodicElements"));
+          const elemSnap = await getDocs(query(collection(db, "periodicElements"), limit(125)));
           const list = elemSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
           list.sort((a, b) => (Number(a.z) || 0) - (Number(b.z) || 0));
           return list;

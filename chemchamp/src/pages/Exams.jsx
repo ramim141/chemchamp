@@ -233,7 +233,7 @@ export default function Exams() {
     // 3. Chapters from Firestore (Cache-First Instant Display)
     try {
       const cList = await cacheService.getOrFetch("chemchamp_all_chapters", async () => {
-        const cSnap = await getDocs(collection(db, "chapters"));
+        const cSnap = await getDocs(query(collection(db, "chapters"), limit(60)));
         const list = cSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
         list.sort((a, b) => (Number(a.sequenceOrder) || 0) - (Number(b.sequenceOrder) || 0));
         return list;

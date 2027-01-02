@@ -69,8 +69,8 @@ export default function QuestionBank() {
         CACHE_KEY_QB_DATA,
         async () => {
           const [chSnap, tSnap, qSnap] = await Promise.all([
-            getDocs(collection(db, "chapters")),
-            getDocs(collection(db, "topics")),
+            getDocs(query(collection(db, "chapters"), limit(60))),
+            getDocs(query(collection(db, "topics"), limit(150))),
             getDocs(query(collection(db, "questions"), limit(250))),
           ]);
 
