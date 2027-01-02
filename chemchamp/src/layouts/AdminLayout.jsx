@@ -1,8 +1,29 @@
-import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
+import React, { useState, useEffect, useMemo, useRef, Suspense, lazy } from "react";
 import { createPortal } from "react-dom";
 import { NavLink, Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import Seo from "../components/common/Seo";
 import { AdminPageSkeleton } from "../components/common/SkeletonLoader";
+
+// Keep-Alive Primary Admin Modules (0ms instant switching — eliminates repetitive page reloads)
+const AdminOverview = lazy(() => import("../components/admin/AdminOverview"));
+const JsonBatchUploader = lazy(() => import("../components/admin/JsonBatchUploader"));
+const CurriculumManager = lazy(() => import("../components/admin/CurriculumManager"));
+const AdminMockExamManager = lazy(() => import("../components/admin/AdminMockExamManager"));
+const AdminDoubtDesk = lazy(() => import("../components/admin/AdminDoubtDesk"));
+const AdminSubscriptionManager = lazy(() => import("../components/admin/AdminSubscriptionManager"));
+const AdminUserManager = lazy(() => import("../components/admin/AdminUserManager"));
+const AdminSettingsManager = lazy(() => import("../components/admin/AdminSettingsManager"));
+
+const KEEP_ALIVE_ADMIN_TABS = [
+  { path: "/admin/overview", Component: AdminOverview },
+  { path: "/admin/questions", Component: JsonBatchUploader },
+  { path: "/admin/curriculum", Component: CurriculumManager },
+  { path: "/admin/mock-exams", Component: AdminMockExamManager },
+  { path: "/admin/doubts", Component: AdminDoubtDesk },
+  { path: "/admin/subscriptions", Component: AdminSubscriptionManager },
+  { path: "/admin/users", Component: AdminUserManager },
+  { path: "/admin/settings", Component: AdminSettingsManager },
+];
 import {
   LayoutDashboard,
   FileQuestion,
@@ -176,6 +197,36 @@ export default function AdminLayout() {
   const [liveBadges, setLiveBadges] = useState({ payments: 0, doubts: 0, reports: 0 });
   const navigate = useNavigate();
   const location = useLocation();
+  const [visitedAdminTabs, setVisitedAdminTabs] = useState(() => new Set([location.pathname]));
+
+  useEffect(() => {
+    setVisitedAdminTabs((prev) => {
+      if (prev.has(location.pathname)) return prev;
+      const next = new Set(prev);
+      next.add(location.pathname);
+      return next;
+    });
+  }, [location.pathname]);
+
+  // Idle background prefetch of primary admin chunks for instant 0ms tab switches
+  useEffect(() => {
+    const prefetchAdmin = () => {
+      import("../components/admin/AdminOverview");
+      import("../components/admin/JsonBatchUploader");
+      import("../components/admin/CurriculumManager");
+      import("../components/admin/AdminMockExamManager");
+      import("../components/admin/AdminDoubtDesk");
+      import("../components/admin/AdminSubscriptionManager");
+      import("../components/admin/AdminUserManager");
+      import("../components/admin/AdminSettingsManager");
+    };
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(prefetchAdmin, { timeout: 1500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(prefetchAdmin, 800);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Redirect moderator away from admin-only routes
   useEffect(() => {
@@ -684,13 +735,30 @@ export default function AdminLayout() {
           </div>
         </header>
 
-        {/* সাব-রাউটের কনটেন্ট রেন্ডারিং (স্মুথ ট্রানজিশনসহ) */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-7 pb-24 md:pb-8 max-w-6xl w-full mx-auto">
-          <div key={location.pathname} className="animate-tab-switch">
-            <Suspense fallback={<AdminPageSkeleton />}>
-              <Outlet />
-            </Suspense>
-          </div>
+        {/* সাব-রাউটের কনটেন্ট রেন্ডারিং (Keep-Alive Zero-Reload Switching) */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 md:pb-10 max-w-7xl w-full mx-auto">
+          {KEEP_ALIVE_ADMIN_TABS.map(({ path, Component }) => {
+            if (!visitedAdminTabs.has(path)) return null;
+            const isActive = location.pathname === path;
+            return (
+              <div
+                key={path}
+                className={isActive ? "animate-tab-switch" : ""}
+                style={{ display: isActive ? "block" : "none" }}
+              >
+                <Suspense fallback={<AdminPageSkeleton />}>
+                  <Component />
+                </Suspense>
+              </div>
+            );
+          })}
+          {!KEEP_ALIVE_ADMIN_TABS.some((t) => t.path === location.pathname) && (
+            <div key={location.pathname} className="animate-tab-switch">
+              <Suspense fallback={<AdminPageSkeleton />}>
+                <Outlet />
+              </Suspense>
+            </div>
+          )}
         </main>
       </div>
 

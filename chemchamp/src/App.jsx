@@ -213,25 +213,25 @@ export default function App() {
             <Route element={<AdminRoute />}>
               <Route path="/admin" element={<AdminLayout />}>
                 <Route index element={<Navigate to="/admin/overview" replace />} />
-                <Route path="overview" element={<AdminOverview />} />
-                <Route path="questions" element={<JsonBatchUploader />} />
-                <Route path="curriculum" element={<CurriculumManager />} />
-                <Route path="mock-exams" element={<AdminMockExamManager />} />
+                <Route path="overview" element={<></>} />
+                <Route path="questions" element={<></>} />
+                <Route path="curriculum" element={<></>} />
+                <Route path="mock-exams" element={<></>} />
                 <Route path="vault" element={<AdminVaultStudio />} />
                 <Route path="admission-edge" element={<AdminAdmissionEdgeManager />} />
                 <Route path="landing-manager" element={<AdminLandingManager />} />
-                <Route path="users" element={<AdminUserManager />} />
+                <Route path="users" element={<></>} />
                 <Route path="announcements" element={<AdminAnnouncementManager />} />
                 <Route path="results" element={<AdminExamResultsManager />} />
-                <Route path="doubts" element={<AdminDoubtDesk />} />
+                <Route path="doubts" element={<></>} />
                 <Route path="content-health" element={<AdminContentHealth />} />
                 <Route path="reports" element={<AdminQuestionReports />} />
                 <Route path="coupons" element={<Navigate to="/admin/subscriptions?tab=coupons" replace />} />
-                <Route path="subscriptions" element={<AdminSubscriptionManager />} />
+                <Route path="subscriptions" element={<></>} />
                 <Route path="analytics" element={<AdminAnalyticsHub />} />
                 <Route path="backup-audit" element={<AdminBackupAudit />} />
                 <Route path="media" element={<ImgBBUploader />} />
-                <Route path="settings" element={<AdminSettingsManager />} />
+                <Route path="settings" element={<></>} />
               </Route>
             </Route>
 

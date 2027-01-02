@@ -46,8 +46,48 @@ export default function JsonBatchUploader() {
   }, [activeTab]);
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-200">
-      {/* ১. কমপ্যাক্ট ও তাৎক্ষণিক অধ্যায়-টপিক সিলেক্টর */}
+    <div className="space-y-5 animate-in fade-in duration-200">
+      {/* ১. ক্লিন ফ্রেমলেস হেডার + মোড ট্যাব (একই সারিতে) */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-slate-800/80">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+            প্রশ্ন ব্যাংক ম্যানেজার
+          </h1>
+          <p className="text-xs text-slate-400 mt-0.5">
+            প্রথমে পত্র, অধ্যায় ও টপিক সিলেক্ট করুন — তারপর প্রশ্ন দেখুন বা JSON বাল্ক আপলোড করুন
+          </p>
+        </div>
+
+        <div className="inline-flex items-center gap-1 p-1 bg-slate-900 border border-slate-800 rounded-xl self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setActiveTab("bank")}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              activeTab === "bank"
+                ? "bg-emerald-500 text-slate-950"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            <ListFilter className="w-3.5 h-3.5" />
+            <span>প্রশ্ন তালিকা</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("batch")}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              activeTab === "batch"
+                ? "bg-emerald-500 text-slate-950"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            <FileJson className="w-3.5 h-3.5" />
+            <span>JSON আপলোড</span>
+          </button>
+        </div>
+      </div>
+
+      {/* ২. কমপ্যাক্ট অধ্যায়-টপিক ফিল্টার বার */}
       <ChapterTopicSelector
         selectedPaper={selectedPaper}
         onChangePaper={setSelectedPaper}
@@ -60,37 +100,6 @@ export default function JsonBatchUploader() {
         onReadyChange={setTreeReady}
         onSubtopicsChange={setSubtopics}
       />
-
-      {/* ২. ক্লিন সেগমেন্টেড মোড সুইচ */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1 p-1 bg-slate-900/70 rounded-xl">
-          <button
-            type="button"
-            onClick={() => setActiveTab("bank")}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold ${
-              activeTab === "bank"
-                ? "bg-emerald-500 text-slate-950"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            <ListFilter className="w-3.5 h-3.5" />
-            <span>প্রশ্ন ব্যাংক</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("batch")}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold ${
-              activeTab === "batch"
-                ? "bg-emerald-500 text-slate-950"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            <FileJson className="w-3.5 h-3.5" />
-            <span>JSON বাল্ক আপলোড</span>
-          </button>
-        </div>
-      </div>
 
       {/* ৩. সক্রিয় মোডের কনটেন্ট */}
       {activeTab === "batch" ? (

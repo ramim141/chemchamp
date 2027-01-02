@@ -233,23 +233,19 @@ export default function AdminOverview() {
   ];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      {/* টপ হেডার বার: স্বাগত বার্তা ও রিফ্রেশ বাটন */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-lg">
+    <div className="space-y-6 animate-in fade-in duration-200">
+      {/* ১. ক্লিন ফ্রেমলেস হেডার */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-4 border-b border-slate-800/80">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <ShieldCheck className="w-4 h-4" />
-            </span>
-            <span className="text-[10px] uppercase font-mono font-bold tracking-wider text-emerald-400">
-              Live Control Center
-            </span>
-          </div>
-          <h2 className="text-base sm:text-lg font-black text-white mt-1">
-            সুপার অ্যাডমিন রিয়েল-টাইম ওভারভিউ
-          </h2>
+          <p className="text-[11px] font-mono uppercase tracking-wider text-emerald-400 font-bold flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>ChemChamp Control Center</span>
+          </p>
+          <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight mt-0.5">
+            অ্যাডমিন ওভারভিউ
+          </h1>
           <p className="text-xs text-slate-400 mt-0.5">
-            ChemChamp অ্যাপের শিক্ষার্থী কার্যক্রম, কনটেন্ট সংখ্যা ও ডাউট সমাধান পর্যবেক্ষণ করুন
+            শিক্ষার্থী সংখ্যা, প্রশ্ন ব্যাংক, অমীমাংসিত ডাউট এবং লাইভ ফিচার এক নজরে নিয়ন্ত্রণ করুন
           </p>
         </div>
 
@@ -257,372 +253,225 @@ export default function AdminOverview() {
           type="button"
           onClick={() => fetchMetrics(true)}
           disabled={refreshing}
-          className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs font-bold rounded-xl border border-slate-700 transition-all self-start sm:self-auto disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-bold rounded-xl border border-slate-800 transition-colors self-start sm:self-auto disabled:opacity-50 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin text-emerald-400" : ""}`} />
-          <span>{refreshing ? "সিঙ্ক হচ্ছে..." : "রিফ্রেশ করুন"}</span>
+          <span>{refreshing ? "সিঙ্ক হচ্ছে..." : "রিফ্রেশ"}</span>
         </button>
       </div>
 
-      {/* ১. প্রধান মেট্রিক্স ৪টি কার্ড (Clean Minimal Flat Grid) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      {/* ২. ইউনিফাইড ৪-কলাম KPI বার (কোনো হিজিবিজি বক্স-এর ভেতর বক্স নেই) */}
+      <div className="rounded-2xl bg-slate-900/70 border border-slate-800/80 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-slate-800/80 overflow-hidden">
         {metricCards.map((card, idx) => {
           const Icon = card.icon;
           return (
-            <div
+            <button
               key={idx}
-              onClick={card.action ? card.action : undefined}
-              className={`p-4 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col justify-between transition-all ${
-                card.action ? "cursor-pointer hover:border-emerald-500/35 hover:-translate-y-0.5" : ""
-              }`}
+              type="button"
+              onClick={card.action}
+              className="p-4 sm:p-5 text-left hover:bg-slate-800/40 transition-colors flex flex-col justify-between gap-3 group cursor-pointer"
             >
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-400">{card.title}</span>
-                <div className={`p-2 rounded-xl bg-white/[0.04] ${card.text}`}>
-                  <Icon className="w-4 h-4" />
-                </div>
+                <Icon className={`w-4 h-4 ${card.text}`} />
               </div>
 
               <div>
                 <div className="flex items-baseline gap-2">
                   <span className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
-                    {loading ? "..." : card.value}
+                    {loading ? "—" : card.value}
                   </span>
                   {card.badge && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400">
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-400">
                       {card.badge}
                     </span>
                   )}
                 </div>
                 <div className="flex items-center justify-between mt-1">
-                  <p className="text-[11px] text-slate-500 font-medium">{card.subtitle}</p>
-                  {card.action && (
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
-                  )}
+                  <span className="text-[11px] text-slate-500">{card.subtitle}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-600 group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all" />
                 </div>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
 
-      {/* ১.৫ এক ক্লিকে দৈনিক কাজ শুরু করুন */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between px-0.5">
-          <span className="text-xs font-bold text-slate-400">এক ক্লিকে কাজ শুরু করুন</span>
-          <span className="text-[11px] text-slate-500 hidden sm:inline">কুইক জাম্প: Ctrl+K</span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          {[
-            { to: "/admin/questions", label: "প্রশ্ন আপলোড", sub: "MCQ / CQ / SQ", icon: FileQuestion },
-            { to: "/admin/curriculum", label: "সিলেবাস ও নোট", sub: "অধ্যায় ও টপিক", icon: BookOpen },
-            { to: "/admin/mock-exams", label: "মক টেস্ট", sub: "মডেল পরীক্ষা", icon: GraduationCap },
-            { to: "/admin/doubts", label: "ডাউট ডেস্ক", sub: `${metrics.pendingDoubts}টি পেন্ডিং`, icon: HelpCircle },
-            { to: "/admin/media", label: "ইমেজ হাব", sub: "Ctrl+V আপলোড", icon: ImageIcon },
-            { to: "/admin/announcements", label: "নোটিশ দিন", sub: "লাইভ ব্রডকাস্ট", icon: Megaphone },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.to}
-                type="button"
-                onClick={() => navigate(item.to)}
-                className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/35 text-left flex flex-col gap-2.5 group"
-              >
-                <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-                  <Icon className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-white group-hover:text-emerald-400 transition-colors block">
-                    {item.label}
-                  </span>
-                  <span className="text-[11px] text-slate-500 block">{item.sub}</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+      {/* ৩. কুইক অ্যাকশন — মাত্র ৪টি প্রধান কাজ (পরিষ্কার অ্যালাইনড গ্রিড) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          { to: "/admin/questions", label: "প্রশ্ন ব্যাংক", sub: "MCQ / CQ ও JSON আপলোড", icon: FileQuestion, color: "text-emerald-400 bg-emerald-500/10" },
+          { to: "/admin/mock-exams", label: "মক ও মডেল টেস্ট", sub: "টেস্ট তৈরি ও প্রকাশ", icon: GraduationCap, color: "text-cyan-400 bg-cyan-500/10" },
+          { to: "/admin/doubts", label: "ডাউট সলভ ডেস্ক", sub: `${metrics.pendingDoubts}টি অমীমাংসিত`, icon: HelpCircle, color: "text-rose-400 bg-rose-500/10" },
+          { to: "/admin/subscriptions", label: "সাবস্ক্রিপশন হাব", sub: "পেমেন্ট অ্যাপ্রুভাল ও PRO", icon: Sparkles, color: "text-amber-400 bg-amber-500/10" },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.to}
+              type="button"
+              onClick={() => navigate(item.to)}
+              className="p-3.5 rounded-xl bg-slate-900/60 hover:bg-slate-900 border border-slate-800/80 hover:border-slate-700 text-left flex items-center gap-3 group transition-all cursor-pointer"
+            >
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${item.color}`}>
+                <Icon className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <span className="text-xs font-bold text-white group-hover:text-emerald-300 transition-colors block truncate">
+                  {item.label}
+                </span>
+                <span className="text-[11px] text-slate-500 block truncate">{item.sub}</span>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
-      {/* ২. সেকেন্ডারি গ্রিড: সাম্প্রতিক শিক্ষার্থী ও কুইক অ্যাকশন হাব */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        {/* বাঁ দিকের কলাম: সাম্প্রতিক শিক্ষার্থী তালিকা (7 Cols) */}
-        <div className="lg:col-span-7 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4 border-b border-slate-800/80 pb-3">
-              <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-emerald-400" />
-                <h3 className="text-sm font-bold text-white">সাম্প্রতিক নিবন্ধিত শিক্ষার্থী</h3>
-              </div>
-              <span className="text-[10px] font-mono text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
-                শীর্ষ ৫ জন
-              </span>
+      {/* ৪. মূল ২-কলাম সেকশন: সাম্প্রতিক শিক্ষার্থী (বাম ৮) ও লাইভ কন্ট্রোল (ডান ৪) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-8 rounded-2xl bg-slate-900/65 border border-slate-800/80 overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Users className="w-4 h-4 text-emerald-400" />
+              <h2 className="text-sm font-bold text-white">সাম্প্রতিক নিবন্ধিত শিক্ষার্থী</h2>
             </div>
+            <button
+              type="button"
+              onClick={() => navigate("/admin/users")}
+              className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 cursor-pointer"
+            >
+              সব দেখুন →
+            </button>
+          </div>
 
-            {loading ? (
+          {loading ? (
+            <div className="p-5">
               <SkeletonList count={4} />
-            ) : recentStudents.length === 0 ? (
-              <div className="py-8 text-center bg-slate-950/40 rounded-xl border border-slate-800/60 p-4">
-                <Users className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                <p className="text-xs text-slate-400 font-semibold">এখনো কোনো শিক্ষার্থী নিবন্ধন করেনি</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">নতুন শিক্ষার্থীরা লগইন করলে এখানে তালিকা দৃশ্যমান হবে।</p>
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                {recentStudents.map((student) => (
-                  <div
-                    key={student.id}
-                    className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between hover:border-slate-700 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      {student.photoURL ? (
-                        <img
-                          src={student.photoURL}
-                          alt={student.name}
-                          className="w-8 h-8 rounded-lg object-cover border border-emerald-500/30"
-                        />
-                      ) : (
-                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center">
-                          🧪
-                        </div>
-                      )}
-                      <div>
-                        <h4 className="text-xs font-bold text-white leading-tight">
-                          {student.name || "শিক্ষার্থী"}
-                        </h4>
-                        <span className="text-[10px] text-slate-400 font-mono truncate max-w-[160px] sm:max-w-xs block">
-                          {student.email}
-                        </span>
+            </div>
+          ) : recentStudents.length === 0 ? (
+            <div className="py-10 text-center px-4">
+              <Users className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+              <p className="text-xs text-slate-400 font-semibold">এখনো কোনো শিক্ষার্থী নিবন্ধন করেনি</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-800/70">
+              {recentStudents.map((student) => (
+                <div
+                  key={student.id}
+                  className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-800/30 transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    {student.photoURL ? (
+                      <img
+                        src={student.photoURL}
+                        alt={student.name}
+                        className="w-8 h-8 rounded-full object-cover border border-slate-700 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-emerald-500/10 text-emerald-400 font-bold text-xs flex items-center justify-center shrink-0">
+                        {(student.name || "S").charAt(0).toUpperCase()}
                       </div>
-                    </div>
-
-                    <div className="text-right flex items-center gap-2">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-teal-300">
-                        {student.preferences?.target?.replace("_", " ") || "HSC 26"}
-                      </span>
-                      <div className="hidden sm:flex items-center gap-1 text-[11px] font-mono text-amber-400">
-                        <Flame className="w-3 h-3 fill-amber-400" />
-                        <span>{student.streakCount || 1}d</span>
-                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-white truncate">
+                        {student.name || "শিক্ষার্থী"}
+                      </p>
+                      <p className="text-[11px] text-slate-400 font-mono truncate">
+                        {student.email || student.phone || "—"}
+                      </p>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400">
-            <span>আজকের সক্রিয় শিক্ষার্থী: <strong className="text-emerald-400 font-mono">{metrics.todayActive} জন</strong></span>
-            <span className="text-slate-500">Firebase Firestore Live</span>
-          </div>
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-300">
+                      {student.preferences?.target?.replace("_", " ") || "HSC 26"}
+                    </span>
+                    <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-mono text-amber-400">
+                      <Flame className="w-3 h-3 fill-amber-400" />
+                      {student.streakCount || 1}d
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* ডান দিকের কলাম: প্ল্যাটফর্ম ইনসাইটস ও শর্টকাট হাব (5 Cols) */}
-        <div className="lg:col-span-5 space-y-4">
-          
-          {/* ইনসাইট কার্ড */}
-          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-3.5">
-            <div className="flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-teal-400" />
-              <h3 className="text-sm font-bold text-white">সিস্টেম হেলথ ও পারফরম্যান্স</h3>
+        {/* ডান কলাম: সিস্টেম স্ট্যাটাস ও লাইভ ফিচার টগল */}
+        <div className="lg:col-span-4 space-y-4">
+          <div className="rounded-2xl bg-slate-900/65 border border-slate-800/80 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                <Sliders className="w-3.5 h-3.5 text-amber-400" />
+                <span>লাইভ ফিচার টগল</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => navigate("/admin/settings")}
+                className="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer"
+              >
+                সব সেটিংস →
+              </button>
             </div>
 
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 text-xs">
-                <span className="text-slate-400">ডাটাবেজ কানেকশন</span>
-                <span className="text-emerald-400 font-bold flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                  ক্লাউড ফায়ারস্টোর সচল
+            {toggleSuccessMsg && (
+              <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[11px] font-semibold flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span>{toggleSuccessMsg}</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-3 py-2 border-t border-slate-800/70">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Headphones className="w-4 h-4 text-teal-400 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-white truncate">অডিও রিক্যাপ</p>
+                  <p className="text-[10.5px] text-slate-400">
+                    {featureFlags.audioRecapEnabled ? "শিক্ষার্থীদের জন্য চালু" : "শীঘ্রই আসছে মোড"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={updatingFlag}
+                onClick={() =>
+                  handleToggleFeature("audioRecapEnabled", !featureFlags.audioRecapEnabled)
+                }
+                className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors shrink-0 cursor-pointer ${
+                  featureFlags.audioRecapEnabled ? "bg-emerald-500" : "bg-slate-700"
+                }`}
+              >
+                <span
+                  className={`bg-white w-4 h-4 rounded-full shadow transition-transform ${
+                    featureFlags.audioRecapEnabled ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="pt-2 border-t border-slate-800/70 space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400">ডাটাবেজ</span>
+                <span className="text-emerald-400 font-semibold flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                  Firestore Live
                 </span>
               </div>
-
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 text-xs">
-                <span className="text-slate-400">ডাউট সমাধান রেট</span>
-                <span className="text-teal-300 font-mono font-bold">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400">ডাউট সমাধান হার</span>
+                <span className="text-white font-mono font-bold">
                   {metrics.pendingDoubts + metrics.resolvedDoubts > 0
                     ? `${Math.round(
                         (metrics.resolvedDoubts /
                           (metrics.pendingDoubts + metrics.resolvedDoubts)) *
                           100
                       )}%`
-                    : "১০০% সমাধানকৃত"}
+                    : "১০০%"}
                 </span>
               </div>
             </div>
           </div>
-
-          {/* ৩. অ্যাপ ফিচার কন্ট্রোল ও ফ্ল্যাগস (Admin Toggle) */}
-          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-3.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-amber-400" />
-                <h3 className="text-sm font-bold text-white">অ্যাপ ফিচার কন্ট্রোল (Feature Flags)</h3>
-              </div>
-              <span className="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                Live Toggle
-              </span>
-            </div>
-
-            {toggleSuccessMsg && (
-              <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold flex items-center gap-2 animate-in fade-in">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>{toggleSuccessMsg}</span>
-              </div>
-            )}
-
-            <div className="space-y-3">
-              {/* অডিও রিক্যাপ ফিচার টগল */}
-              <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800/80 flex items-center justify-between gap-3">
-                <div className="flex items-start gap-3 min-w-0">
-                  <div
-                    className={`p-2 rounded-xl border mt-0.5 shrink-0 transition-all ${
-                      featureFlags.audioRecapEnabled
-                        ? "bg-teal-500/15 text-teal-300 border-teal-500/30"
-                        : "bg-slate-900 text-slate-500 border-slate-800"
-                    }`}
-                  >
-                    <Headphones className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="text-xs font-bold text-white leading-tight">
-                        বাস জার্নি অডিও রিক্যাপ
-                      </h4>
-                      <span
-                        className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full border ${
-                          featureFlags.audioRecapEnabled
-                            ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-                            : "bg-amber-500/15 text-amber-400 border-amber-500/30"
-                        }`}
-                      >
-                        {featureFlags.audioRecapEnabled ? "সক্রিয় (Active)" : "Coming Soon (নিষ্ক্রিয়)"}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-400 mt-1 leading-snug">
-                      স্টাডি হাবে শিক্ষার্থীদের অডিও রিক্যাপ বোতামটি চালু বা "কামিং সুন" মোডে রাখুন।
-                    </p>
-                  </div>
-                </div>
-
-                {/* Switch Toggle */}
-                <button
-                  type="button"
-                  disabled={updatingFlag}
-                  onClick={() =>
-                    handleToggleFeature("audioRecapEnabled", !featureFlags.audioRecapEnabled)
-                  }
-                  className={`w-12 h-6 flex items-center rounded-full p-1 transition-colors duration-200 ease-in-out shrink-0 ${
-                    featureFlags.audioRecapEnabled ? "bg-emerald-500" : "bg-slate-800"
-                  } disabled:opacity-50 cursor-pointer`}
-                  title={
-                    featureFlags.audioRecapEnabled
-                      ? "ক্লিক করে কামিং সুন করুন"
-                      : "ক্লিক করে সক্রিয় করুন"
-                  }
-                >
-                  <div
-                    className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${
-                      featureFlags.audioRecapEnabled ? "translate-x-6" : "translate-x-0"
-                    }`}
-                  />
-                </button>
-              </div>
-            </div>
-          </div>
-          <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-slate-800 shadow-xl space-y-3">
-            <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
-              কুইক অ্যাকশন শর্টকাট
-            </span>
-
-            <button
-              type="button"
-              onClick={() => navigate("/admin/questions")}
-              className="w-full p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-teal-500/40 text-left transition-all flex items-center justify-between group active:scale-98"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20">
-                  <FileQuestion className="w-4 h-4" />
-                </div>
-                <div>
-                  <h5 className="text-xs font-bold text-white group-hover:text-teal-300 transition-colors">
-                    JSON বাল্ক প্রশ্ন আপলোড করুন
-                  </h5>
-                  <span className="text-[10px] text-slate-400">প্রশ্ন ব্যাংক ও ম্যানেজমেন্ট</span>
-                </div>
-              </div>
-              <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:translate-x-1 transition-transform" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate("/admin/doubts")}
-              className="w-full p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-rose-500/40 text-left transition-all flex items-center justify-between group active:scale-98"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                  <HelpCircle className="w-4 h-4" />
-                </div>
-                <div>
-                  <h5 className="text-xs font-bold text-white group-hover:text-rose-300 transition-colors">
-                    শিক্ষার্থীদের ডাউট সমাধান করুন
-                  </h5>
-                  <span className="text-[10px] text-slate-400">
-                    {metrics.pendingDoubts}টি অমীমাংসিত প্রশ্ন
-                  </span>
-                </div>
-              </div>
-              <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:translate-x-1 transition-transform" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate("/admin/media")}
-              className="w-full p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-emerald-500/40 text-left transition-all flex items-center justify-between group active:scale-98"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  <ImageIcon className="w-4 h-4" />
-                </div>
-                <div>
-                  <h5 className="text-xs font-bold text-white group-hover:text-emerald-300 transition-colors">
-                    ImgBB চিত্র ও উদ্দীপক আপলোড
-                  </h5>
-                  <span className="text-[10px] text-slate-400">Ctrl+V পেস্ট ও ডিরেক্ট URL কপি</span>
-                </div>
-              </div>
-              <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:translate-x-1 transition-transform" />
-            </button>
-
-            <div className="grid grid-cols-3 gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => navigate("/admin/curriculum")}
-                className="p-2 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-amber-500/40 text-center transition-all active:scale-95 cursor-pointer"
-              >
-                <BookOpen className="w-4 h-4 text-amber-400 mx-auto mb-1" />
-                <span className="text-[10.5px] font-bold text-slate-200 block">সিলেবাস</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/admin/mock-exams")}
-                className="p-2 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-sky-500/40 text-center transition-all active:scale-95 cursor-pointer"
-              >
-                <GraduationCap className="w-4 h-4 text-sky-400 mx-auto mb-1" />
-                <span className="text-[10.5px] font-bold text-slate-200 block">মক টেস্ট</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/admin/announcements")}
-                className="p-2 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-purple-500/40 text-center transition-all active:scale-95 cursor-pointer"
-              >
-                <Megaphone className="w-4 h-4 text-purple-400 mx-auto mb-1" />
-                <span className="text-[10.5px] font-bold text-slate-200 block">নোটিশ</span>
-              </button>
-            </div>
-          </div>
         </div>
-
       </div>
     </div>
   );

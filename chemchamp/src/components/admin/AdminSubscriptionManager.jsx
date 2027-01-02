@@ -1372,21 +1372,20 @@ export default function AdminSubscriptionManager() {
   }, [users, userFilter, userSearch]);
 
   return (
-    <div className="space-y-6 pb-10">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <div className="flex items-start gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
-            <Crown className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-lg sm:text-xl font-black text-white">
-              সাবস্ক্রিপশন, ফ্রি লিমিট ও PRO ইউজার হাব
-            </h1>
-            <p className="text-xs text-slate-400 mt-0.5">
-              ফ্রি টিয়ার লিমিট নিয়ন্ত্রণ, PRO ইউজার ম্যানেজমেন্ট, প্ল্যান প্রাইসিং এবং বিকাশ/নগদ পেমেন্ট অ্যাপ্রুভাল।
-            </p>
-          </div>
+    <div className="space-y-6 pb-10 animate-in fade-in duration-200">
+      {/* ক্লিন ফ্রেমলেস হেডার */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-slate-800/80">
+        <div>
+          <p className="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-bold flex items-center gap-1.5">
+            <Crown className="w-3.5 h-3.5" />
+            <span>Revenue & Access Control</span>
+          </p>
+          <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight mt-0.5">
+            সাবস্ক্রিপশন ও PRO হাব
+          </h1>
+          <p className="text-xs text-slate-400 mt-0.5">
+            ফ্রি টিয়ার লিমিট, PRO ইউজার, প্ল্যান প্রাইসিং এবং বিকাশ/নগদ পেমেন্ট অ্যাপ্রুভাল এক জায়গায়
+          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -1397,11 +1396,11 @@ export default function AdminSubscriptionManager() {
               loadPaymentRequests(true);
               if (activeTab === "pro_users" || usersLoaded) loadUsers(true);
             }}
-            className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${
-                loadingConfig || loadingUsers || loadingRequests ? "animate-spin" : ""
+                loadingConfig || loadingUsers || loadingRequests ? "animate-spin text-emerald-400" : ""
               }`}
             />
             রিফ্রেশ
@@ -1410,10 +1409,10 @@ export default function AdminSubscriptionManager() {
             type="button"
             onClick={handleSaveConfig}
             disabled={saving}
-            className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white preserve-white text-xs font-black flex items-center gap-1.5 shadow-sm transition disabled:opacity-60 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center gap-1.5 transition disabled:opacity-60 cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
-            {saving ? "সেভ হচ্ছে..." : "পরিবর্তন সেভ করুন"}
+            {saving ? "সেভ হচ্ছে..." : "সেভ করুন"}
           </button>
         </div>
       </div>
@@ -1421,122 +1420,126 @@ export default function AdminSubscriptionManager() {
       {/* Dummy Payment Number Launch Warning */}
       {(String(config?.paymentMethods?.bkashNumber || "").includes("01700-000000") ||
         String(config?.paymentMethods?.nagadNumber || "").includes("01700-000000")) && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/40 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-200">
-          <div className="flex items-center gap-2.5">
-            <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
+        <div className="px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/35 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-200">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
             <span>
-              <strong>সতর্কতা:</strong> bKash/Nagad নম্বরে এখনো ডামি নম্বর (<code className="font-mono">01700-000000</code>) সেট করা আছে! লঞ্চের আগে <strong>প্ল্যান ও পেমেন্ট</strong> ট্যাব থেকে তোমার আসল নম্বর সেভ করো।
+              <strong>সতর্কতা:</strong> bKash/Nagad নম্বরে এখনো ডামি নম্বর (<code className="font-mono">01700-000000</code>) সেট করা আছে!
             </span>
           </div>
           <button
             type="button"
-            onClick={() => setActiveTab("plans")}
-            className="px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-black text-[11px] cursor-pointer"
+            onClick={() => handleTabSelect("plans")}
+            className="px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold text-[11px] cursor-pointer"
           >
-            এখনই নম্বর আপডেট করুন
+            নম্বর আপডেট করুন
           </button>
         </div>
       )}
 
-      {/* Live Subscription KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-bold">
+      {/* ইউনিফাইড ৫-কলাম KPI বার (বক্স বক্স ভাব দূর করে ১টি ক্লিন স্ট্রিপ) */}
+      <div className="rounded-2xl bg-slate-900/70 border border-slate-800/80 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y lg:divide-y-0 sm:divide-x divide-slate-800/80 overflow-hidden">
+        <div className="p-4 space-y-1">
+          <div className="flex items-center justify-between text-[11px] text-slate-400 font-semibold">
             <span>Active PRO</span>
-            <Crown className="w-4 h-4 text-amber-400" />
+            <Crown className="w-3.5 h-3.5 text-amber-400" />
           </div>
           <p className="text-2xl font-black text-white font-mono">{stats.activePro}</p>
-          <p className="text-[11px] text-emerald-400 font-semibold">সক্রিয় সাবস্ক্রাইবার</p>
+          <p className="text-[11px] text-emerald-400">সক্রিয় সাবস্ক্রাইবার</p>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-bold">
+        <div className="p-4 space-y-1">
+          <div className="flex items-center justify-between text-[11px] text-slate-400 font-semibold">
             <span>শীঘ্রই শেষ (≤৭দি)</span>
-            <CalendarClock className="w-4 h-4 text-orange-400" />
+            <CalendarClock className="w-3.5 h-3.5 text-orange-400" />
           </div>
           <p className="text-2xl font-black text-white font-mono">{stats.expiringSoon}</p>
-          <p className="text-[11px] text-orange-400 font-semibold">রিনিউ রিমাইন্ডার দরকার</p>
+          <p className="text-[11px] text-orange-400">রিনিউ রিমাইন্ডার</p>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-bold">
+        <div className="p-4 space-y-1">
+          <div className="flex items-center justify-between text-[11px] text-slate-400 font-semibold">
             <span>মেয়াদোত্তীর্ণ</span>
-            <Ban className="w-4 h-4 text-rose-400" />
+            <Ban className="w-3.5 h-3.5 text-rose-400" />
           </div>
           <p className="text-2xl font-black text-white font-mono">{stats.expiredPro}</p>
-          <p className="text-[11px] text-rose-400 font-semibold">অটো ফ্রি-তে নেমেছে</p>
+          <p className="text-[11px] text-slate-500">অটো ফ্রি-তে নেমেছে</p>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-bold">
+        <div className="p-4 space-y-1">
+          <div className="flex items-center justify-between text-[11px] text-slate-400 font-semibold">
             <span>পেন্ডিং পেমেন্ট</span>
-            <Wallet className="w-4 h-4 text-cyan-400" />
+            <Wallet className="w-3.5 h-3.5 text-cyan-400" />
           </div>
           <p className="text-2xl font-black text-white font-mono">{stats.pendingPayments}</p>
-          <p className="text-[11px] text-cyan-400 font-semibold">অ্যাপ্রুভালের অপেক্ষায়</p>
+          <p className="text-[11px] text-cyan-400">অ্যাপ্রুভালের অপেক্ষায়</p>
         </div>
 
-        <div className="col-span-2 lg:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-bold">
-            <span>মোট আয় (অ্যাপ্রুভড)</span>
-            <TrendingUp className="w-4 h-4 text-emerald-400" />
+        <div className="col-span-2 sm:col-span-1 p-4 space-y-1">
+          <div className="flex items-center justify-between text-[11px] text-slate-400 font-semibold">
+            <span>মোট আয়</span>
+            <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
           </div>
           <p className="text-2xl font-black text-emerald-400 font-mono">
             ৳{stats.totalRevenue.toLocaleString("en-US")}
           </p>
-          <p className="text-[11px] text-slate-400 font-semibold">ভেরিফায়েড রেভিনিউ</p>
+          <p className="text-[11px] text-slate-500">ভেরিফায়েড রেভিনিউ</p>
         </div>
       </div>
 
-      {/* Sub-navigation Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {[
-          { id: "limits", label: "ফ্রি টিয়ার লিমিটস", icon: Sliders },
-          {
-            id: "pro_users",
-            label: "PRO ইউজার ম্যানেজমেন্ট",
-            icon: Users,
-            badge: stats.activePro,
-            badgeTone: "emerald",
-          },
-          {
-            id: "requests",
-            label: "পেমেন্ট অ্যাপ্রুভাল",
-            icon: Wallet,
-            badge: stats.pendingPayments,
-            badgeTone: "amber",
-          },
-          { id: "plans", label: "প্ল্যান ও পেমেন্ট", icon: CreditCard },
-          { id: "coupons", label: "কুপন ও PRO কোড", icon: Ticket },
-          { id: "diagnostics", label: "PRO ডায়াগনস্টিকস", icon: Wrench },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => handleTabSelect(tab.id)}
-              className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 border transition cursor-pointer ${
-                active
-                  ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
-                  : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700"
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{tab.label}</span>
-              {tab.badge > 0 && (
-                <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-black text-white preserve-white ${
-                    tab.badgeTone === "emerald" ? "bg-emerald-500" : "bg-amber-500"
-                  }`}
-                >
-                  {tab.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      {/* ক্লিন আন্ডারলাইন নেভিগেশন ট্যাব বার (কোনো বক্স-বক্স বাটন নয়) */}
+      <div className="border-b border-slate-800/80 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1 min-w-max">
+          {[
+            { id: "limits", label: "ফ্রি লিমিট", icon: Sliders },
+            {
+              id: "pro_users",
+              label: "PRO ইউজার",
+              icon: Users,
+              badge: stats.activePro,
+              badgeTone: "emerald",
+            },
+            {
+              id: "requests",
+              label: "পেমেন্ট অ্যাপ্রুভাল",
+              icon: Wallet,
+              badge: stats.pendingPayments,
+              badgeTone: "amber",
+            },
+            { id: "plans", label: "প্ল্যান ও পেমেন্ট", icon: CreditCard },
+            { id: "coupons", label: "কুপন কোড", icon: Ticket },
+            { id: "diagnostics", label: "ডায়াগনস্টিকস", icon: Wrench },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleTabSelect(tab.id)}
+                className={`relative px-3.5 py-2.5 text-xs font-bold flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer border-b-2 -mb-px ${
+                  active
+                    ? "border-emerald-400 text-white"
+                    : "border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-700"
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${active ? "text-emerald-400" : "text-slate-500"}`} />
+                <span>{tab.label}</span>
+                {tab.badge > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-black font-mono leading-none ${
+                      tab.badgeTone === "emerald"
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : "bg-amber-500/20 text-amber-300"
+                    }`}
+                  >
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* TAB 1: DYNAMIC FREE TIER LIMITS */}
